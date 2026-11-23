@@ -1,0 +1,120 @@
+import Badge, { WindowsBadge } from '@/components/ui/Badge'
+import Button from '@/components/ui/Button'
+import { Card, CardHeader, Datos } from '@/components/ui/Card'
+import { Vacio } from '@/components/ui/Estados'
+import Icon from '@/components/ui/Icon'
+import { Principal, Tabla, Td, Th } from '@/components/ui/Tabla'
+import { CAMPOS_COMPONENTE, iconoComponente } from '@/lib/equipo'
+import { TIPOS, TIPOS_TELEFONO } from '@/lib/tipos'
+
+function BotonEditar({ onClick, que }) {
+  return (
+    <Button variante="fantasma" forma="esquinas" tamano="sm" icono="edit" onClick={onClick} aria-label={`Editar ${que}`}>
+      Editar
+    </Button>
+  )
+}
+
+function valorDe(campo, equipo, toner) {
+  switch (campo.campo) {
+    case 'version_windows':
+      return equipo.version_windows && <WindowsBadge version={equipo.version_windows} />
+    case 'ip':
+      return equipo.ip && <span className="font-mono tabular-nums">{equipo.ip}</span>
+    case 'tipo_telefono':
+      return TIPOS_TELEFONO.find((t) => t.valor === equipo.tipo_telefono)?.etiqueta
+    case 'toner_id':
+      return toner && `${toner.marca} ${toner.modelo} · stock ${toner.cantidad}`
+    default:
+      return equipo[campo.campo]
+  }
+}
+
+/**
+ * Resumen de un equipo de cualquier tipo: datos, área y (en las PC) componentes.
+ * Se usa en el último paso del alta (con `onEditar` para volver a cada paso) y en la ficha.
+ */
+export default function ResumenEquipo({ tipo, equipo, onEditar, toners = [] }) {
+  const config = TIPOS[tipo]
+  const componentes = equipo.componentes ?? []
+  const toner = equipo.toner ?? toners.find((t) => String(t.id) === String(equipo.toner_id)) ?? null
+  const items = config.campos
+    .filter((c) => !c.visible || c.visible(equipo))
+    .map((c) => ({ etiqueta: c.etiqueta, valor: valorDe(c, equipo, toner), ancho: c.ancho }))
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <Card>
+          <CardHeader
+            icono={config.icono}
+            titulo={config.pasoDatos.titulo}
+            nivel={3}
+            acciones={onEditar && <BotonEditar onClick={() => onEditar(0)} que="los datos" />}
+          />
+          <div className="px-5 pb-5">
+            <Datos items={items} />
+          </div>
+        </Card>
+
+        <Card>
+          <CardHeader
+            icono="location_on"
+            titulo="Área"
+            nivel={3}
+            acciones={onEditar && <BotonEditar onClick={() => onEditar(1)} que="el área" />}
+          />
+          <div className="flex flex-col items-start gap-2 px-5 pb-5">
+            <p className="flex items-center gap-2 text-sm font-semibold text-title">
+              <Icon name="apartment" size={20} className="text-muted" />
+              {equipo.area || '—'}
+            </p>
+            {equipo.area_nueva && <Badge tono="info">Área nueva: se crea al guardar</Badge>}
+          </div>
+        </Card>
+      </div>
+
+      {config.conComponentes && (
+        <Card>
+          <CardHeader
+            icono="memory"
+            titulo="Componentes"
+            contador={componentes.length}
+            nivel={3}
+            acciones={onEditar && <BotonEditar onClick={() => onEditar(2)} que="los componentes" />}
+          />
+          {componentes.length === 0 ? (
+            <Vacio icono="memory" titulo="No se cargaron componentes" className="pt-2" />
+          ) : (
+            <Tabla etiqueta="Componentes de la PC">
+              <thead>
+                <tr>
+                  <Th>Componente</Th>
+                  {CAMPOS_COMPONENTE.map(({ campo, etiqueta }) => (
+                    <Th key={campo}>{etiqueta}</Th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {componentes.map((c, i) => (
+                  <tr key={c.id ?? c.clave ?? i} className="border-t border-line-soft">
+                    <Td>
+                      <div className="flex items-center gap-2.5">
+                        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-soft text-primary dark:text-primary-bright">
+                          <Icon name={iconoComponente(c.tipo)} size={18} />
+                        </span>
+                        <Principal titulo={c.tipo} detalle={c.nombre || undefined} />
+                      </div>
+                    </Td>
+                    <Td>{c.marca || <span className="text-muted">—</span>}</Td>
+                    <Td>{c.modelo || <span className="text-muted">—</span>}</Td>
+                  </tr>
+                ))}
+              </tbody>
+            </Tabla>
+          )}
+        </Card>
+      )}
+    </div>
+  )
+}

@@ -1,0 +1,30 @@
+import { enviar } from './http'
+
+// Los cambios en los equipos se envían a Laravel (ver routes/web.php). Los datos para mostrar
+// no pasan por acá: llegan como propiedades de cada página (los arma cada controlador).
+
+export const equiposApi = {
+  /** Da de alta un equipo nuevo; Laravel redirige a su ficha. */
+  crear: (tipo, datos) => enviar('post', '/equipos', { ...datos, tipo }),
+
+  /** Guarda la edición; Laravel redirige a su ficha. */
+  actualizar: (id, datos) => enviar('put', `/equipos/${id}`, datos),
+
+  /** Al eliminar un equipo también se eliminan sus mantenimientos. */
+  eliminar: (id) => enviar('delete', `/equipos/${id}`),
+
+  /** Revisa que el N.º de inventario, la IP (y el interno en teléfonos) no estén repetidos (antes de salir del paso 1). */
+  verificar: (tipo, datos, id) => enviar('post', '/equipos/verificar', { ...datos, tipo, id }, { only: ['errors'] }),
+
+  /** Da de baja un equipo sin borrar nada: conserva sus datos y su historial. Libera su IP y su interno. */
+  darDeBaja: (id, datos) => enviar('post', `/equipos/${id}/baja`, datos),
+
+  /** Vuelve a dar de alta un equipo. Si su IP o su interno ya los usa otro equipo, hay que editarlos antes. */
+  darDeAlta: (id) => enviar('post', `/equipos/${id}/alta`),
+
+  /** Manda una PC a reparación: sigue en el inventario, de alta, pero fuera de servicio por ahora. */
+  enviarAReparacion: (id, datos) => enviar('post', `/equipos/${id}/reparacion`, datos),
+
+  /** La PC vuelve de la reparación: queda de alta. */
+  marcarReparada: (id) => enviar('delete', `/equipos/${id}/reparacion`),
+}

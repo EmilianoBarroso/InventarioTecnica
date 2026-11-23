@@ -1,0 +1,160 @@
+@import "tailwindcss";
+
+@source "../views";
+@source "../js";
+
+/* El modo oscuro se activa con la clase .dark en <html> (ver resources/views/app.blade.php y TemaProvider). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ------------------------------------------------------------------
+   Paleta de la Plantilla de interfaz HU (página 5 · Marca)
+   ------------------------------------------------------------------ */
+@theme {
+  --font-sans: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+
+  --color-primary: #003764;
+  --color-primary-dark: #00284a;
+  --color-primary-light: #0b457f;
+  --color-primary-soft: #d8e3ed;
+  --color-primary-faint: #eef3f8;
+  --color-primary-bright: #5b8cc2;
+
+  --color-secondary: #c7a36e;
+  --color-secondary-light: #d4b07b;
+  --color-secondary-dark: #85693e;
+  --color-secondary-faint: #f8f2e8;
+
+  --color-brand-text: #59595b;
+  --color-brand-text-dark: #d1d5db;
+  --color-brand-text-muted: #6d6d6f;
+  --color-brand-text-muted-dark: #9ca3af;
+  --color-brand-text-soft: #d7d7d8;
+
+  --color-canvas: #f4f7f9;
+  --color-canvas-dark: #001a33;
+  --color-surface: #ffffff;
+  --color-surface-dark: #001526;
+
+  /* Alertas y estados (éxito en verde, error en rojo) */
+  --color-exito: #0f7b53;
+  --color-exito-soft: #e7f5ee;
+  --color-peligro: #b42318;
+  --color-peligro-soft: #fdecea;
+}
+
+/* ------------------------------------------------------------------
+   Tokens semánticos: cambian solos entre claro y oscuro.
+   ------------------------------------------------------------------ */
+:root {
+  --c-app: var(--color-canvas);
+  --c-card: var(--color-surface);
+  --c-ink: var(--color-brand-text);
+  --c-muted: var(--color-brand-text-muted);
+  --c-title: var(--color-primary);
+  --c-line: var(--color-brand-text-soft);
+  --c-line-soft: #e6ebf0;
+  --c-field: #fbfcfd;
+  --c-hover: var(--color-primary-faint);
+  --c-soft: var(--color-primary-faint);
+  --c-accent: var(--color-secondary-dark);
+  --c-chart: var(--color-primary);
+  color-scheme: light;
+}
+
+.dark {
+  --c-app: var(--color-canvas-dark);
+  --c-card: var(--color-surface-dark);
+  --c-ink: var(--color-brand-text-dark);
+  --c-muted: var(--color-brand-text-muted-dark);
+  --c-title: #ffffff;
+  --c-line: #1f3a55;
+  --c-line-soft: #12283d;
+  --c-field: var(--color-canvas-dark);
+  --c-hover: #0a2742;
+  --c-soft: #0a2742;
+  --c-accent: var(--color-secondary);
+  --c-chart: var(--color-primary-bright);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-app: var(--c-app);
+  --color-card: var(--c-card);
+  --color-ink: var(--c-ink);
+  --color-muted: var(--c-muted);
+  --color-title: var(--c-title);
+  --color-line: var(--c-line);
+  --color-line-soft: var(--c-line-soft);
+  --color-field: var(--c-field);
+  --color-hover: var(--c-hover);
+  --color-soft: var(--c-soft);
+  --color-accent: var(--c-accent);
+  --color-chart: var(--c-chart);
+}
+
+/* ------------------------------------------------------------------
+   Base
+   ------------------------------------------------------------------ */
+html,
+body {
+  background-color: var(--c-app);
+  color: var(--c-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Foco por teclado: anillo de 2 px azul a 2 px del control; dorado sobre azul u oscuro. */
+:focus-visible {
+  outline: 2px solid var(--color-primary-light);
+  outline-offset: 2px;
+}
+.dark :focus-visible,
+.sobre-azul :focus-visible {
+  outline-color: var(--color-secondary);
+}
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+dialog::backdrop {
+  background: rgb(0 40 74 / 0.55);
+}
+
+input[type="search"]::-webkit-search-cancel-button {
+  cursor: pointer;
+}
+
+/* Íconos de Google (Material Symbols): contorno por defecto, relleno cuando se indica. */
+.material-symbols-outlined {
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+}
+
+@keyframes toast-progreso {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

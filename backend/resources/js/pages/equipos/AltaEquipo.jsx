@@ -1,0 +1,353 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from '@/lib/navegacion'
+import AvisoCoincidencias from '@/components/equipos/AvisoCoincidencias'
+import { PasoArea, PasoComponentes, PasoDatos } from '@/components/equipos/PasosAlta'
+import ResumenEquipo from '@/components/equipos/ResumenEquipo'
+import ModalMantenimiento from '@/components/mantenimiento/ModalMantenimiento'
+import Alert from '@/components/ui/Alert'
+import Button from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
+import { Confirmar } from '@/components/ui/Modal'
+import Pasos from '@/components/ui/Pasos'
+import { usePagina, useToast } from '@/hooks/contexto'
+import { useFormulario } from '@/hooks/useFormulario'
+import { buscarCoincidencias } from '@/lib/duplicados'
+import { COMPONENTES_SUGERIDOS, componenteVacio, sugerido } from '@/lib/equipo'
+import { TIPOS, erroresArea, erroresComponentes, erroresDatos, generoDe, valoresVacios } from '@/lib/tipos'
+import { equiposApi } from '@/services/equipos'
+
+// Clave estable para cada componente de la lista (React la usa al agregar y quitar).
+let ultimaClave = 0
+const conClave = (c) => ({ ...componenteVacio(), ...c, clave: ++ultimaClave, libre: !sugerido(c.tipo) })
+
+function pasosDe(tipo) {
+  const config = TIPOS[tipo]
+  return [
+    config.pasoDatos,
+    { titulo: 'Área', descripcion: 'Dónde está el equipo' },
+    ...(config.conComponentes ? [{ titulo: 'Componentes', descripcion: 'Procesador y otros' }] : []),
+    { titulo: 'Resumen', descripcion: 'Revisá y guardá' },
+  ]
+}
+
+function valoresIniciales(tipo, equipo) {
+  const config = TIPOS[tipo]
+  const valores = valoresVacios(tipo)
+  if (equipo) {
+    for (const c of config.campos) valores[c.campo] = equipo[c.campo] ?? ''
+    valores.area = equipo.area
+  }
+  if (config.conComponentes) {
+    valores.componentes = equipo
+      ? equipo.componentes.map(conClave)
+      : COMPONENTES_SUGERIDOS.filter((s) => s.inicial).map((s) => conClave(componenteVacio(s.tipo)))
+  }
+  return valores
+}
+
+/** Para comparar si hubo cambios, sin las claves internas. */
+const huella = ({ componentes = [], ...resto }) =>
+  JSON.stringify({
+    ...resto,
+    componentes: componentes.map(({ tipo, nombre, marca, modelo }) => ({ tipo, nombre, marca, modelo })),
+  })
+
+const enfocarLuego = (id) => setTimeout(() => document.getElementById(id)?.focus(), 60)
+
+function Asistente({ tipo, equipo, existentes, toners, mismos }) {
+  const config = TIPOS[tipo]
+  const navigate = useNavigate()
+  const toast = useToast()
+  const edicion = Boolean(equipo)
+  const [paraMantenimiento, setParaMantenimiento] = useState(null)
+  const [confirmadaClave, setConfirmadaClave] = useState('')
+  const pasos = pasosDe(tipo)
+  const RESUMEN = pasos.length - 1
+  const PASO_COMPONENTES = config.conComponentes ? 2 : -1
+
+  const [inicio] = useState(() => valoresIniciales(tipo, equipo))
+  const form = useFormulario(inicio)
+  const { valores, setValores, errores, setErrores, errorGeneral, setErrorGeneral, enviando, setEnviando } = form
+
+  const [paso, setPaso] = useState(0)
+  const [alcanzado, setAlcanzado] = useState(edicion ? RESUMEN : 0)
+  const [confirmarSalida, setConfirmarSalida] = useState(false)
+  const tituloPaso = useRef(null)
+  const montado = useRef(false)
+  const sucio = huella(valores) !== huella(inicio)
+
+  // Si lo escrito es igual o se parece a un equipo ya cargado del mismo tipo, se avisa (para no repetir el mismo equipo).
+  const coincidencias = useMemo(
+    () => buscarCoincidencias(valores, mismos, equipo?.id ?? null, tipo),
+    [tipo, valores, mismos, equipo?.id],
+  )
+  const g = generoDe(tipo)
+  const clave = coincidencias.map((c) => c.equipo.id).join(',')
+  // En el alta, si hay parecidas hay que confirmar que es otra PC antes de guardar.
+  const pendienteConfirmar = !edicion && coincidencias.length > 0 && confirmadaClave !== clave
+
+  // Al cambiar de paso: arriba de todo y foco en el título (para lectores de pantalla).
+  useEffect(() => {
+    if (!montado.current) {
+      montado.current = true
+      return
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+    tituloPaso.current?.focus({ preventScroll: true })
+  }, [paso])
+
+  // Avisa antes de cerrar la pestaña con datos sin guardar.
+  useEffect(() => {
+    if (!sucio) return
+    const avisar = (e) => e.preventDefault()
+    window.addEventListener('beforeunload', avisar)
+    return () => window.removeEventListener('beforeunload', avisar)
+  }, [sucio])
+
+  const ir = (destino) => {
+    setErrorGeneral('')
+    setPaso(destino)
+    setAlcanzado((a) => Math.max(a, destino))
+  }
+
+  /** En qué paso está cada campo (para volver al paso con el error). */
+  const pasoDelCampo = (campo) => (campo.startsWith('componentes') ? PASO_COMPONENTES : campo === 'area' ? 1 : 0)
+
+  const mostrarErrores = (encontrados) => {
+    setErrores(encontrados)
+    const primero = Object.keys(encontrados)[0]
+    setPaso(pasoDelCampo(primero))
+    enfocarLuego(primero)
+  }
+
+  // --- Área --------------------------------------------------------------
+  const elegirArea = (area, nueva) => {
+    setValores((v) => ({ ...v, area, area_nueva: nueva }))
+    setErrores((e) => {
+      if (!e.area) return e
+      const resto = { ...e }
+      delete resto.area
+      return resto
+    })
+  }
+
+  // --- Componentes -------------------------------------------------------
+  const cambiarComponente = (clave, campo, valor) => {
+    const indice = valores.componentes.findIndex((c) => c.clave === clave)
+    setValores((v) => ({
+      ...v,
+      componentes: v.componentes.map((c) => (c.clave === clave ? { ...c, [campo]: valor } : c)),
+    }))
+    const claveError = `componentes.${indice}.${campo}`
+    if (errores[claveError]) {
+      setErrores((e) => {
+        const resto = { ...e }
+        delete resto[claveError]
+        return resto
+      })
+    }
+  }
+
+  const quitarComponente = (clave) => {
+    setValores((v) => ({ ...v, componentes: v.componentes.filter((c) => c.clave !== clave) }))
+    setErrores((e) => Object.fromEntries(Object.entries(e).filter(([k]) => !k.startsWith('componentes.'))))
+  }
+
+  const agregarComponente = (nombre) => {
+    const indice = valores.componentes.length
+    setValores((v) => ({ ...v, componentes: [...v.componentes, conClave(componenteVacio(nombre))] }))
+    enfocarLuego(`componentes.${indice}.${nombre ? 'marca' : 'tipo'}`)
+  }
+
+  // --- Avanzar / guardar -------------------------------------------------
+  const avanzar = async (evento) => {
+    evento.preventDefault()
+    setErrorGeneral('')
+
+    if (paso === 0) {
+      const encontrados = erroresDatos(tipo, valores)
+      if (Object.keys(encontrados).length) return mostrarErrores(encontrados)
+      setEnviando(true)
+      try {
+        await equiposApi.verificar(tipo, valores, equipo?.id)
+      } catch (error) {
+        setEnviando(false)
+        if (error.errores) return mostrarErrores(error.errores)
+        return setErrorGeneral(error.message)
+      }
+      setEnviando(false)
+      return ir(1)
+    }
+
+    if (paso === 1) {
+      const encontrados = erroresArea(valores)
+      if (Object.keys(encontrados).length) return mostrarErrores(encontrados)
+      return ir(2)
+    }
+
+    if (paso === PASO_COMPONENTES) {
+      const encontrados = erroresComponentes(valores)
+      if (Object.keys(encontrados).length) return mostrarErrores(encontrados)
+      return ir(RESUMEN)
+    }
+
+    if (pendienteConfirmar) return setErrorGeneral(`Confirmá que es ${g.otra} ${config.singular} antes de guardar${config.articulo === 'la' ? 'la' : 'lo'}.`)
+
+    setEnviando(true)
+    try {
+      // Al guardar, Laravel redirige a la ficha del equipo.
+      if (edicion) await equiposApi.actualizar(equipo.id, valores)
+      else await equiposApi.crear(tipo, valores)
+      toast.exito(
+        edicion
+          ? `Se guardaron los cambios de ${config.articulo} ${config.singular}.`
+          : `Se guardó ${config.articulo} ${config.singular}.`,
+      )
+    } catch (error) {
+      setEnviando(false)
+      if (error.errores) mostrarErrores(error.errores)
+      else setErrorGeneral(error.message || 'No se pudo guardar. Probá de nuevo en unos minutos.')
+    }
+  }
+
+  const volver = edicion ? `${config.ruta}/${equipo.id}` : config.ruta
+  const cancelar = () => (sucio ? setConfirmarSalida(true) : navigate(volver))
+
+  return (
+    <div className="mx-auto flex max-w-5xl flex-col gap-5">
+      <Card className="px-4 py-4 sm:px-5">
+        <Pasos pasos={pasos} actual={paso} alcanzado={alcanzado} onIr={ir} />
+      </Card>
+
+      <form onSubmit={avanzar} noValidate className="flex flex-col gap-5">
+        <h2 ref={tituloPaso} tabIndex={-1} className="sr-only">
+          Paso {paso + 1} de {pasos.length}: {pasos[paso].titulo}
+        </h2>
+
+        {errorGeneral && (
+          <Alert tono="error" titulo="No se pudo continuar">
+            {errorGeneral}
+          </Alert>
+        )}
+
+        {paso === 0 && (
+          <PasoDatos
+            tipo={tipo}
+            form={form}
+            toners={toners}
+            equipos={mismos}
+            coincidencias={coincidencias}
+            onMantenimiento={setParaMantenimiento}
+          />
+        )}
+        {paso === 1 && <PasoArea form={form} existentes={existentes} onElegirArea={elegirArea} />}
+        {paso === PASO_COMPONENTES && (
+          <PasoComponentes
+            componentes={valores.componentes}
+            errores={errores}
+            pcs={mismos}
+            onCambiar={cambiarComponente}
+            onQuitar={quitarComponente}
+            onAgregar={agregarComponente}
+          />
+        )}
+        {paso === RESUMEN && (
+          <>
+            {pendienteConfirmar ? (
+              <AvisoCoincidencias
+                tipo={tipo}
+                coincidencias={coincidencias}
+                onMantenimiento={setParaMantenimiento}
+                pie={
+                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-current/20 pt-3">
+                    <span className="text-sm font-semibold">¿Seguro que es {g.otra} {config.singular}?</span>
+                    <Button variante="secundario" forma="esquinas" tamano="sm" icono="check" onClick={() => setConfirmadaClave(clave)}>
+                      Sí, es {g.otra} {config.singular}
+                    </Button>
+                  </div>
+                }
+              />
+            ) : (
+              <Alert tono="info">
+                {!edicion && coincidencias.length > 0
+                  ? `Confirmaste que es ${g.otra} ${config.singular}, distint${config.articulo === 'la' ? 'a' : 'o'} de lo que se le parecía. Revisá lo cargado antes de guardar.`
+                  : 'Revisá lo cargado antes de guardar. Con «Editar» volvés a cualquier paso sin perder nada.'}
+              </Alert>
+            )}
+            <ResumenEquipo tipo={tipo} equipo={valores} onEditar={ir} toners={toners} />
+          </>
+        )}
+
+        <div className="flex flex-wrap items-center gap-3 pt-1">
+          {paso > 0 && (
+            <Button variante="contorno" forma="esquinas" icono="arrow_back" onClick={() => ir(paso - 1)} disabled={enviando}>
+              Anterior
+            </Button>
+          )}
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <Button variante="fantasma" onClick={cancelar} disabled={enviando}>
+              Cancelar
+            </Button>
+            {paso < RESUMEN ? (
+              <Button type="submit" forma="esquinas" iconoFinal="arrow_forward" cargando={enviando}>
+                Siguiente
+              </Button>
+            ) : (
+              <Button type="submit" icono="save" cargando={enviando} disabled={pendienteConfirmar}>
+                {edicion ? 'Guardar los cambios' : `Guardar ${config.articulo} ${config.singular}`}
+              </Button>
+            )}
+          </div>
+        </div>
+      </form>
+
+      {/* Fuera del <form>: su propio formulario no puede ir adentro del del asistente. */}
+      <ModalMantenimiento
+        abierto={Boolean(paraMantenimiento)}
+        onCerrar={() => setParaMantenimiento(null)}
+        equipo={paraMantenimiento}
+        onGuardado={() => {
+          toast.exito(`Se registró el mantenimiento de «${paraMantenimiento.nombre}».`)
+          navigate(`${config.ruta}/${paraMantenimiento.id}`)
+        }}
+      />
+
+      <Confirmar
+        abierto={confirmarSalida}
+        onCerrar={() => setConfirmarSalida(false)}
+        onConfirmar={() => navigate(volver)}
+        titulo="Descartar lo cargado"
+        textoConfirmar="Descartar"
+      >
+        {edicion
+          ? 'Los cambios que hiciste no se van a guardar.'
+          : `Lo que cargaste de ${config.articulo} ${config.singular} no se va a guardar.`}
+      </Confirmar>
+    </div>
+  )
+}
+
+/** Alta por pasos (/…/nuevo) y edición con el mismo asistente (/…/:id/editar). Los datos llegan con la página. */
+export default function AltaEquipo({ tipo, equipo, areas, toners, equipos }) {
+  const config = TIPOS[tipo]
+  const edicion = Boolean(equipo)
+
+  usePagina({
+    titulo: edicion ? config.editar : config.nueva,
+    subtitulo: edicion
+      ? `${equipo.nombre} · ${equipo.numero_inventario}`
+      : `Cargá ${config.articulo} ${config.singular} en ${pasosDe(tipo).length} pasos`,
+    volver: edicion ? `${config.ruta}/${equipo.id}` : config.ruta,
+  })
+
+  return (
+    <Asistente
+      key={equipo?.id ?? 'nuevo'}
+      tipo={tipo}
+      equipo={equipo}
+      existentes={areas}
+      toners={toners}
+      mismos={equipos}
+    />
+  )
+}

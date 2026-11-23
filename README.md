@@ -1,0 +1,80 @@
+# Inventario Técnica
+
+Sistema del Hospital Universitario para inventariar equipos informáticos.
+
+Es **un solo sistema**: Laravel 12 (PHP 8.3 o más) con Inertia y React 19 + Tailwind 4, todo en la carpeta `backend/`. Laravel entrega las pantallas y guarda los datos en MySQL (base `inventario`, en Laragon). No hay un front aparte ni una API aparte.
+
+> La carpeta `frontend/` es la versión anterior (React con datos simulados en el navegador). Quedó como referencia y ya no se usa.
+
+La interfaz sigue la *Plantilla de interfaz HU* y el *Manual de Marca HU* (Montserrat, azul `#003764`, dorado `#C7A36E`, modo claro y oscuro). Los logos y el favicon vienen de <https://github.com/developershu/proyectimages>.
+
+## Qué tiene
+
+El menú lateral tiene **Tablero, PC, Impresoras, Tóner, Routers y Teléfonos**. El alta de cada uno se hace desde adentro de su apartado, con el botón «+ Nueva…» arriba a la derecha.
+
+- **PC:** alta en 4 pasos: datos (nombre, N.º de inventario, IP y versión de Windows), área, componentes (cada uno con Marca, el componente, por ejemplo Procesador, y Modelo, en ese orden; solo la marca es obligatoria; más los que se agreguen con «Otro componente») y resumen. Tiene ficha, edición y **mantenimiento**.
+- **Impresoras, Teléfonos y Routers:** alta en 3 pasos (datos, área y resumen). La impresora puede tener un tóner asignado; el teléfono es analógico o IP, y solo el IP pide dirección.
+- **Mantenimiento (PC, impresoras, teléfonos y routers):** cada lista tiene el botón «Historial de mantenimiento» arriba y un botón «Mantenimiento» en cada fila, que abre la ventana con ese equipo ya elegido. El historial de cada tipo está en `/pc/mantenimientos`, `/impresoras/mantenimientos`, `/telefonos/mantenimientos` y `/routers/mantenimientos`: tiene buscador con sugerencias, los desplegables «Tipo» (Correctivo/Preventivo) y «Estado» (De alta/De baja; las PC de baja muestran una etiqueta roja «De baja» en vez del botón) y «Nuevo mantenimiento» en cada fila (para cuando el equipo vuelve a entrar). La ficha de cada equipo muestra su propio historial.
+- **Componentes cambiados (solo PC):** la ventana de mantenimiento tiene una sección opcional «Componentes cambiados». Cada fila lleva el componente (combo: elegir de la lista o escribir otro), «Por cuál se reemplazó» (texto libre con sugerencias de lo ya escrito antes y de otras PC) y, debajo, «Reemplazado» o «Reparado». Al registrar, lo reemplazado se actualiza en la ficha de la PC y el historial guarda qué había antes («Disco: reemplazado por Kingston A400 (antes: …)»). Editar o eliminar un mantenimiento no modifica la PC. El buscador del historial también busca por componente.
+- **Alta y baja (todos los tipos):** un equipo que deja de usarse se **da de baja** en vez de eliminarlo: desde el menú ⋮ de la lista o desde «Acciones» en la ficha, con fecha, motivo (lista o texto libre) y observación. Conserva sus datos y su historial de mantenimiento, pero no se le pueden registrar mantenimientos hasta «Volver a dar de alta». En la lista de PC, la columna «Windows» de un equipo de baja muestra el motivo, la fecha y la observación de la baja (en «De baja» la columna se llama «Motivo de la baja»); si el texto es largo se acorta y «Ver más» lo despliega hacia abajo. La lista muestra por defecto los de alta, con el filtro «De alta · De baja · Todas» (`?estado=baja`), y el tablero cuenta solo los de alta (y avisa cuántos hay de baja). La IP y el interno de un equipo de baja quedan libres para otro; el N.º de inventario no. Si al volver a darlo de alta su IP ya la usa otro equipo, hay que editarla antes.
+- **En reparación (solo PC):** desde el menú ⋮ de la lista o «Acciones» en la ficha, «Enviar a reparación» pide desde cuándo y qué le pasa (lista de sugerencias o texto libre). La PC sigue de alta —se le pueden registrar mantenimientos—, pero figura «En reparación» hasta «Marcar como reparada». La lista de PC suma el filtro «De alta · En reparación · De baja · Todas» (`?estado=reparacion`; «De alta» incluye las en reparación) y, con ese filtro, la columna muestra qué le pasa y desde cuándo. El tablero tiene la tarjeta «En reparación» en la pestaña PC, con el enlace a esa lista. Una PC en reparación también se puede dar de baja.
+- **Filtro por fechas en el historial:** los cuatro historiales de mantenimiento tienen los campos «Desde» y «Hasta» (se puede completar uno solo; ambos incluyen el día elegido), que se combinan con el buscador y con los desplegables Tipo y Estado. Las fechas quedan en la dirección (`?desde=…&hasta=…`) y, si «Hasta» queda antes que «Desde», se avisa.
+- **Sugerencias al escribir:** los buscadores de las listas y del historial muestran, mientras se escribe, los equipos que ya están cargados (con teclado: flechas, Enter y Esc). El selector de PC de la ventana de mantenimiento funciona igual.
+- **Nombre con sugerencias en el alta:** al escribir el nombre de una PC, impresora o router nuevo se ofrecen los nombres ya cargados de ese tipo (sin repetidos), para escribir más rápido y mantener el mismo estilo. El nombre sigue pudiendo repetirse.
+- **Listas con lo ya cargado:** al escribir Procesador, Marca y Modelo de un componente se ofrece lo que ya usan otras PC (el modelo y el procesador se limitan a la marca escrita; lo más usado va primero). En la ventana de mantenimiento, «Técnico» ofrece los técnicos ya cargados y «Qué se hizo» muestra como botones las frases usadas antes.
+- **Anti-duplicados en el alta (todos los tipos):** si el N.º de inventario (en teléfonos, también el N.º de interno) es igual o se parece a un equipo ya cargado del mismo tipo, aparece un aviso con «Ver…» y «Registrar mantenimiento». El idéntico no deja avanzar; si solo se parece («INV-0012» y «12»), en el resumen hay que confirmar «Sí, es otro/a…» para guardar. El nombre no se compara: puede repetirse.
+- **Tóner:** stock con mínimo, entradas y salidas. Avisa cuando queda por debajo del mínimo, también en el tablero.
+- **Área:** se elige de una lista. Para agregar una nueva hay un botón aparte con ventana de confirmación, que avisa si el nombre ya existe o se parece a uno existente («Guardía» ≈ «Guardia»).
+- **Tablero:** las tarjetas de arriba (PC, Impresoras, Teléfonos, Routers) funcionan como pestañas: al tocar una, el tablero muestra el detalle de ese tipo sin salir de la pantalla (`?tipo=impresora` en la dirección). Cada tipo tiene sus tarjetas de resumen (PC: Windows; impresoras: tóner asignado y bajo; teléfonos: IP y analógicos; routers: por marca), «Últimos…», «… por área» y «… cargados en el año» (gráfico o tabla). Además, el aviso de tóner bajo el mínimo.
+
+Reglas: el N.º de inventario y la IP no se repiten entre ningún equipo, sea del tipo que sea; el nombre sí puede repetirse (solo el interno no se repite entre teléfonos). Al eliminar un equipo también se eliminan sus mantenimientos. No se puede eliminar un tóner que usa una impresora.
+
+## Cómo levantarlo
+
+Necesita Laragon con **MySQL** iniciado y la base `inventario` creada.
+
+```bash
+cd backend
+php artisan serve        # http://127.0.0.1:8000
+```
+
+Usá el PHP de Laragon (8.3 o 8.5), no el de XAMPP del PATH. En el `.env`: `DB_CONNECTION=mysql`, `DB_DATABASE=inventario`, usuario `root` sin contraseña (el de Laragon).
+
+La primera vez, o para empezar de cero:
+
+```bash
+cd backend
+composer install
+npm install
+php artisan migrate
+php artisan db:seed      # usuario de prueba y datos de ejemplo
+npm run build            # arma la interfaz (public/build)
+```
+
+Usuario de prueba: `soporte@hospital.uncu.edu.ar` · contraseña `inventario` (se muestra en el ingreso solo en entorno local).
+
+Los datos de ejemplo son ficticios. «Restablecer datos de ejemplo» (pie del menú, solo en entorno local) borra lo cargado y los vuelve a poner.
+
+Mientras se desarrolla la interfaz: `npm run dev` (Vite) en otra terminal, junto con `php artisan serve`. Con `npm run build` queda lista y no hace falta Vite.
+
+Otros comandos: `php artisan test` (pruebas), `vendor/bin/pint` (estilo del código PHP).
+
+> Vite 6 y `laravel-vite-plugin` 1.x a propósito: Vite 7 pide Node 22.12 o más y acá hay 22.11.
+
+## Cómo está armado (MVC)
+
+- **Modelos** (`app/Models`): `Equipo` (PC, impresoras, teléfonos y routers, con campo `tipo`), `Componente`, `Area`, `Toner`, `Mantenimiento`, `MantenimientoComponente` y `User`.
+- **Controladores** (`app/Http/Controllers`): finos; reciben el pedido y devuelven la página o redirigen. `EquipoController`, `MantenimientoController`, `TonerController`, `TableroController`, `AuthController` y `DatosDeEjemploController`.
+- **Validación** (`app/Http/Requests`): `GuardarEquipoRequest`, `GuardarMantenimientoRequest`, `GuardarTonerRequest` e `IngresarRequest`. Los errores llegan a las pantallas como `{ campo: mensaje }`.
+- **Reglas de negocio** (`app/Services`): `EquipoService`, `MantenimientoService` y `TonerService` (únicos de inventario/IP/interno, baja, reparación, componentes cambiados, stock).
+- **Vista** (`resources/js`): páginas React que Inertia pinta con los datos que manda cada controlador. `pages/` (una por pantalla), `components/`, `layouts/`, `hooks/` y `lib/tipos.js` (la configuración de cada tipo de equipo: campos, columnas, pasos y validaciones del asistente). `app/Support/TiposEquipo.php` es el equivalente en PHP: si cambia una, cambia la otra.
+- **Rutas**: `routes/web.php`. PC, impresoras, teléfonos y routers comparten controladores; el tipo sale de la dirección (`/pc`, `/impresoras`, `/telefonos`, `/routers`).
+- **Datos**: migraciones en `database/migrations`; datos de ejemplo en `database/seeders` (`DatosDeEjemploSeeder`).
+
+Las listas llegan completas con la página y el buscador, los filtros y la paginación se resuelven en el navegador (el hospital maneja cientos de equipos, no millones); los filtros quedan en la dirección. Los cambios (alta, baja, mantenimiento…) se envían a Laravel con Inertia y la pantalla se actualiza sola.
+
+## Pendiente
+
+- Ilustraciones de Storyset (estilo «Pana», celeste) para los estados vacíos: `Vacio` ya acepta la prop `ilustracion`.
+- Borrar la carpeta `frontend/` (versión anterior) cuando se confirme que ya no hace falta.
+- Los celulares no están contemplados: «Teléfonos» son solo fijos con número de interno.

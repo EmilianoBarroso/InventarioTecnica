@@ -1,0 +1,193 @@
+import { normalizar } from './utils'
+
+// Lo propio de las PC (Windows y componentes) y utilidades de IP.
+// La configuración de cada tipo de equipo (PC, impresora, teléfono, router) está en tipos.js.
+
+/** Sugerencias para el campo «Versión de Windows» (se puede escribir otra). */
+export const VERSIONES_WINDOWS = [
+  'Windows 11 Pro',
+  'Windows 11 Enterprise',
+  'Windows 11 Education',
+  'Windows 11 Home',
+  'Windows 10 Pro',
+  'Windows 10 Enterprise',
+  'Windows 10 Enterprise LTSC',
+  'Windows 10 Home',
+  'Windows 8.1 Pro',
+  'Windows 7 Professional',
+]
+
+/** Motivos habituales para dar de baja un equipo (se puede escribir otro). */
+export const MOTIVOS_BAJA = [
+  'Sin reparación',
+  'Obsolescencia',
+  'Robo o extravío',
+  'Donación',
+  'Devolución al proveedor',
+]
+
+/** Lo que suele pasarle a una PC que va a reparación (se puede escribir otro). */
+export const MOTIVOS_REPARACION = [
+  'No enciende',
+  'No arranca el sistema',
+  'Falla del disco',
+  'Muy lenta',
+  'Sin imagen',
+  'No tiene red',
+]
+
+/** Los equipos cargados antes de existir el estado cuentan como de alta. */
+export const estaDeBaja = (equipo) => equipo?.estado === 'baja'
+
+/** Una PC en reparación sigue de alta (está en el inventario) pero fuera de servicio por ahora. */
+export const estaEnReparacion = (equipo) => equipo?.estado === 'reparacion'
+
+/** Componentes con los que arranca el paso 3. Se pueden quitar y agregar otros. */
+// `inicial`: viene cargado al agregar una PC. `multiple`: se puede agregar más de uno. `etiqueta`: texto del botón.
+// `campos`: los campos propios del componente, en orden; ninguno es obligatorio. Sin `campos`: marca, nombre y modelo, con la marca obligatoria.
+export const COMPONENTES_SUGERIDOS = [
+  { tipo: 'Procesador', inicial: true, icono: 'memory', nombre: 'Ej.: Core i5', marca: 'Ej.: Intel', modelo: 'Ej.: 12500' },
+  {
+    tipo: 'Memoria RAM',
+    etiqueta: 'RAM',
+    multiple: true,
+    icono: 'memory',
+    campos: [
+      { campo: 'nombre', etiqueta: 'Tipo', ejemplo: 'Ej.: DDR4' },
+      { campo: 'marca', etiqueta: 'Marca', ejemplo: 'Ej.: Kingston' },
+    ],
+  },
+  {
+    tipo: 'Disco',
+    multiple: true,
+    icono: 'hard_drive',
+    campos: [
+      { campo: 'nombre', etiqueta: 'Tipo', ejemplo: 'Ej.: SSD' },
+      { campo: 'modelo', etiqueta: 'Capacidad', ejemplo: 'Ej.: 480 GB' },
+      { campo: 'marca', etiqueta: 'Marca', ejemplo: 'Ej.: Kingston' },
+    ],
+  },
+]
+
+/** Componentes que se sugieren al registrar un mantenimiento de PC (se puede escribir otro). */
+export const COMPONENTES_MANTENIMIENTO = [
+  'Disco',
+  'Memoria RAM',
+  'Fuente',
+  'Procesador',
+  'Placa madre',
+  'Placa de video',
+  'Cooler',
+  'Lectora',
+  'Placa de red',
+]
+
+// Repuestos habituales de cada componente: se ofrecen siempre en «Por cuál se reemplazó»,
+// aunque todavía no haya nada cargado, y se suman a lo que ya se escribió antes.
+export const REPUESTOS_FRECUENTES = {
+  Disco: ['Kingston A400 240 GB', 'Kingston A400 480 GB', 'Kingston A400 960 GB', 'Crucial MX500 500 GB', 'WD Blue 1 TB', 'Seagate Barracuda 1 TB'],
+  'Memoria RAM': ['Kingston DDR4 4 GB', 'Kingston DDR4 8 GB', 'Kingston DDR4 16 GB', 'Kingston DDR3 4 GB', 'Kingston DDR3 8 GB', 'Crucial DDR4 8 GB'],
+  Fuente: ['Fuente 500 W', 'Fuente 550 W', 'Fuente 600 W', 'Fuente 650 W', 'Fuente 750 W'],
+  Procesador: ['Intel Core i3-10100', 'Intel Core i5-12500', 'Intel Core i5-7400', 'AMD Ryzen 5 5600G'],
+  'Placa madre': ['Gigabyte H510M', 'ASUS Prime H610M', 'MSI B450M', 'ASRock B450M'],
+  'Placa de video': ['NVIDIA GT 710', 'NVIDIA GT 1030', 'NVIDIA GTX 1650'],
+  Cooler: ['Cooler Intel original', 'Cooler AMD original', 'Cooler Cooler Master Hyper 212'],
+  Lectora: ['Lectora DVD-RW LG', 'Lectora DVD-RW ASUS'],
+  'Placa de red': ['TP-Link TG-3468', 'Realtek RTL8111', 'Intel Gigabit CT'],
+}
+
+export const ACCIONES_COMPONENTE = [
+  { valor: 'reemplazado', etiqueta: 'Reemplazado' },
+  { valor: 'reparado', etiqueta: 'Reparado' },
+]
+
+/** «Core i5-12400 Intel 12.ª gen»: el componente en una sola línea (nombre, marca y modelo). */
+export const textoComponente = (c) =>
+  [c?.nombre, c?.marca, c?.modelo]
+    .map((t) => String(t ?? '').trim())
+    .filter(Boolean)
+    .join(' ')
+
+/** Por cuál se reemplazó, en texto libre. Los mantenimientos viejos lo guardaban en nombre, marca y modelo. */
+export const detalleComponente = (c) => (c?.detalle ?? textoComponente(c)).trim()
+
+/** Una línea del historial: «Disco: reemplazado por Kingston A400 (antes: WD Blue 500 GB)». */
+export function resumenComponente(c) {
+  if (c.accion === 'reparado') return `${c.componente}: reparado`
+  const nuevo = detalleComponente(c)
+  return `${c.componente}: reemplazado${nuevo ? ` por ${nuevo}` : ''}${c.anterior ? ` (antes: ${c.anterior})` : ''}`
+}
+
+export const CAMPOS_COMPONENTE = [
+  { campo: 'marca', etiqueta: 'Marca' },
+  { campo: 'modelo', etiqueta: 'Modelo / capacidad' },
+]
+
+export function sugerido(tipo) {
+  return COMPONENTES_SUGERIDOS.find((c) => normalizar(c.tipo) === normalizar(tipo))
+}
+
+/** En la RAM y el disco ningún campo es obligatorio; en el resto, la marca sí. */
+export const marcaObligatoria = (tipo) => !sugerido(tipo)?.campos
+
+export const iconoComponente = (tipo) => sugerido(tipo)?.icono ?? 'extension'
+
+export function componenteVacio(tipo = '') {
+  return { tipo, nombre: '', marca: '', modelo: '' }
+}
+
+/**
+ * Valores ya usados en los componentes de las PC cargadas, para sugerir al escribir (los más usados primero).
+ * `campo`: 'tipo', 'nombre', 'marca' o 'modelo'. `tipo`: el componente (por ejemplo «Procesador»); sin él no hay sugerencias.
+ * `marca`: si se escribió una y hay coincidencias, se sugiere solo lo de esa marca (modelos de Intel, no de AMD).
+ */
+export function valoresUsados(pcs, campo, { tipo = '', marca = '' } = {}) {
+  const todos = pcs.flatMap((p) => p.componentes ?? [])
+  let candidatos = campo === 'tipo' ? todos : tipo.trim() ? todos.filter((c) => normalizar(c.tipo) === normalizar(tipo)) : []
+  if (campo !== 'tipo' && campo !== 'marca' && marca.trim()) {
+    const deLaMarca = candidatos.filter((c) => normalizar(c.marca) === normalizar(marca))
+    if (deLaMarca.length) candidatos = deLaMarca
+  }
+
+  const cuenta = new Map()
+  for (const c of candidatos) {
+    const valor = String(c[campo] ?? '').trim()
+    if (!valor) continue
+    const clave = normalizar(valor)
+    const actual = cuenta.get(clave) ?? { valor, veces: 0 }
+    actual.veces += 1
+    cuenta.set(clave, actual)
+  }
+  return [...cuenta.values()].sort((a, b) => b.veces - a.veces || a.valor.localeCompare(b.valor, 'es')).map((x) => x.valor)
+}
+
+/** Nombres ya cargados (sin repetidos, sin importar mayúsculas ni tildes), en el orden en que vienen los equipos. */
+export function nombresUsados(equipos) {
+  const vistos = new Map()
+  for (const e of equipos) {
+    const nombre = String(e.nombre ?? '').trim()
+    if (nombre && !vistos.has(normalizar(nombre))) vistos.set(normalizar(nombre), nombre)
+  }
+  return [...vistos.values()]
+}
+
+const OCTETO ='(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)'
+const IPV4 = new RegExp(`^${OCTETO}(\\.${OCTETO}){3}$`)
+
+export const esIpValida = (ip) => IPV4.test(String(ip).trim())
+
+/** Agrupa la versión de Windows para filtros y avisos. */
+export function familiaWindows(version) {
+  const v = normalizar(version)
+  if (/windows\s*11/.test(v)) return '11'
+  if (/windows\s*10/.test(v)) return '10'
+  if (/windows\s*(7|8|xp|vista)/.test(v)) return 'antigua'
+  return 'otra'
+}
+
+export const FAMILIAS_WINDOWS = {
+  11: { etiqueta: 'Windows 11', tono: 'exito' },
+  10: { etiqueta: 'Windows 10', tono: 'aviso' },
+  antigua: { etiqueta: 'Anterior a Windows 10', tono: 'peligro' },
+  otra: { etiqueta: 'Otra versión', tono: 'neutro' },
+}

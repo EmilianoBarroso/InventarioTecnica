@@ -1,0 +1,407 @@
+import { router, usePage } from '@inertiajs/react'
+import { useMemo, useState } from 'react'
+import GraficoMensual from '@/components/GraficoMensual'
+import Alert from '@/components/ui/Alert'
+import { WindowsBadge } from '@/components/ui/Badge'
+import Button from '@/components/ui/Button'
+import { Card, CardHeader } from '@/components/ui/Card'
+import { Vacio } from '@/components/ui/Estados'
+import Icon from '@/components/ui/Icon'
+import Segmented from '@/components/ui/Segmented'
+import { Fila, Principal, Tabla, Td, Th } from '@/components/ui/Tabla'
+import { usePagina } from '@/hooks/contexto'
+import { estaDeBaja, estaEnReparacion } from '@/lib/equipo'
+import { fechaMedia } from '@/lib/fechas'
+import { Link, useLocation } from '@/lib/navegacion'
+import { LISTA_TIPOS, TIPOS, TIPOS_TELEFONO, pluralMin } from '@/lib/tipos'
+import { estaBajo } from '@/lib/toner'
+import { cn, normalizar } from '@/lib/utils'
+
+const AREAS_VISIBLES = 8
+
+const TONOS_NUMERO = {
+  neutro: 'text-title',
+  exito: 'text-exito dark:text-[#7fdcb3]',
+  aviso: 'text-secondary-dark dark:text-secondary',
+  peligro: 'text-peligro dark:text-[#f8a59d]',
+}
+
+const BASE_TARJETA =
+  'block w-full rounded-2xl border border-line-soft bg-card p-5 text-left shadow-[0_1px_3px_rgba(0,40,74,0.06)] transition-colors dark:shadow-none'
+
+function Indicador({ numero, etiqueta, ayuda, tono = 'neutro', a, icono }) {
+  const contenido = (
+    <>
+      <div className="flex items-start justify-between gap-3">
+        <p className={cn('text-[34px] leading-none font-black tabular-nums', TONOS_NUMERO[tono])}>{numero}</p>
+        {icono && <Icon name={icono} size={22} className="text-muted" />}
+      </div>
+      <p className="mt-3 text-sm font-semibold text-title">{etiqueta}</p>
+      {ayuda && <p className="mt-0.5 text-xs text-muted">{ayuda}</p>}
+    </>
+  )
+  return a ? (
+    <Link to={a} className={cn(BASE_TARJETA, 'hover:border-primary-bright')}>
+      {contenido}
+    </Link>
+  ) : (
+    <div className={BASE_TARJETA}>{contenido}</div>
+  )
+}
+
+/** Tarjeta de arriba: se toca para ver el detalle de ese tipo de equipo acá mismo. */
+function TarjetaTipo({ tipo, cantidad, deBaja, activa, onElegir }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={activa}
+      onClick={() => onElegir(tipo.clave)}
+      className={cn(
+        BASE_TARJETA,
+        activa
+          ? 'border-primary ring-1 ring-primary dark:border-primary-bright dark:ring-primary-bright'
+          : 'hover:border-primary-bright',
+      )}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-[34px] leading-none font-black tabular-nums text-title">{cantidad}</p>
+        <Icon
+          name={tipo.icono}
+          relleno={activa}
+          size={22}
+          className={activa ? 'text-primary dark:text-primary-bright' : 'text-muted'}
+        />
+      </div>
+      <p className="mt-3 text-sm font-semibold text-title">{tipo.plural}</p>
+      <p className="mt-0.5 text-xs text-muted">
+        {activa ? 'Mostrando el detalle' : 'En uso'}
+        {deBaja > 0 && ` · ${deBaja} de baja`}
+      </p>
+    </button>
+  )
+}
+
+/**
+ * Lo propio de cada tipo en el tablero: textos, la columna extra de «Últimos…» y las tarjetas de resumen.
+ * `tarjetas(equipos, toners, deBaja)` devuelve [{ numero, etiqueta, ayuda, tono, a }]. `equipos` son solo los de alta;
+ * `deBaja` es la cantidad de equipos de ese tipo dados de baja.
+ */
+const DETALLE = {
+  pc: {
+    ultimos: 'Últimas PC',
+    porArea: 'PC por área',
+    anio: 'PC cargadas en el año',
+    anioTitulo: 'PC cargadas por mes, en los últimos 12 meses',
+    unidad: ['PC', 'PC'],
+    vacio: 'Todavía no hay PC cargadas',
+    vacioAyuda: 'Cuando cargues PC, acá vas a ver en qué áreas están y con qué versión de Windows.',
+    columna: { titulo: 'Windows', celda: (e) => <WindowsBadge version={e.version_windows} /> },
+    tarjetas: (equipos, _toners, deBaja) => {
+      const enReparacion = equipos.filter(estaEnReparacion).length
+      return [
+        { numero: equipos.length, etiqueta: 'PC de alta', ayuda: 'En el inventario, con las que están en reparación', tono: 'exito', a: '/pc' },
+        {
+          numero: enReparacion,
+          etiqueta: 'En reparación',
+          ayuda: 'Fuera de servicio por ahora',
+          tono: enReparacion ? 'aviso' : 'neutro',
+          a: '/pc?estado=reparacion',
+        },
+        {
+          numero: deBaja,
+          etiqueta: 'PC de baja',
+          ayuda: 'Fuera de uso, con su historial',
+          tono: deBaja ? 'aviso' : 'neutro',
+          a: '/pc?estado=baja',
+        },
+      ]
+    },
+  },
+  impresora: {
+    ultimos: 'Últimas impresoras',
+    porArea: 'Impresoras por área',
+    anio: 'Impresoras cargadas en el año',
+    anioTitulo: 'Impresoras cargadas por mes, en los últimos 12 meses',
+    unidad: ['impresora', 'impresoras'],
+    vacio: 'Todavía no hay impresoras cargadas',
+    vacioAyuda: 'Cuando cargues impresoras, acá vas a ver en qué áreas están y qué tóner usan.',
+    columna: { titulo: 'Modelo', celda: (e) => [e.marca, e.modelo].filter(Boolean).join(' ') || '—' },
+    tarjetas: (equipos, toners) => {
+      const conToner = equipos.filter((e) => e.toner_id)
+      const bajo = conToner.filter((e) => {
+        const toner = toners.find((t) => t.id === e.toner_id)
+        return toner && estaBajo(toner)
+      }).length
+      const sin = equipos.length - conToner.length
+      return [
+        { numero: conToner.length, etiqueta: 'Con tóner asignado', ayuda: 'Se sabe qué tóner usan', tono: 'exito' },
+        { numero: sin, etiqueta: 'Sin tóner asignado', ayuda: 'Falta cargar cuál usan', tono: sin ? 'aviso' : 'neutro' },
+        {
+          numero: bajo,
+          etiqueta: 'Con tóner bajo el mínimo',
+          ayuda: 'Conviene reponer',
+          tono: bajo ? 'peligro' : 'neutro',
+          a: '/toner?estado=bajo',
+        },
+      ]
+    },
+  },
+  telefono: {
+    ultimos: 'Últimos teléfonos',
+    porArea: 'Teléfonos por área',
+    anio: 'Teléfonos cargados en el año',
+    anioTitulo: 'Teléfonos cargados por mes, en los últimos 12 meses',
+    unidad: ['teléfono', 'teléfonos'],
+    vacio: 'Todavía no hay teléfonos cargados',
+    vacioAyuda: 'Cuando cargues teléfonos, acá vas a ver en qué áreas están y cuáles son IP.',
+    columna: {
+      titulo: 'Tipo',
+      celda: (e) => TIPOS_TELEFONO.find((t) => t.valor === e.tipo_telefono)?.etiqueta ?? '—',
+    },
+    tarjetas: (equipos) => [
+      {
+        numero: equipos.filter((e) => e.tipo_telefono === 'ip').length,
+        etiqueta: 'Teléfonos IP',
+        ayuda: 'Con dirección en la red',
+        tono: 'exito',
+      },
+      {
+        numero: equipos.filter((e) => e.tipo_telefono !== 'ip').length,
+        etiqueta: 'Teléfonos analógicos',
+        ayuda: 'Sin dirección de red',
+      },
+    ],
+  },
+  router: {
+    ultimos: 'Últimos routers',
+    porArea: 'Routers por área',
+    anio: 'Routers cargados en el año',
+    anioTitulo: 'Routers cargados por mes, en los últimos 12 meses',
+    unidad: ['router', 'routers'],
+    vacio: 'Todavía no hay routers cargados',
+    vacioAyuda: 'Cuando cargues routers, acá vas a ver en qué áreas están y de qué marca son.',
+    columna: { titulo: 'Modelo', celda: (e) => [e.marca, e.modelo].filter(Boolean).join(' ') || '—' },
+    // Una tarjeta por marca (las 3 con más routers).
+    tarjetas: (equipos) => {
+      const marcas = new Map()
+      for (const e of equipos) {
+        const clave = normalizar(e.marca)
+        if (!clave) continue
+        const actual = marcas.get(clave) ?? { marca: e.marca, cantidad: 0 }
+        actual.cantidad += 1
+        marcas.set(clave, actual)
+      }
+      return [...marcas.values()]
+        .sort((a, b) => b.cantidad - a.cantidad || a.marca.localeCompare(b.marca, 'es'))
+        .slice(0, 3)
+        .map((m) => ({ numero: m.cantidad, etiqueta: m.marca, ayuda: m.cantidad === 1 ? 'Router de esta marca' : 'Routers de esta marca' }))
+    },
+  },
+}
+
+/** Últimos 12 meses (el actual al final) con la cantidad de equipos cargados en cada uno. */
+function porMes(equipos) {
+  const hoy = new Date()
+  const meses = Array.from({ length: 12 }, (_, i) => new Date(hoy.getFullYear(), hoy.getMonth() - 11 + i, 1))
+  return meses.map((fecha) => {
+    const clave = `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}`
+    return { fecha, valor: equipos.filter((e) => e.created_at.startsWith(clave)).length }
+  })
+}
+
+function porArea(equipos) {
+  const mapa = new Map()
+  for (const e of equipos) {
+    const clave = normalizar(e.area)
+    const actual = mapa.get(clave) ?? { area: e.area, cantidad: 0 }
+    actual.cantidad += 1
+    mapa.set(clave, actual)
+  }
+  return [...mapa.values()].sort((a, b) => b.cantidad - a.cantidad || a.area.localeCompare(b.area, 'es'))
+}
+
+export default function Tablero() {
+  usePagina({ titulo: 'Tablero', subtitulo: 'Cómo viene el inventario del hospital' })
+  const { equipos: datosEquipos, toners: datosToners } = usePage().props
+  const [vista, setVista] = useState('grafico')
+
+  // El tipo elegido vive en la dirección (?tipo=impresora): sobrevive a recargar y se puede compartir.
+  const { search } = useLocation()
+  const pedido = new URLSearchParams(search).get('tipo')
+  const tipo = DETALLE[pedido] ? pedido : 'pc'
+  const elegirTipo = (clave) =>
+    router.replace({ url: clave === 'pc' ? '/' : `/?tipo=${clave}`, preserveState: true, preserveScroll: true })
+
+  const todos = datosEquipos
+  const toners = datosToners
+  // Tarjetas, últimos y áreas cuentan los equipos de alta; el gráfico del año cuenta todo lo que se cargó.
+  const delTipo = useMemo(() => todos.filter((e) => e.tipo === tipo), [todos, tipo])
+  const equipos = useMemo(() => delTipo.filter((e) => !estaDeBaja(e)), [delTipo])
+
+  const resumen = useMemo(
+    () => ({
+      cantidades: Object.fromEntries(
+        LISTA_TIPOS.map((t) => {
+          const deEsteTipo = todos.filter((e) => e.tipo === t.clave)
+          const deBaja = deEsteTipo.filter(estaDeBaja).length
+          return [t.clave, { alta: deEsteTipo.length - deBaja, baja: deBaja }]
+        }),
+      ),
+      tarjetas: DETALLE[tipo].tarjetas(equipos, toners, delTipo.length - equipos.length),
+      areas: porArea(equipos),
+      ultimos: equipos.slice(0, 5),
+      meses: porMes(delTipo),
+      tonerBajo: toners.filter(estaBajo),
+    }),
+    [todos, delTipo, equipos, toners, tipo],
+  )
+
+  const { cantidades, tarjetas, areas, ultimos, meses, tonerBajo } = resumen
+  const config = TIPOS[tipo]
+  const detalle = DETALLE[tipo]
+  const cargadosEnElAnio = meses.reduce((suma, m) => suma + m.valor, 0)
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div role="group" aria-label="Tipo de equipo" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {LISTA_TIPOS.map((t) => (
+          <TarjetaTipo
+            key={t.clave}
+            tipo={t}
+            cantidad={cantidades[t.clave].alta}
+            deBaja={cantidades[t.clave].baja}
+            activa={t.clave === tipo}
+            onElegir={elegirTipo}
+          />
+        ))}
+      </div>
+
+      {tonerBajo.length > 0 && (
+        <Alert
+          tono="aviso"
+          titulo={tonerBajo.length === 1 ? 'Hay 1 tóner por debajo del mínimo' : `Hay ${tonerBajo.length} tóner por debajo del mínimo`}
+          accion={
+            <Button as={Link} to="/toner?estado=bajo" variante="contorno" forma="esquinas" tamano="sm" iconoFinal="arrow_forward">
+              Ver tóner
+            </Button>
+          }
+        >
+          {tonerBajo.map((t) => `${t.marca} ${t.modelo} (quedan ${t.cantidad}, mínimo ${t.minimo})`).join(' · ')}
+        </Alert>
+      )}
+
+      <div role="region" aria-label={`Detalle de ${pluralMin(config)}`} className="flex flex-col gap-5">
+        {equipos.length > 0 ? (
+          <>
+            {tarjetas.length > 0 && (
+              <div
+                className={cn(
+                  'grid grid-cols-1 gap-4',
+                  tarjetas.length === 2 ? 'sm:grid-cols-2' : tarjetas.length >= 3 && 'sm:grid-cols-3',
+                )}
+              >
+                {tarjetas.map((t) => (
+                  <Indicador key={t.etiqueta} {...t} />
+                ))}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+              <Card>
+                <CardHeader
+                  icono={config.icono}
+                  titulo={detalle.ultimos}
+                  acciones={
+                    <Button as={Link} to={config.ruta} variante="fantasma" forma="esquinas" tamano="sm" iconoFinal="arrow_forward">
+                      {config.articulo === 'la' ? 'Ver todas' : 'Ver todos'}
+                    </Button>
+                  }
+                />
+                <Tabla etiqueta={detalle.ultimos}>
+                  <thead>
+                    <tr>
+                      <Th>{config.singular.charAt(0).toUpperCase() + config.singular.slice(1)}</Th>
+                      <Th>{detalle.columna.titulo}</Th>
+                      <Th className="text-right">{config.articulo === 'la' ? 'Cargada' : 'Cargado'}</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {ultimos.map((e) => (
+                      <Fila key={e.id}>
+                        <Td>
+                          <Link to={`${config.ruta}/${e.id}`} className="block rounded-md hover:underline">
+                            <Principal titulo={e.nombre} detalle={`N.º ${e.numero_inventario} · ${e.area}`} />
+                          </Link>
+                        </Td>
+                        <Td>{detalle.columna.celda(e)}</Td>
+                        <Td className="text-right text-xs whitespace-nowrap text-muted">{fechaMedia(e.created_at)}</Td>
+                      </Fila>
+                    ))}
+                  </tbody>
+                </Tabla>
+              </Card>
+
+              <Card>
+                <CardHeader icono="location_on" titulo={detalle.porArea} contador={areas.length} />
+                <ul className="px-5 pb-4">
+                  {areas.slice(0, AREAS_VISIBLES).map(({ area, cantidad }) => (
+                    <li key={area} className="border-t border-line-soft first:border-t-0">
+                      <Link
+                        to={`${config.ruta}?area=${encodeURIComponent(area)}`}
+                        className="flex items-center justify-between gap-3 rounded-lg py-2.5 text-sm text-title hover:underline"
+                      >
+                        <span className="truncate font-semibold">{area}</span>
+                        <span className="rounded-full bg-soft px-2 py-0.5 text-xs font-semibold tabular-nums">{cantidad}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                {areas.length > AREAS_VISIBLES && (
+                  <p className="border-t border-line-soft px-5 py-3 text-xs text-muted">
+                    y {areas.length - AREAS_VISIBLES} áreas más. Filtralas desde el listado de {pluralMin(config)}.
+                  </p>
+                )}
+              </Card>
+            </div>
+
+            <Card>
+              <CardHeader
+                icono="bar_chart"
+                titulo={detalle.anio}
+                contador={cargadosEnElAnio}
+                acciones={
+                  <Segmented
+                    etiqueta="Forma de ver los datos"
+                    valor={vista}
+                    onCambiar={setVista}
+                    opciones={[
+                      { valor: 'grafico', etiqueta: 'Gráfico' },
+                      { valor: 'tabla', etiqueta: 'Tabla' },
+                    ]}
+                  />
+                }
+              />
+              <div className="px-5 pb-5">
+                <GraficoMensual datos={meses} vista={vista} unidad={detalle.unidad} titulo={detalle.anioTitulo} />
+              </div>
+            </Card>
+          </>
+        ) : (
+          <Card>
+            <Vacio
+              icono={config.icono}
+              titulo={detalle.vacio}
+              accion={
+                <Button as={Link} to={`${config.ruta}/nuevo`} icono="add">
+                  {config.nueva}
+                </Button>
+              }
+            >
+              {detalle.vacioAyuda}
+            </Vacio>
+          </Card>
+        )}
+      </div>
+    </div>
+  )
+}

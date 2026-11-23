@@ -1,0 +1,232 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Area;
+use App\Models\Equipo;
+use App\Models\Mantenimiento;
+use App\Models\MantenimientoComponente;
+use App\Models\Toner;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * Datos de ejemplo (ficticios, no son el inventario real del hospital).
+ * Las fechas se calculan a partir de hoy para que el tablero siempre tenga datos del último año.
+ * Es el mismo contenido que tenía el front en `data/seed.js`.
+ */
+class DatosDeEjemploSeeder extends Seeder
+{
+    /** El nombre del procesador es la familia («Core i5») y el modelo, el número («12500»). */
+    private function proc(string $marca, string $completo): array
+    {
+        preg_match('/^(.*?)[- ]?([A-Z]?\d{4,}[A-Z]*)$/', $completo, $m);
+
+        return ['tipo' => 'Procesador', 'nombre' => $m[1], 'marca' => $marca, 'modelo' => $m[2]];
+    }
+
+    private function otro(string $tipo, string $marca, string $modelo): array
+    {
+        return ['tipo' => $tipo, 'nombre' => '', 'marca' => $marca, 'modelo' => $modelo];
+    }
+
+    private function dia(int $dias): Carbon
+    {
+        return Carbon::today()->subDays($dias);
+    }
+
+    public function run(): void
+    {
+        // Los ids de los equipos se asignan en orden (PC 1–24, impresoras 25–32, teléfonos 33–42, routers 43–47),
+        // porque las bajas, las reparaciones y los mantenimientos de abajo los usan.
+        $this->vaciar();
+
+        $toner = collect([
+            ['HP', 'CF258A', 4, 2],
+            ['HP', 'CF283A', 3, 2],
+            ['Brother', 'TN-3479', 1, 2],
+            ['Brother', 'TN-2370', 0, 1],
+            ['Epson', '544 Negro (tinta)', 6, 3],
+            ['HP', 'CF244A', 2, 1],
+        ])->map(fn ($t) => Toner::create(['marca' => $t[0], 'modelo' => $t[1], 'cantidad' => $t[2], 'minimo' => $t[3]]));
+
+        $areas = [];
+        $area = function (string $nombre) use (&$areas): int {
+            return $areas[$nombre] ??= Area::create(['nombre' => $nombre])->id;
+        };
+
+        $equipos = [];
+        $agregar = function (array $datos, int $dias, array $componentes = []) use (&$equipos, $area) {
+            $fecha = $this->dia($dias);
+            $nombreArea = $datos['area'];
+            unset($datos['area']);
+            $equipo = new Equipo($datos + ['area_id' => $area($nombreArea), 'estado' => Equipo::ALTA]);
+            $equipo->created_at = $fecha;
+            $equipo->updated_at = $fecha;
+            $equipo->save();
+            foreach ($componentes as $orden => $c) {
+                $equipo->componentes()->create($c + ['orden' => $orden]);
+            }
+            $equipos[] = $equipo;
+        };
+
+        // [nombre, N.º de inventario, IP, versión de Windows, área, componentes, días desde el alta]
+        $pcs = [
+            ['PC de admisión de guardia', 'INF-0001', '10.10.1.21', 'Windows 11 Pro', 'Guardia', [$this->proc('Intel', 'Core i5-12500')], 340],
+            ['PC de triage', 'INF-0002', '10.10.1.22', 'Windows 11 Pro', 'Guardia', [$this->proc('Intel', 'Core i5-12500')], 338],
+            ['PC del office de enfermería 2.º piso', 'INF-0003', '10.10.3.15', 'Windows 10 Pro', 'Internación 2.º piso', [$this->proc('Intel', 'Core i5-7400')], 320],
+            ['PC del office de enfermería 3.er piso', 'INF-0004', '10.10.3.45', 'Windows 10 Pro', 'Internación 3.er piso', [$this->proc('Intel', 'Core i5-7400')], 318],
+            ['PC de quirófano 1', 'INF-0005', '10.10.2.11', 'Windows 11 Enterprise', 'Quirófano', [$this->proc('AMD', 'Ryzen 5 5600G'), $this->otro('Placa de video', 'NVIDIA', 'GT 1030')], 290],
+            ['PC de quirófano 2', 'INF-0006', '10.10.2.12', 'Windows 11 Enterprise', 'Quirófano', [$this->proc('AMD', 'Ryzen 5 5600G'), $this->otro('Placa de video', 'NVIDIA', 'GT 1030')], 290],
+            ['PC del consultorio 3', 'INF-0007', '10.10.4.33', 'Windows 10 Pro', 'Consultorios externos', [$this->proc('Intel', 'Core i3-10100')], 260],
+            ['PC del consultorio 5', 'INF-0008', '10.10.4.35', 'Windows 11 Pro', 'Consultorios externos', [$this->proc('Intel', 'Core i3-10100')], 255],
+            ['PC de recepción de muestras', 'INF-0009', '10.10.5.10', 'Windows 10 Enterprise LTSC', 'Laboratorio', [$this->proc('Intel', 'Core i5-7400')], 230],
+            ['PC del analizador de química', 'INF-0010', '10.10.5.12', 'Windows 7 Professional', 'Laboratorio', [$this->proc('Intel', 'Core 2 Duo E8400'), $this->otro('Placa serial', 'StarTech', 'PEX2S953')], 225],
+            ['PC de farmacia', 'INF-0011', '10.10.6.20', 'Windows 11 Pro', 'Farmacia', [$this->proc('Intel', 'Core i5-12500')], 200],
+            ['PC de dispensa', 'INF-0012', '10.10.6.21', 'Windows 11 Pro', 'Farmacia', [$this->proc('Intel', 'Core i5-12500')], 196],
+            ['PC de facturación', 'INF-0013', '10.10.7.40', 'Windows 11 Pro', 'Administración', [$this->proc('AMD', 'Ryzen 5 5600G')], 170],
+            ['PC de compras', 'INF-0014', '10.10.7.41', 'Windows 10 Pro', 'Administración', [$this->proc('Intel', 'Core i3-10100')], 165],
+            ['PC de recursos humanos', 'INF-0015', '10.10.7.42', 'Windows 11 Pro', 'Administración', [$this->proc('AMD', 'Ryzen 5 5600G')], 160],
+            ['PC de archivo de historias clínicas', 'INF-0016', '10.10.7.50', 'Windows 10 Pro', 'Archivo', [$this->proc('Intel', 'Core i5-7400'), $this->otro('Placa de red', 'TP-Link', 'TG-3468')], 130],
+            ['PC de admisión central 1', 'INF-0017', '10.10.0.15', 'Windows 11 Pro', 'Admisión', [$this->proc('Intel', 'Core i5-12500')], 110],
+            ['PC de admisión central 2', 'INF-0018', '10.10.0.16', 'Windows 11 Pro', 'Admisión', [$this->proc('Intel', 'Core i5-12500')], 108],
+            ['PC de imágenes (informes)', 'INF-0019', '10.10.8.30', 'Windows 11 Pro', 'Diagnóstico por imágenes', [$this->proc('AMD', 'Ryzen 5 5600G'), $this->otro('Placa de video', 'NVIDIA', 'GT 1030')], 80],
+            ['PC de hemoterapia', 'INF-0020', '10.10.5.30', 'Windows 10 Pro', 'Hemoterapia', [$this->proc('Intel', 'Core i3-10100')], 62],
+            ['PC de la jefatura de enfermería', 'INF-0021', '10.10.3.10', 'Windows 11 Pro', 'Internación 2.º piso', [$this->proc('Intel', 'Core i5-12500')], 40],
+            ['PC de docencia', 'INF-0022', '10.10.9.10', 'Windows 11 Education', 'Aula de docencia', [$this->proc('AMD', 'Ryzen 5 5600G')], 21],
+            ['PC del consultorio 7', 'INF-0023', '10.10.4.37', 'Windows 11 Pro', 'Consultorios externos', [$this->proc('Intel', 'Core i3-10100')], 9],
+            ['PC de soporte técnico', 'INF-0024', '10.10.9.50', 'Windows 11 Pro', 'Informática', [$this->proc('AMD', 'Ryzen 5 5600G')], 2],
+        ];
+        foreach ($pcs as [$nombre, $inv, $ip, $windows, $areaNombre, $componentes, $dias]) {
+            $agregar([
+                'tipo' => Equipo::PC, 'nombre' => $nombre, 'numero_inventario' => $inv, 'ip' => $ip,
+                'version_windows' => $windows, 'area' => $areaNombre,
+            ], $dias, $componentes);
+        }
+
+        // [nombre, N.º de inventario, marca, modelo, IP, área, tóner (posición; 1 = el primero), días]
+        $impresoras = [
+            ['Impresora de administración', 'IMP-0001', 'HP', 'LaserJet Pro M404dn', '10.10.7.100', 'Administración', 1, 300],
+            ['Multifunción de guardia', 'IMP-0002', 'Brother', 'DCP-L5650DN', '10.10.1.100', 'Guardia', 3, 296],
+            ['Impresora de admisión central', 'IMP-0003', 'HP', 'LaserJet Pro M404dn', '10.10.0.100', 'Admisión', 1, 250],
+            ['Impresora de etiquetas', 'IMP-0004', 'Zebra', 'ZD421', '10.10.5.100', 'Laboratorio', null, 190],
+            ['Impresora de recetas', 'IMP-0005', 'Epson', 'EcoTank L3250', null, 'Farmacia', 5, 150],
+            ['Multifunción de internación', 'IMP-0006', 'HP', 'LaserJet MFP M428fdw', '10.10.3.100', 'Internación 2.º piso', 2, 120],
+            ['Impresora de consultorios', 'IMP-0007', 'Brother', 'HL-L2370DW', '10.10.4.100', 'Consultorios externos', 4, 75],
+            ['Impresora de docencia', 'IMP-0008', 'HP', 'LaserJet Pro M15w', null, 'Aula de docencia', 6, 30],
+        ];
+        foreach ($impresoras as [$nombre, $inv, $marca, $modelo, $ip, $areaNombre, $tonerPos, $dias]) {
+            $agregar([
+                'tipo' => Equipo::IMPRESORA, 'nombre' => $nombre, 'numero_inventario' => $inv, 'marca' => $marca,
+                'modelo' => $modelo, 'ip' => $ip, 'area' => $areaNombre,
+                'toner_id' => $tonerPos ? $toner[$tonerPos - 1]->id : null,
+            ], $dias);
+        }
+
+        // [tipo, N.º de interno, N.º de inventario, marca, modelo, IP, área, días]
+        $telefonos = [
+            ['analogico', '2201', 'TEL-0001', 'Panasonic', 'KX-T7730', null, 'Guardia', 310],
+            ['ip', '2202', 'TEL-0002', 'Grandstream', 'GXP1625', '10.20.1.2', 'Guardia', 305],
+            ['ip', '2301', 'TEL-0003', 'Grandstream', 'GXP1625', '10.20.2.1', 'Quirófano', 280],
+            ['analogico', '2410', 'TEL-0004', 'Panasonic', 'KX-T7730', null, 'Internación 2.º piso', 240],
+            ['analogico', '2510', 'TEL-0005', 'Panasonic', 'KX-T7730', null, 'Internación 3.er piso', 235],
+            ['ip', '2601', 'TEL-0006', 'Yealink', 'T31P', '10.20.4.1', 'Consultorios externos', 180],
+            ['analogico', '2701', 'TEL-0007', 'Panasonic', 'KX-TS500', null, 'Laboratorio', 140],
+            ['analogico', '2801', 'TEL-0008', 'Panasonic', 'KX-TS500', null, 'Farmacia', 135],
+            ['ip', '2901', 'TEL-0009', 'Yealink', 'T31P', '10.20.7.1', 'Administración', 60],
+            ['ip', '2101', 'TEL-0010', 'Yealink', 'T31P', '10.20.0.1', 'Admisión', 20],
+        ];
+        foreach ($telefonos as [$tipoTel, $interno, $inv, $marca, $modelo, $ip, $areaNombre, $dias]) {
+            $agregar([
+                'tipo' => Equipo::TELEFONO, 'nombre' => "Interno $interno", 'interno' => $interno,
+                'tipo_telefono' => $tipoTel, 'numero_inventario' => $inv, 'marca' => $marca, 'modelo' => $modelo,
+                'ip' => $ip, 'area' => $areaNombre,
+            ], $dias);
+        }
+
+        // [nombre, N.º de inventario, marca, modelo, IP, área, días]
+        $routers = [
+            ['Router de borde', 'RTR-0001', 'MikroTik', 'RB4011iGS+', '10.10.254.1', 'Informática', 330],
+            ['Router de guardia', 'RTR-0002', 'TP-Link', 'ER605', '10.10.254.2', 'Guardia', 300],
+            ['Router de quirófano', 'RTR-0003', 'TP-Link', 'ER605', '10.10.254.3', 'Quirófano', 290],
+            ['Router de internación', 'RTR-0004', 'Ubiquiti', 'EdgeRouter X', '10.10.254.4', 'Internación 2.º piso', 200],
+            ['Router de administración', 'RTR-0005', 'Ubiquiti', 'EdgeRouter X', '10.10.254.5', 'Administración', 90],
+        ];
+        foreach ($routers as [$nombre, $inv, $marca, $modelo, $ip, $areaNombre, $dias]) {
+            $agregar([
+                'tipo' => Equipo::ROUTER, 'nombre' => $nombre, 'numero_inventario' => $inv, 'marca' => $marca,
+                'modelo' => $modelo, 'ip' => $ip, 'area' => $areaNombre,
+            ], $dias);
+        }
+
+        // Equipos de baja: [equipo (id), días atrás, motivo, observación]. Siguen en el inventario con su historial.
+        foreach ([
+            [10, 2, 'Obsolescencia', 'Quedó sin soporte: el analizador pasó a una PC nueva.'],
+            [28, 20, 'Sin reparación', null],
+            [36, 45, 'Devolución al proveedor', 'Se cambió por un teléfono IP.'],
+        ] as [$id, $dias, $motivo, $observacion]) {
+            $equipos[$id - 1]->forceFill([
+                'estado' => Equipo::BAJA, 'fecha_baja' => $this->dia($dias),
+                'motivo_baja' => $motivo, 'observacion_baja' => $observacion, 'updated_at' => $this->dia($dias),
+            ])->save();
+        }
+
+        // En reparación: [equipo (id), días atrás, qué le pasa]. Siguen de alta; la impresora 31 está en el proveedor.
+        foreach ([[4, 6, 'No enciende'], [17, 1, 'Muy lenta'], [31, 5, 'No toma el papel y hace ruido al imprimir.']] as [$id, $dias, $motivo]) {
+            $equipos[$id - 1]->forceFill([
+                'estado' => Equipo::REPARACION, 'fecha_reparacion' => $this->dia($dias),
+                'motivo_reparacion' => $motivo, 'updated_at' => $this->dia($dias),
+            ])->save();
+        }
+
+        // [equipo (id), tipo, qué se hizo, técnico, días atrás, componentes cambiados (opcional, solo PC)]
+        $mantenimientos = [
+            [3, 'preventivo', 'Limpieza interna y cambio de pasta térmica.', 'Jorge Pereyra', 240],
+            [10, 'correctivo', 'Reemplazo del disco rígido por falla; se restauró la imagen.', 'Ignacio Bustos', 180, [['Disco', 'reemplazado', 'Kingston A400 480 GB']]],
+            [1, 'preventivo', 'Limpieza interna y actualización de controladores.', 'Jorge Pereyra', 150],
+            [5, 'correctivo', 'No encendía: se reemplazó la fuente de alimentación.', 'Ignacio Bustos', 120, [['Fuente', 'reemplazado', 'Fuente 500 W']]],
+            [13, 'preventivo', 'Limpieza interna y revisión del disco.', 'Jorge Pereyra', 95],
+            [7, 'correctivo', 'Reinstalación de Windows y de los programas del consultorio.', 'Ignacio Bustos', 70],
+            [16, 'preventivo', 'Cambio de pasta térmica y limpieza.', 'Jorge Pereyra', 48],
+            [3, 'correctivo', 'Falla de la memoria RAM: se reemplazó el módulo.', 'Ignacio Bustos', 30, [['Memoria RAM', 'reemplazado', 'Kingston DDR4 8 GB']]],
+            [20, 'preventivo', 'Limpieza interna y chequeo del disco.', 'Jorge Pereyra', 12],
+            [10, 'preventivo', 'Revisión de la conexión serial con el analizador.', 'Ignacio Bustos', 4],
+            // Impresoras: en vez de qué se hizo, el problema por el que se mandaron al proveedor.
+            [25, 'preventivo', 'Imprime con manchas y rayas grises.', 'Jorge Pereyra', 100, [], 'Servicio Técnico Cuyo'],
+            [26, 'correctivo', 'Se atasca el papel seguido.', 'Ignacio Bustos', 60, [], 'Insumos y Soluciones S.R.L.'],
+            [29, 'correctivo', 'No imprime por red.', 'Ignacio Bustos', 33, [], 'Servicio Técnico Cuyo'],
+            [31, 'correctivo', 'No toma el papel y hace ruido al imprimir.', 'Ignacio Bustos', 5, [], 'Servicio Técnico Cuyo'],
+            [33, 'correctivo', 'Sin tono de línea: se reemplazó el cable del teléfono.', 'Jorge Pereyra', 85],
+            [35, 'correctivo', 'No registraba en la central: se actualizó el firmware.', 'Ignacio Bustos', 40],
+            [43, 'preventivo', 'Actualización del firmware y copia de la configuración.', 'Jorge Pereyra', 110],
+            [44, 'correctivo', 'Reinicios por sobrecalentamiento: se limpió y se cambió de lugar.', 'Ignacio Bustos', 22],
+            [46, 'preventivo', 'Revisión de la configuración y copia de seguridad.', 'Jorge Pereyra', 8],
+        ];
+        foreach ($mantenimientos as $m) {
+            [$equipoId, $tipo, $descripcion, $tecnico, $dias] = $m;
+            $mantenimiento = Mantenimiento::create([
+                'equipo_id' => $equipoId, 'tipo' => $tipo, 'descripcion' => $descripcion,
+                'tecnico' => $tecnico, 'fecha' => $this->dia($dias),
+                'proveedor' => $m[6] ?? null, // solo las impresoras: se mandan a un proveedor externo
+            ]);
+            foreach ($m[5] ?? [] as $orden => [$componente, $accion, $detalle]) {
+                MantenimientoComponente::create([
+                    'mantenimiento_id' => $mantenimiento->id, 'componente' => $componente,
+                    'accion' => $accion, 'detalle' => $detalle, 'anterior' => '', 'orden' => $orden,
+                ]);
+            }
+        }
+    }
+
+    /** Deja las tablas vacías para poder repetir el seeder («Restablecer datos de ejemplo»). */
+    private function vaciar(): void
+    {
+        Schema::disableForeignKeyConstraints();
+        foreach (['mantenimiento_componentes', 'mantenimientos', 'componentes', 'equipos', 'toner', 'areas'] as $tabla) {
+            DB::table($tabla)->truncate();
+        }
+        Schema::enableForeignKeyConstraints();
+    }
+}

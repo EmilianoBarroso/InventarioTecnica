@@ -1,0 +1,88 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * Cualquier equipo del inventario: PC, impresora, teléfono o router (columna `tipo`).
+ */
+class Equipo extends Model
+{
+    public const PC = 'pc';
+
+    public const IMPRESORA = 'impresora';
+
+    public const TELEFONO = 'telefono';
+
+    public const ROUTER = 'router';
+
+    public const TIPOS = [self::PC, self::IMPRESORA, self::TELEFONO, self::ROUTER];
+
+    public const ALTA = 'alta';
+
+    public const REPARACION = 'reparacion';
+
+    public const BAJA = 'baja';
+
+    protected $fillable = [
+        'tipo', 'nombre', 'numero_inventario', 'ip', 'marca', 'modelo',
+        'version_windows', 'tipo_telefono', 'interno', 'area_id', 'toner_id',
+        'estado', 'fecha_baja', 'motivo_baja', 'observacion_baja',
+        'fecha_reparacion', 'motivo_reparacion',
+    ];
+
+    protected function casts(): array
+    {
+        return ['fecha_baja' => 'date', 'fecha_reparacion' => 'date'];
+    }
+
+    public function area(): BelongsTo
+    {
+        return $this->belongsTo(Area::class);
+    }
+
+    public function toner(): BelongsTo
+    {
+        return $this->belongsTo(Toner::class);
+    }
+
+    public function componentes(): HasMany
+    {
+        return $this->hasMany(Componente::class)->orderBy('orden');
+    }
+
+    public function mantenimientos(): HasMany
+    {
+        return $this->hasMany(Mantenimiento::class);
+    }
+
+    public function scopeDeTipo(Builder $consulta, string $tipo): Builder
+    {
+        return $consulta->where('tipo', $tipo);
+    }
+
+    /** «De alta» es todo lo que no es baja (incluye las PC en reparación). */
+    public function scopeSinBaja(Builder $consulta): Builder
+    {
+        return $consulta->where('estado', '!=', self::BAJA);
+    }
+
+    public function scopeDeBaja(Builder $consulta): Builder
+    {
+        return $consulta->where('estado', self::BAJA);
+    }
+
+    public function estaDeBaja(): bool
+    {
+        return $this->estado === self::BAJA;
+    }
+
+    public function estaEnReparacion(): bool
+    {
+        return $this->estado === self::REPARACION;
+    }
+}

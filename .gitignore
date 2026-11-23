@@ -1,0 +1,24 @@
+# Backend
+/backend/node_modules/
+/backend/vendor/
+/backend/.env
+/backend/.env.local
+/backend/.env.*.local
+/backend/storage/
+/backend/bootstrap/cache/
+/backend/public/build/
+/backend/public/hot/
+/backend/public/storage/
+/backend/.phpunit.cache/
+/backend/.phpactor.json
+
+# IDE
+.vscode/
+.idea/
+.zed/
+.fleet/
+
+# OS
+.DS_Store
+Thumbs.db
+*.log

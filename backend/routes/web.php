@@ -1,0 +1,57 @@
+<?php
+
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DatosDeEjemploController;
+use App\Http\Controllers\EquipoController;
+use App\Http\Controllers\MantenimientoController;
+use App\Http\Controllers\TableroController;
+use App\Http\Controllers\TonerController;
+use App\Support\TiposEquipo;
+use Illuminate\Support\Facades\Route;
+
+// Ingreso: solo sin sesión.
+Route::middleware('guest')->group(function () {
+    Route::get('/ingresar', [AuthController::class, 'formulario'])->name('login');
+    Route::post('/ingresar', [AuthController::class, 'ingresar']);
+});
+
+// Todo lo demás pide sesión.
+Route::middleware('auth')->group(function () {
+    Route::post('/salir', [AuthController::class, 'salir']);
+    Route::post('/restablecer', [DatosDeEjemploController::class, 'restablecer']);
+
+    Route::get('/', TableroController::class);
+    Route::redirect('/equipos', '/pc');
+
+    // PC, impresoras, teléfonos y routers comparten controladores: el tipo sale de la ruta.
+    foreach (TiposEquipo::RUTAS as $tipo => $ruta) {
+        Route::get("/$ruta", [EquipoController::class, 'index'])->defaults('tipo', $tipo);
+        Route::get("/$ruta/nuevo", [EquipoController::class, 'create'])->defaults('tipo', $tipo);
+        Route::get("/$ruta/mantenimientos", [MantenimientoController::class, 'index'])->defaults('tipo', $tipo);
+        Route::get("/$ruta/{equipo}", [EquipoController::class, 'show'])->whereNumber('equipo')->defaults('tipo', $tipo);
+        Route::get("/$ruta/{equipo}/editar", [EquipoController::class, 'edit'])->whereNumber('equipo')->defaults('tipo', $tipo);
+    }
+
+    // Guardar equipos (no dependen del tipo de la ruta).
+    Route::post('/equipos', [EquipoController::class, 'store']);
+    Route::post('/equipos/verificar', [EquipoController::class, 'verificar']);
+    Route::put('/equipos/{equipo}', [EquipoController::class, 'update']);
+    Route::delete('/equipos/{equipo}', [EquipoController::class, 'destroy']);
+    Route::post('/equipos/{equipo}/baja', [EquipoController::class, 'baja']);
+    Route::post('/equipos/{equipo}/alta', [EquipoController::class, 'alta']);
+    Route::post('/equipos/{equipo}/reparacion', [EquipoController::class, 'reparacion']);
+    Route::delete('/equipos/{equipo}/reparacion', [EquipoController::class, 'reparada']);
+
+    Route::post('/mantenimientos', [MantenimientoController::class, 'store']);
+    Route::put('/mantenimientos/{mantenimiento}', [MantenimientoController::class, 'update']);
+    Route::delete('/mantenimientos/{mantenimiento}', [MantenimientoController::class, 'destroy']);
+
+    Route::get('/toner', [TonerController::class, 'index']);
+    Route::post('/toner', [TonerController::class, 'store']);
+    Route::put('/toner/{toner}', [TonerController::class, 'update']);
+    Route::delete('/toner/{toner}', [TonerController::class, 'destroy']);
+    Route::post('/toner/{toner}/movimientos', [TonerController::class, 'movimiento']);
+
+    // Cualquier otra dirección: la pantalla «No encontramos esa página» (ver bootstrap/app.php).
+    Route::fallback(fn () => abort(404));
+});
