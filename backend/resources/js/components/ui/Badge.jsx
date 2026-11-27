@@ -25,12 +25,20 @@ export default function Badge({ tono = 'neutro', grande = false, children, class
   )
 }
 
-/** Versión de Windows con color según su soporte (10 y anteriores en aviso o peligro). */
-export function WindowsBadge({ version, className }) {
+/** Versión de Windows con color según su soporte. `resumido`: en pantallas angostas oculta el «Windows » del principio. */
+export function WindowsBadge({ version, className, resumido = false }) {
   const familia = FAMILIAS_WINDOWS[familiaWindows(version)]
+  const prefijo = resumido ? version?.match(/^Windows\s+/i)?.[0] : null
   return (
     <Badge tono={familia.tono} className={className} title={familia.etiqueta}>
-      {version || '—'}
+      {prefijo ? (
+        <>
+          <span className="max-xl:sr-only">{prefijo}</span>
+          {version.slice(prefijo.length)}
+        </>
+      ) : (
+        version || '—'
+      )}
     </Badge>
   )
 }

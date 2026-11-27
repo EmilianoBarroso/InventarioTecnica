@@ -23,7 +23,7 @@ export default function Segmented({ opciones, valor, onCambiar, etiqueta, classN
             aria-pressed={activa}
             onClick={() => onCambiar(o.valor)}
             className={cn(
-              'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[13px] whitespace-nowrap transition-colors',
+              'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[13px] xl:px-3 whitespace-nowrap transition-colors',
               activa
                 ? 'bg-primary font-semibold text-white dark:bg-primary-light'
                 : 'font-semibold text-ink hover:bg-hover',

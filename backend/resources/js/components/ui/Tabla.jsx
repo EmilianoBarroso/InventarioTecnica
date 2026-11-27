@@ -16,7 +16,7 @@ export function Th({ children, className, ...props }) {
     <th
       scope="col"
       className={cn(
-        'px-5 py-3 text-[11px] font-black tracking-[0.06em] whitespace-nowrap text-muted uppercase',
+        'px-2.5 py-3 text-[11px] xl:px-4 font-black tracking-[0.06em] whitespace-nowrap text-muted uppercase max-xl:whitespace-normal',
         className,
       )}
       {...props}
@@ -28,7 +28,7 @@ export function Th({ children, className, ...props }) {
 
 export function Td({ children, className, ...props }) {
   return (
-    <td className={cn('px-5 py-3.5 align-middle', className)} {...props}>
+    <td className={cn('px-2.5 py-3.5 align-middle xl:px-4', className)} {...props}>
       {children}
     </td>
   )
@@ -43,11 +43,11 @@ export function Fila({ children, className, ...props }) {
 }
 
 /** Nombre destacado con un dato chico debajo (como «Guantes de látex · N.º 1048»). */
-export function Principal({ titulo, detalle, className }) {
+export function Principal({ titulo, detalle, className, truncar = false }) {
   return (
     <div className={cn('min-w-0', className)}>
-      <div className="font-semibold text-title">{titulo}</div>
-      {detalle && <div className="mt-0.5 text-xs text-muted">{detalle}</div>}
+      <div className={cn('font-semibold text-title', truncar && 'truncate')}>{titulo}</div>
+      {detalle && <div className={cn('mt-0.5 text-xs text-muted', truncar && 'truncate')}>{detalle}</div>}
     </div>
   )
 }

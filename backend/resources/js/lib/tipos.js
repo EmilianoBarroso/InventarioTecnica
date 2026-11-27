@@ -74,7 +74,7 @@ const modelo = (requerido, ejemplo) => ({
   error: 'Indicá el modelo.',
 })
 
-const columnaArea = { etiqueta: 'Área', valor: (e) => e.area }
+const columnaArea = { etiqueta: 'Área', valor: (e) => e.area, truncar: true }
 const columnaIp = { etiqueta: 'IP', valor: (e) => e.ip || '—', mono: true }
 
 export const TIPOS = {
@@ -110,7 +110,7 @@ export const TIPOS = {
       columnaIp,
       columnaArea,
       { etiqueta: 'Windows', valor: (e) => e.version_windows, insignia: 'windows' },
-      { etiqueta: 'Componentes', valor: (e) => e.componentes.length, derecha: true },
+      { etiqueta: 'Componentes', corta: 'Comp.', valor: (e) => e.componentes.length, centro: true },
     ],
   },
 
