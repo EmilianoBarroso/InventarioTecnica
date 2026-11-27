@@ -111,6 +111,72 @@ class MantenimientosTest extends TestCase
         $this->assertSame(Equipo::ALTA, $impresora->fresh()->estado);
     }
 
+    private function enviarImpresora(Equipo $impresora, string $fecha): void
+    {
+        $this->post('/mantenimientos', [
+            'equipo_id' => $impresora->id, 'tipo_equipo' => 'impresora', 'fecha' => $fecha, 'tipo' => 'preventivo',
+            'descripcion' => 'Se atasca el papel', 'tecnico' => 'Jorge Pereyra', 'proveedor' => 'Servicio Técnico Cuyo',
+        ])->assertSessionHasNoErrors();
+    }
+
+    public function test_el_envio_de_una_impresora_se_guarda_siempre_como_correctivo(): void
+    {
+        $this->enviarImpresora($this->impresora(), now()->toDateString());
+
+        $this->assertSame('correctivo', Mantenimiento::first()->tipo);
+    }
+
+    public function test_marcar_reparada_guarda_cuando_volvio_y_que_le_hizo_el_proveedor(): void
+    {
+        $impresora = $this->impresora();
+        $this->enviarImpresora($impresora, now()->subDays(5)->toDateString());
+        $regreso = now()->subDay()->toDateString();
+
+        $this->delete("/equipos/{$impresora->id}/reparacion", ['fecha' => $regreso, 'resultado' => 'Cambio de rodillos'])
+            ->assertSessionHasNoErrors();
+
+        $envio = Mantenimiento::first();
+        $this->assertSame($regreso, $envio->fecha_regreso->toDateString());
+        $this->assertSame('Cambio de rodillos', $envio->resultado);
+        $this->assertSame(Equipo::ALTA, $impresora->fresh()->estado);
+    }
+
+    public function test_la_fecha_de_regreso_no_puede_ser_anterior_al_envio_ni_futura(): void
+    {
+        $impresora = $this->impresora();
+        $this->enviarImpresora($impresora, now()->subDays(3)->toDateString());
+
+        $this->delete("/equipos/{$impresora->id}/reparacion", ['fecha' => now()->subDays(4)->toDateString()])
+            ->assertSessionHasErrors(['fecha' => 'La fecha no puede ser anterior al envío.']);
+        $this->delete("/equipos/{$impresora->id}/reparacion", ['fecha' => now()->addDay()->toDateString()])
+            ->assertSessionHasErrors(['fecha' => 'La fecha no puede ser posterior a hoy.']);
+        $this->assertSame(Equipo::REPARACION, $impresora->fresh()->estado);
+        $this->assertNull(Mantenimiento::first()->fecha_regreso);
+    }
+
+    public function test_no_se_envia_dos_veces_una_impresora_que_esta_en_el_proveedor(): void
+    {
+        $impresora = $this->impresora();
+        $this->enviarImpresora($impresora, now()->subDays(2)->toDateString());
+
+        $this->post('/mantenimientos', [
+            'equipo_id' => $impresora->id, 'tipo_equipo' => 'impresora', 'fecha' => now()->toDateString(), 'tipo' => 'correctivo',
+            'descripcion' => 'Otra vez', 'tecnico' => 'Jorge Pereyra', 'proveedor' => 'Servicio Técnico Cuyo',
+        ])->assertSessionHasErrors(['equipo_id' => 'Esa impresora ya está en el proveedor: marcala como reparada cuando vuelva.']);
+    }
+
+    public function test_el_historial_marca_el_envio_en_curso(): void
+    {
+        $impresora = $this->impresora();
+        $this->enviarImpresora($impresora, now()->subDays(2)->toDateString());
+
+        $this->get('/impresoras/mantenimientos')->assertInertia(fn ($p) => $p->where('mantenimientos.0.envio_en_curso', true)->etc());
+
+        $this->delete("/equipos/{$impresora->id}/reparacion");
+
+        $this->get('/impresoras/mantenimientos')->assertInertia(fn ($p) => $p->where('mantenimientos.0.envio_en_curso', false)->etc());
+    }
+
     public function test_un_mantenimiento_de_pc_no_la_manda_a_reparacion(): void
     {
         $this->post('/mantenimientos', $this->datos())->assertSessionHasNoErrors();

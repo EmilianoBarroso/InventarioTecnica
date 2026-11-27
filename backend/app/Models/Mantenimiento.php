@@ -14,11 +14,11 @@ class Mantenimiento extends Model
 
     public const TIPOS = [self::PREVENTIVO, self::CORRECTIVO];
 
-    protected $fillable = ['equipo_id', 'fecha', 'tipo', 'descripcion', 'tecnico', 'proveedor'];
+    protected $fillable = ['equipo_id', 'fecha', 'tipo', 'descripcion', 'tecnico', 'proveedor', 'fecha_regreso', 'resultado'];
 
     protected function casts(): array
     {
-        return ['fecha' => 'date'];
+        return ['fecha' => 'date', 'fecha_regreso' => 'date'];
     }
 
     public function equipo(): BelongsTo

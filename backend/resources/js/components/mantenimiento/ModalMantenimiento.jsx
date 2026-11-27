@@ -307,13 +307,15 @@ function Formulario({ tipo, equipo, mantenimiento, equipos, onCerrar, onGuardado
         />
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className={esImpresora ? undefined : 'grid gap-4 sm:grid-cols-2'}>
         <Field id="fecha" etiqueta={esImpresora ? 'Fecha de envío al proveedor' : 'Fecha'} requerido error={errores.fecha}>
           <Input {...campo('fecha')} type="date" max={hoyISO()} />
         </Field>
-        <Field id="tipo" etiqueta="Tipo" requerido error={errores.tipo}>
-          <Select {...campo('tipo')} opciones={OPCIONES_MANTENIMIENTO} />
-        </Field>
+        {!esImpresora && (
+          <Field id="tipo" etiqueta="Tipo" requerido error={errores.tipo}>
+            <Select {...campo('tipo')} opciones={OPCIONES_MANTENIMIENTO} />
+          </Field>
+        )}
       </div>
 
       {esImpresora && (
@@ -384,7 +386,7 @@ function Formulario({ tipo, equipo, mantenimiento, equipos, onCerrar, onGuardado
           Cancelar
         </Button>
         <Button type="submit" icono="save" cargando={enviando}>
-          {mantenimiento ? 'Guardar los cambios' : 'Registrar'}
+          {mantenimiento ? 'Guardar los cambios' : esImpresora ? 'Enviar a reparación' : 'Registrar'}
         </Button>
       </div>
     </form>
@@ -410,7 +412,11 @@ export default function ModalMantenimiento({
     <Modal
       abierto={abierto}
       onCerrar={onCerrar}
-      titulo={mantenimiento ? 'Editar mantenimiento' : 'Registrar mantenimiento'}
+      titulo={
+        (fijo?.tipo ?? tipo) === 'impresora'
+          ? mantenimiento ? 'Editar envío' : 'Enviar a reparación'
+          : mantenimiento ? 'Editar mantenimiento' : 'Registrar mantenimiento'
+      }
       descripcion={fijo ? `${fijo.nombre} · N.º ${fijo.numero_inventario}` : undefined}
     >
       <Formulario

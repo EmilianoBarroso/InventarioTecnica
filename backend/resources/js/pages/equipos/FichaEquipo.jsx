@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import ModalBaja from '@/components/equipos/ModalBaja'
+import ModalReparada from '@/components/equipos/ModalReparada'
 import ModalReparacion from '@/components/equipos/ModalReparacion'
 import ResumenEquipo from '@/components/equipos/ResumenEquipo'
 import Alert from '@/components/ui/Alert'
@@ -31,7 +32,6 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
   const [dandoDeAlta, setDandoDeAlta] = useState(false)
   const [reparando, setReparando] = useState(false)
   const [confirmandoReparada, setConfirmandoReparada] = useState(false)
-  const [marcandoReparada, setMarcandoReparada] = useState(false)
 
   usePagina({
     titulo: equipo.nombre,
@@ -63,19 +63,6 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
     }
   }
 
-  const marcarReparada = async () => {
-    setMarcandoReparada(true)
-    try {
-      await equiposApi.marcarReparada(equipo.id)
-      toast.exito(`«${equipo.nombre}» volvió de la reparación.`)
-    } catch (e) {
-      toast.error(e.message || 'No se pudo marcar como reparada.')
-    } finally {
-      setMarcandoReparada(false)
-      setConfirmandoReparada(false)
-    }
-  }
-
   const abrirMantenimiento = (mantenimiento = null) => setVentana({ abierta: true, mantenimiento })
 
 
@@ -86,9 +73,9 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-5">
       <div className="flex flex-wrap justify-end gap-2">
-        {!deBaja && (
-          <Button variante="contorno" forma="esquinas" icono="build" onClick={() => abrirMantenimiento()}>
-            Mantenimiento
+        {!deBaja && !(esImpresora && enReparacion) && (
+          <Button variante="contorno" forma="esquinas" icono={esImpresora ? 'add' : 'build'} onClick={() => abrirMantenimiento()}>
+            {esImpresora ? 'Enviar a reparación' : 'Mantenimiento'}
           </Button>
         )}
         <Menu
@@ -202,18 +189,15 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
             }}
       />
 
-      <Confirmar
+      <ModalReparada
         abierto={confirmandoReparada}
-        onCerrar={() => !marcandoReparada && setConfirmandoReparada(false)}
-        onConfirmar={marcarReparada}
-        cargando={marcandoReparada}
-        titulo="Marcar como reparada"
-        textoConfirmar="Marcar como reparada"
-        variante="primario"
-        icono="build_circle"
-      >
-        Va a volver a estar en servicio. Si le hiciste algo, registrale el mantenimiento.
-      </Confirmar>
+        onCerrar={() => setConfirmandoReparada(false)}
+        equipo={equipo}
+        onGuardado={() => {
+          toast.exito(`«${equipo.nombre}» volvió de la reparación.`)
+          setConfirmandoReparada(false)
+        }}
+      />
 
       <ModalBaja
         abierto={dandoDeBaja}

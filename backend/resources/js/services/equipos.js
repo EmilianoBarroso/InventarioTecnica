@@ -25,6 +25,6 @@ export const equiposApi = {
   /** Manda una PC a reparación: sigue en el inventario, de alta, pero fuera de servicio por ahora. */
   enviarAReparacion: (id, datos) => enviar('post', `/equipos/${id}/reparacion`, datos),
 
-  /** La PC vuelve de la reparación: queda de alta. */
-  marcarReparada: (id) => enviar('delete', `/equipos/${id}/reparacion`),
+  /** El equipo vuelve de la reparación: queda de alta. Las impresoras traen cuándo volvieron y qué les hicieron. */
+  marcarReparada: (id, datos) => enviar('delete', `/equipos/${id}/reparacion`, datos),
 }

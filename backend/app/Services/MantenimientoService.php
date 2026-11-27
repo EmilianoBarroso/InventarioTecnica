@@ -36,7 +36,8 @@ class MantenimientoService
         return [
             'equipo_id' => (int) ($datos['equipo_id'] ?? 0) ?: null,
             'fecha' => Texto::limpio($datos['fecha'] ?? null),
-            'tipo' => Texto::limpio($datos['tipo'] ?? null),
+            // Una impresora siempre se manda por un problema: no se elige preventivo o correctivo.
+            'tipo' => $equipo?->tipo === Equipo::IMPRESORA ? Mantenimiento::CORRECTIVO : Texto::limpio($datos['tipo'] ?? null),
             'descripcion' => Texto::limpio($datos['descripcion'] ?? null),
             'tecnico' => Texto::limpio($datos['tecnico'] ?? null),
             // El proveedor externo solo se registra en las impresoras.
@@ -56,6 +57,8 @@ class MantenimientoService
             $errores['equipo_id'] = $tipo ? 'Elegí '.TiposEquipo::conArticulo($tipo).'.' : 'Elegí el equipo.';
         } elseif ($nuevo && $equipo->estaDeBaja()) {
             $errores['equipo_id'] = 'Ese equipo está de baja: volvelo a dar de alta para registrarle mantenimientos.';
+        } elseif ($nuevo && $equipo->tipo === Equipo::IMPRESORA && $equipo->estaEnReparacion()) {
+            $errores['equipo_id'] = 'Esa impresora ya está en el proveedor: marcala como reparada cuando vuelva.';
         }
 
         $impresora = $equipo?->tipo === Equipo::IMPRESORA;

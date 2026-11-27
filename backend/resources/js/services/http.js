@@ -38,7 +38,7 @@ export function enviar(metodo, url, datos = {}, opciones = {}) {
       onSuccess: () => resolver(),
       onError: (errores) => rechazar(aError(errores)),
     }
-    if (metodo === 'delete') router.delete(url, manejadores)
+    if (metodo === 'delete') router.delete(url, { ...manejadores, data: datos })
     else router[metodo](url, datos, manejadores)
   })
 }

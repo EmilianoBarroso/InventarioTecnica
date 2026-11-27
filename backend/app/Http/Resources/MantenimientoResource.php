@@ -21,6 +21,10 @@ class MantenimientoResource extends JsonResource
             'descripcion' => $m->descripcion,
             'tecnico' => $m->tecnico,
             'proveedor' => $m->proveedor,
+            'fecha_regreso' => $m->fecha_regreso?->toDateString(),
+            'resultado' => $m->resultado,
+            // El envío por el que la impresora sigue en el proveedor (no los anteriores, que ya volvieron).
+            'envio_en_curso' => $m->fecha_regreso === null && (bool) $m->equipo?->estaEnReparacion() && $m->equipo->fecha_reparacion?->toDateString() === $m->fecha->toDateString(),
             'componentes' => $m->componentes->map(fn ($c) => $c->only(['componente', 'accion', 'detalle', 'anterior']))->values(),
             'equipo' => $m->equipo?->only(['id', 'tipo', 'nombre', 'numero_inventario', 'estado']),
         ];

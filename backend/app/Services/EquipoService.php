@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Area;
 use App\Models\Equipo;
+use App\Models\Mantenimiento;
 use App\Models\Toner;
 use App\Support\Texto;
 use App\Support\TiposEquipo;
@@ -268,13 +269,41 @@ class EquipoService
         return $equipo;
     }
 
-    /** La PC vuelve de la reparación: queda de alta y se vacían los datos de la reparación. */
-    public function marcarReparada(Equipo $equipo): Equipo
+    /**
+     * El equipo vuelve de la reparación: queda de alta y se vacían los datos de la reparación.
+     * En las impresoras (que vuelven del proveedor) se guarda en el último envío cuándo volvió y qué le hicieron.
+     */
+    public function marcarReparada(Equipo $equipo, array $datos = []): Equipo
     {
         if (! $equipo->estaEnReparacion()) {
             $this->lanzar(['general' => 'Ese equipo no está en reparación.']);
         }
-        $equipo->update(['estado' => Equipo::ALTA, 'fecha_reparacion' => null, 'motivo_reparacion' => null]);
+
+        $envio = $equipo->tipo === Equipo::IMPRESORA
+            ? Mantenimiento::where('equipo_id', $equipo->id)->whereNull('fecha_regreso')->orderByDesc('fecha')->orderByDesc('id')->first()
+            : null;
+        $fecha = Texto::limpio($datos['fecha'] ?? null) ?: $this->hoy();
+        $resultado = Texto::limpio($datos['resultado'] ?? null);
+
+        if ($envio) {
+            $errores = [];
+            if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha)) {
+                $errores['fecha'] = 'Indicá la fecha en que volvió.';
+            } elseif ($fecha > $this->hoy()) {
+                $errores['fecha'] = 'La fecha no puede ser posterior a hoy.';
+            } elseif ($fecha < $envio->fecha->toDateString()) {
+                $errores['fecha'] = 'La fecha no puede ser anterior al envío.';
+            }
+            if (mb_strlen($resultado) > 300) {
+                $errores['resultado'] = 'Es demasiado largo (máximo 300 caracteres).';
+            }
+            $this->lanzar($errores);
+        }
+
+        DB::transaction(function () use ($equipo, $envio, $fecha, $resultado) {
+            $envio?->update(['fecha_regreso' => $fecha, 'resultado' => $resultado ?: null]);
+            $equipo->update(['estado' => Equipo::ALTA, 'fecha_reparacion' => null, 'motivo_reparacion' => null]);
+        });
 
         return $equipo;
     }

@@ -194,9 +194,9 @@ class DatosDeEjemploSeeder extends Seeder
             [20, 'preventivo', 'Limpieza interna y chequeo del disco.', 'Jorge Pereyra', 12],
             [10, 'preventivo', 'Revisión de la conexión serial con el analizador.', 'Ignacio Bustos', 4],
             // Impresoras: en vez de qué se hizo, el problema por el que se mandaron al proveedor.
-            [25, 'preventivo', 'Imprime con manchas y rayas grises.', 'Jorge Pereyra', 100, [], 'Servicio Técnico Cuyo'],
-            [26, 'correctivo', 'Se atasca el papel seguido.', 'Ignacio Bustos', 60, [], 'Insumos y Soluciones S.R.L.'],
-            [29, 'correctivo', 'No imprime por red.', 'Ignacio Bustos', 33, [], 'Servicio Técnico Cuyo'],
+            [25, 'preventivo', 'Imprime con manchas y rayas grises.', 'Jorge Pereyra', 100, [], 'Servicio Técnico Cuyo', 88, 'Cambio de tambor y limpieza general.'],
+            [26, 'correctivo', 'Se atasca el papel seguido.', 'Ignacio Bustos', 60, [], 'Insumos y Soluciones S.R.L.', 49, 'Cambio de rodillo de arrastre.'],
+            [29, 'correctivo', 'No imprime por red.', 'Ignacio Bustos', 33, [], 'Servicio Técnico Cuyo', 24, 'Se reemplazó la placa de red.'],
             [31, 'correctivo', 'No toma el papel y hace ruido al imprimir.', 'Ignacio Bustos', 5, [], 'Servicio Técnico Cuyo'],
             [33, 'correctivo', 'Sin tono de línea: se reemplazó el cable del teléfono.', 'Jorge Pereyra', 85],
             [35, 'correctivo', 'No registraba en la central: se actualizó el firmware.', 'Ignacio Bustos', 40],
@@ -210,6 +210,7 @@ class DatosDeEjemploSeeder extends Seeder
                 'equipo_id' => $equipoId, 'tipo' => $tipo, 'descripcion' => $descripcion,
                 'tecnico' => $tecnico, 'fecha' => $this->dia($dias),
                 'proveedor' => $m[6] ?? null, // solo las impresoras: se mandan a un proveedor externo
+                'fecha_regreso' => isset($m[7]) ? $this->dia($m[7]) : null, 'resultado' => $m[8] ?? null,
             ]);
             foreach ($m[5] ?? [] as $orden => [$componente, $accion, $detalle]) {
                 MantenimientoComponente::create([

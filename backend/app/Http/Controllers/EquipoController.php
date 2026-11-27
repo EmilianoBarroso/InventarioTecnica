@@ -128,9 +128,9 @@ class EquipoController extends Controller
         return back();
     }
 
-    public function reparada(Equipo $equipo): RedirectResponse
+    public function reparada(Request $request, Equipo $equipo): RedirectResponse
     {
-        $this->equipos->marcarReparada($equipo);
+        $this->equipos->marcarReparada($equipo, $request->all());
 
         return back();
     }
