@@ -1,14 +1,16 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Equipos;
 
 use App\Models\Toner;
+use App\Services\Concerns\ValidaDatos;
 use App\Support\Texto;
-use Illuminate\Validation\ValidationException;
 
 /** Stock de tóner: cantidad, mínimo, entradas y salidas. */
 class TonerService
 {
+    use ValidaDatos;
+
     private function entero(mixed $valor): ?int
     {
         $texto = Texto::limpio($valor);
@@ -65,7 +67,7 @@ class TonerService
         $impresoras = $toner->impresoras()->get();
         if ($impresoras->isNotEmpty()) {
             $usan = $impresoras->map(fn ($i) => "«{$i->nombre}»")->implode(', ');
-            throw ValidationException::withMessages([
+            $this->lanzar([
                 'general' => "No se puede eliminar «{$toner->marca} {$toner->modelo}»: lo usa $usan. Cambiá el tóner de esa impresora primero.",
             ]);
         }
@@ -77,10 +79,10 @@ class TonerService
     {
         $n = $this->entero($cantidad);
         if ($n === null || $n < 1) {
-            throw ValidationException::withMessages(['cantidad' => 'Indicá cuántas unidades, un número entero de 1 o más.']);
+            $this->lanzar(['cantidad' => 'Indicá cuántas unidades, un número entero de 1 o más.']);
         }
         if ($tipo === 'salida' && $n > $toner->cantidad) {
-            throw ValidationException::withMessages([
+            $this->lanzar([
                 'cantidad' => $toner->cantidad === 0 ? 'No queda stock de este tóner.' : "Solo quedan {$toner->cantidad} en stock.",
             ]);
         }

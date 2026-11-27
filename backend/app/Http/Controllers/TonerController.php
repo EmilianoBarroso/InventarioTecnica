@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\GuardarTonerRequest;
 use App\Http\Resources\TonerResource;
 use App\Models\Toner;
-use App\Services\TonerService;
+use App\Services\Equipos\TonerService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;

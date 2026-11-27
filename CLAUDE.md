@@ -46,7 +46,7 @@ php artisan db:seed               # usuario de prueba + DatosDeEjemploSeeder
 
 **Capas del backend:**
 - Controladores finos: renderizan con `Inertia::render('carpeta/Pagina', props)` o hacen `return back()`.
-- Reglas de negocio en los services, en transacciones. `TonerService` sigue siendo uno solo.
+- Reglas de negocio en los services, en transacciones. El tóner está en `app/Services/Equipos/TonerService.php`, junto a los services de equipos (no extiende `EquipoBase` ni está en `EquipoBase::para()`).
 - `app/Http/Resources`: dan forma a lo que reciben las páginas, incluidos campos calculados (p. ej. `envio_en_curso` en `MantenimientoResource`).
 
 **Frontend (`resources/js`):**

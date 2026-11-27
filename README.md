@@ -69,7 +69,7 @@ Otros comandos: `php artisan test` (pruebas), `vendor/bin/pint` (estilo del cód
 - **Reglas de negocio** (`app/Services`), **un archivo por equipo** para que, si algo falla, el error diga de cuál es:
   - `Equipos/`: `EquipoBase` (lo común: N.º de inventario e IP únicos, área, baja y alta) y `PcService`, `ImpresoraService`, `TelefonoService`, `RouterService` (los campos y lo propio de cada uno).
   - `Mantenimientos/`: `MantenimientoBase` y `PcMantenimientoService` (componentes cambiados), `ImpresoraMantenimientoService` (envíos al proveedor), `TelefonoMantenimientoService`, `RouterMantenimientoService`.
-  - `TonerService` (stock).
+  - `Equipos/TonerService` (stock de tóner, junto a los equipos).
 - **Vista** (`resources/js`): páginas React que Inertia pinta con los datos que manda cada controlador. `pages/` (una por pantalla), `components/`, `layouts/`, `hooks/` y `lib/tipos/` (la configuración de cada equipo en su archivo: campos, columnas, pasos del asistente y textos del historial). El mantenimiento tiene un formulario y unas columnas por equipo (`components/mantenimiento/formularios/` y `columnas/`). Los campos de `lib/tipos/<tipo>.js` y los de su service en PHP tienen que coincidir.
 - **Rutas**: `routes/web.php`. PC, impresoras, teléfonos y routers comparten controladores; el tipo sale de la dirección (`/pc`, `/impresoras`, `/telefonos`, `/routers`).
 - **Datos**: migraciones en `database/migrations`; datos de ejemplo en `database/seeders` (`DatosDeEjemploSeeder`).

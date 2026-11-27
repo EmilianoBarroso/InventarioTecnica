@@ -3,7 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Toner;
-use App\Services\TonerService;
+use App\Services\Equipos\TonerService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
