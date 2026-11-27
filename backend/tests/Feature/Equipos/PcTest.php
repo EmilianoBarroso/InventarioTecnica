@@ -1,0 +1,71 @@
+<?php
+
+namespace Tests\Feature\Equipos;
+
+use App\Models\Area;
+use App\Models\Equipo;
+
+/** PC: alta con componentes, campos obligatorios, envío a reparación y edición de componentes (`PcService`). */
+class PcTest extends EquipoTestCase
+{
+    public function test_da_de_alta_una_pc_con_sus_componentes(): void
+    {
+        $this->equipo();
+
+        $this->post('/equipos', $this->datosPc())->assertRedirect();
+
+        $pc = Equipo::where('numero_inventario', 'INF-0002')->firstOrFail(); // el N.º se guarda en mayúsculas
+        $this->assertSame('alta', $pc->estado);
+        $this->assertSame('Guardia', $pc->area->nombre);
+        $this->assertSame(1, Area::count(), 'el área existente se reutiliza');
+        $this->assertSame('Intel', $pc->componentes->first()->marca);
+    }
+
+    public function test_valida_los_campos_obligatorios_con_los_mensajes_del_front(): void
+    {
+        $this->post('/equipos', ['tipo' => 'pc', 'componentes' => [['tipo' => 'Procesador', 'marca' => '']]])
+            ->assertSessionHasErrors([
+                'nombre' => 'Indicá un nombre para reconocer la PC.',
+                'numero_inventario' => 'Indicá el número de inventario.',
+                'ip' => 'Indicá la IP del equipo.',
+                'version_windows' => 'Indicá la versión de Windows.',
+                'area' => 'Elegí el área donde está el equipo.',
+                'componentes.0.marca' => 'Indicá la marca.',
+            ]);
+    }
+
+    public function test_reparacion_solo_para_pc_de_alta_y_vuelve_con_marcar_reparada(): void
+    {
+        $pc = $this->equipo();
+        $this->post("/equipos/{$pc->id}/reparacion", ['fecha' => now()->toDateString(), 'motivo' => ''])
+            ->assertSessionHasErrors(['motivo' => 'Contá qué le pasa.']);
+
+        $this->post("/equipos/{$pc->id}/reparacion", ['fecha' => now()->toDateString(), 'motivo' => 'No enciende'])
+            ->assertSessionHasNoErrors();
+        $this->assertTrue($pc->fresh()->estaEnReparacion());
+        $this->post("/equipos/{$pc->id}/reparacion", ['fecha' => now()->toDateString(), 'motivo' => 'X'])
+            ->assertSessionHasErrors(['fecha' => 'Esa PC ya está en reparación.']);
+
+        $this->delete("/equipos/{$pc->id}/reparacion")->assertSessionHasNoErrors();
+        $this->assertSame('alta', $pc->fresh()->estado);
+        $this->assertNull($pc->fresh()->motivo_reparacion);
+
+        $impresora = $this->equipo(['tipo' => Equipo::IMPRESORA, 'numero_inventario' => 'IMP-1', 'ip' => null, 'marca' => 'HP', 'modelo' => 'X']);
+        $this->post("/equipos/{$impresora->id}/reparacion", ['fecha' => now()->toDateString(), 'motivo' => 'X'])
+            ->assertSessionHasErrors(['fecha' => 'Solo las PC pueden estar en reparación.']);
+    }
+
+    public function test_editar_conserva_el_estado_y_reemplaza_los_componentes(): void
+    {
+        $pc = $this->equipo();
+        $this->post("/equipos/{$pc->id}/reparacion", ['fecha' => now()->toDateString(), 'motivo' => 'Muy lenta']);
+
+        $this->put("/equipos/{$pc->id}", $this->datosPc(['nombre' => 'Renombrada', 'numero_inventario' => 'INF-0001', 'ip' => '10.0.0.1']))
+            ->assertSessionHasNoErrors();
+
+        $pc->refresh();
+        $this->assertSame('Renombrada', $pc->nombre);
+        $this->assertSame('reparacion', $pc->estado);
+        $this->assertCount(1, $pc->componentes);
+    }
+}

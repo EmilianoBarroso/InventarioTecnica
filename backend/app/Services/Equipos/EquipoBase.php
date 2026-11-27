@@ -1,0 +1,304 @@
+<?php
+
+namespace App\Services\Equipos;
+
+use App\Models\Area;
+use App\Models\Equipo;
+use App\Services\Concerns\ValidaDatos;
+use App\Support\Texto;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Lo que es igual para los cuatro equipos (PC, impresoras, teléfonos y routers): limpiar y validar los campos,
+ * N.º de inventario e IP sin repetir, área, alta, edición, baja y vuelta al alta.
+ * Lo propio de cada uno está en su service (`PcService`, `ImpresoraService`, `TelefonoService`, `RouterService`).
+ */
+abstract class EquipoBase
+{
+    use ValidaDatos;
+
+    private const OCTETO = '(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)';
+
+    /** El tipo de equipo de este service (`Equipo::PC`, `Equipo::IMPRESORA`…). */
+    abstract public function tipo(): string;
+
+    /**
+     * Campos del equipo: [campo => [requerido, error, max, visible?]].
+     * `visible` es una función que recibe los datos (por ejemplo, la IP solo se pide en teléfonos IP).
+     * Es el equivalente de `resources/js/lib/tipos/<tipo>.js`: si cambia uno, cambia el otro.
+     */
+    abstract public function campos(): array;
+
+    // Campos que se repiten entre equipos, para armar `campos()`.
+    protected function campoNombre(string $que): array
+    {
+        return ['requerido' => true, 'error' => "Indicá un nombre para reconocer $que.", 'max' => 120];
+    }
+
+    protected function campoInventario(): array
+    {
+        return ['requerido' => true, 'error' => 'Indicá el número de inventario.', 'max' => 40];
+    }
+
+    protected function campoIp(array $extra = []): array
+    {
+        return $extra + ['requerido' => false, 'error' => 'Indicá la IP del equipo.', 'max' => 15];
+    }
+
+    protected function campoMarca(bool $requerido): array
+    {
+        return ['requerido' => $requerido, 'error' => 'Indicá la marca.', 'max' => 80];
+    }
+
+    protected function campoModelo(bool $requerido): array
+    {
+        return ['requerido' => $requerido, 'error' => 'Indicá el modelo.', 'max' => 80];
+    }
+
+    /** El service del tipo pedido. */
+    public static function para(string $tipo): self
+    {
+        return app(match ($tipo) {
+            Equipo::PC => PcService::class,
+            Equipo::IMPRESORA => ImpresoraService::class,
+            Equipo::TELEFONO => TelefonoService::class,
+            Equipo::ROUTER => RouterService::class,
+        });
+    }
+
+    public function esIpValida(string $ip): bool
+    {
+        return (bool) preg_match('/^'.self::OCTETO.'(\.'.self::OCTETO.'){3}$/', trim($ip));
+    }
+
+    /** Los datos del formulario, recortados y con la forma que se guarda. */
+    public function limpiar(array $datos): array
+    {
+        $limpio = ['tipo' => $this->tipo()];
+
+        foreach ($this->campos() as $campo => $config) {
+            if (isset($config['visible']) && ! $config['visible']($datos)) {
+                $limpio[$campo] = null;
+
+                continue;
+            }
+            $valor = Texto::limpio($datos[$campo] ?? null);
+            $limpio[$campo] = $campo === 'numero_inventario' ? mb_strtoupper($valor) : $valor;
+        }
+        $limpio['area'] = Texto::limpio($datos['area'] ?? null);
+
+        return $this->limpiarPropio($limpio, $datos);
+    }
+
+    /** Lo que cada equipo agrega o cambia al limpiar (componentes, tóner, nombre del teléfono…). */
+    protected function limpiarPropio(array $limpio, array $datos): array
+    {
+        return $limpio;
+    }
+
+    /** Errores de los datos: { campo: mensaje }, con las claves en el formato de Laravel («componentes.0.tipo»). */
+    public function errores(array $d, ?int $ignorarId = null): array
+    {
+        $errores = [];
+
+        foreach ($this->campos() as $campo => $config) {
+            if (isset($config['visible']) && ! $config['visible']($d)) {
+                continue;
+            }
+            $valor = (string) ($d[$campo] ?? '');
+            if (($config['requerido'] ?? false) && $valor === '') {
+                $errores[$campo] = $config['error'];
+            } elseif ($campo === 'ip' && $valor !== '' && ! $this->esIpValida($valor)) {
+                $errores['ip'] = 'Revisá la IP: son cuatro números del 0 al 255 separados por puntos.';
+            } elseif (isset($config['opciones']) && ! in_array($valor, $config['opciones'], true)) {
+                $errores[$campo] = $config['error'];
+            } elseif (isset($config['max']) && mb_strlen($valor) > $config['max']) {
+                $errores[$campo] = "Es demasiado largo (máximo {$config['max']} caracteres).";
+            }
+        }
+
+        if (($d['area'] ?? '') === '') {
+            $errores['area'] = 'Elegí el área donde está el equipo.';
+        } elseif (mb_strlen($d['area']) > 120) {
+            $errores['area'] = 'Es demasiado largo (máximo 120 caracteres).';
+        }
+
+        return $errores + $this->erroresPropios($d) + $this->erroresUnicos($d, $ignorarId);
+    }
+
+    /** Lo que cada equipo valida además de sus campos (componentes, tóner…). */
+    protected function erroresPropios(array $d): array
+    {
+        return [];
+    }
+
+    /**
+     * El N.º de inventario y la IP no se repiten entre ningún equipo, sea del tipo que sea.
+     * El nombre sí puede repetirse (es solo descriptivo).
+     * La IP queda libre cuando un equipo se da de baja; el N.º de inventario no (es la etiqueta física).
+     */
+    public function erroresUnicos(array $d, ?int $ignorarId = null): array
+    {
+        $otros = $this->otrosEquipos($ignorarId);
+        $enUso = $otros->reject->estaDeBaja();
+        $errores = [];
+
+        $numero = Texto::limpio($d['numero_inventario'] ?? null);
+        if ($numero !== '') {
+            $mismo = $otros->first(fn ($e) => Texto::normalizar($e->numero_inventario) === Texto::normalizar($numero));
+            if ($mismo) {
+                $errores['numero_inventario'] = "Ese número ya lo tiene «{$mismo->nombre}».";
+            }
+        }
+
+        $ip = Texto::limpio($d['ip'] ?? null);
+        if ($ip !== '') {
+            $mismo = $enUso->first(fn ($e) => $e->ip === $ip);
+            if ($mismo) {
+                $errores['ip'] = "Esa IP ya la usa «{$mismo->nombre}» ({$mismo->numero_inventario}).";
+            }
+        }
+
+        return $errores;
+    }
+
+    /** Todos los equipos menos el que se está editando. */
+    protected function otrosEquipos(?int $ignorarId)
+    {
+        return Equipo::query()
+            ->when($ignorarId, fn ($q) => $q->whereKeyNot($ignorarId))
+            ->get(['id', 'tipo', 'nombre', 'numero_inventario', 'ip', 'interno', 'estado']);
+    }
+
+    /** Si el área ya existe (sin importar mayúsculas ni tildes), se usa su grafía original. */
+    public function area(string $nombre): Area
+    {
+        $existente = Area::all()->first(fn ($a) => Texto::normalizar($a->nombre) === Texto::normalizar($nombre));
+
+        return $existente ?? Area::create(['nombre' => $nombre]);
+    }
+
+    public function crear(array $d): Equipo
+    {
+        return DB::transaction(function () use ($d) {
+            $equipo = Equipo::create($this->columnas($d) + ['tipo' => $this->tipo(), 'estado' => Equipo::ALTA]);
+            $this->despuesDeGuardar($equipo, $d, true);
+
+            return $equipo;
+        });
+    }
+
+    public function actualizar(Equipo $equipo, array $d): Equipo
+    {
+        return DB::transaction(function () use ($equipo, $d) {
+            $equipo->update($this->columnas($d));
+            $this->despuesDeGuardar($equipo, $d, false);
+
+            return $equipo;
+        });
+    }
+
+    /** Lo que cada equipo guarda aparte de sus columnas (por ejemplo, los componentes de la PC). */
+    protected function despuesDeGuardar(Equipo $equipo, array $d, bool $nuevo): void {}
+
+    /** Da de baja un equipo sin borrar nada: conserva sus datos y su historial. Libera su IP y su interno. */
+    public function darDeBaja(Equipo $equipo, array $datos): Equipo
+    {
+        $fecha = Texto::limpio($datos['fecha'] ?? null);
+        $motivo = Texto::limpio($datos['motivo'] ?? null);
+        $errores = [];
+
+        if ($equipo->estaDeBaja()) {
+            $errores['fecha'] = 'Ese equipo ya está de baja.';
+        } elseif ($fecha === '') {
+            $errores['fecha'] = 'Indicá la fecha de la baja.';
+        } elseif ($fecha > $this->hoy()) {
+            $errores['fecha'] = 'La fecha no puede ser posterior a hoy.';
+        } elseif ($fecha < $equipo->created_at->toDateString()) {
+            $errores['fecha'] = 'La fecha no puede ser anterior al alta del equipo.';
+        }
+        if ($motivo === '') {
+            $errores['motivo'] = 'Indicá el motivo de la baja.';
+        }
+        $this->lanzar($errores);
+
+        $equipo->update([
+            'estado' => Equipo::BAJA,
+            'fecha_baja' => $fecha,
+            'motivo_baja' => $motivo,
+            'observacion_baja' => Texto::limpio($datos['observacion'] ?? null) ?: null,
+            'fecha_reparacion' => null,
+            'motivo_reparacion' => null,
+        ]);
+
+        return $equipo;
+    }
+
+    /** Vuelve a dar de alta un equipo. Si su IP o su interno ya los usa otro equipo, hay que editarlos antes. */
+    public function darDeAlta(Equipo $equipo): Equipo
+    {
+        $conflictos = $this->erroresUnicos($equipo->only(['tipo', 'ip', 'interno', 'numero_inventario']), $equipo->id);
+        if (isset($conflictos['ip']) || isset($conflictos['interno'])) {
+            [$que, $aviso] = isset($conflictos['ip']) ? ['la IP', $conflictos['ip']] : ['el interno', $conflictos['interno']];
+            $this->lanzar(['general' => "$aviso Editá $que antes de volver a dar de alta."]);
+        }
+
+        $equipo->update([
+            'estado' => Equipo::ALTA,
+            'fecha_baja' => null, 'motivo_baja' => null, 'observacion_baja' => null,
+            'fecha_reparacion' => null, 'motivo_reparacion' => null,
+        ]);
+
+        return $equipo;
+    }
+
+    /** Solo las PC se mandan a reparación desde acá (ver `PcService`). */
+    public function enviarAReparacion(Equipo $equipo, array $datos): Equipo
+    {
+        $this->lanzar(['fecha' => 'Solo las PC pueden estar en reparación.']);
+
+        return $equipo;
+    }
+
+    /** El equipo vuelve de la reparación: queda de alta y se vacían los datos de la reparación. */
+    public function marcarReparada(Equipo $equipo, array $datos = []): Equipo
+    {
+        $this->exigirEnReparacion($equipo);
+        $this->volverAAlta($equipo);
+
+        return $equipo;
+    }
+
+    protected function exigirEnReparacion(Equipo $equipo): void
+    {
+        if (! $equipo->estaEnReparacion()) {
+            $this->lanzar(['general' => 'Ese equipo no está en reparación.']);
+        }
+    }
+
+    protected function volverAAlta(Equipo $equipo): void
+    {
+        $equipo->update(['estado' => Equipo::ALTA, 'fecha_reparacion' => null, 'motivo_reparacion' => null]);
+    }
+
+    /** Al eliminar un equipo también se eliminan sus componentes y mantenimientos (borrado en cascada). */
+    public function eliminar(Equipo $equipo): void
+    {
+        $equipo->delete();
+    }
+
+    /** Las columnas de `equipos` a partir de los datos limpios (vacío = sin dato). */
+    private function columnas(array $d): array
+    {
+        $columnas = ['nombre', 'numero_inventario', 'ip', 'marca', 'modelo', 'version_windows', 'tipo_telefono', 'interno', 'toner_id'];
+        $datos = [];
+        foreach ($columnas as $columna) {
+            if (array_key_exists($columna, $d)) {
+                $datos[$columna] = ($d[$columna] === '' || $d[$columna] === null) ? null : $d[$columna];
+            }
+        }
+        $datos['area_id'] = $this->area($d['area'])->id;
+
+        return $datos;
+    }
+}

@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Http\Requests\Mantenimientos;
+
+use App\Models\Equipo;
+use App\Models\Mantenimiento;
+use App\Services\Mantenimientos\MantenimientoBase;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\ValidationException;
+use Illuminate\Validation\Validator;
+
+/**
+ * Alta y edición de un mantenimiento. Hay uno por tipo de equipo (`GuardarMantenimientoPcRequest`…); cada uno indica
+ * su service, que tiene las reglas.
+ */
+abstract class GuardarMantenimientoRequest extends FormRequest
+{
+    abstract protected function servicio(): MantenimientoBase;
+
+    /**
+     * El Request del tipo pedido, ya validado. Las rutas (`/mantenimientos`) no llevan el tipo: el controlador lo saca
+     * de la pantalla (`tipo_equipo`) o del equipo elegido.
+     */
+    public static function para(?string $tipo): self
+    {
+        if (! $tipo) {
+            throw ValidationException::withMessages(['equipo_id' => 'Elegí el equipo.']);
+        }
+
+        return app(match ($tipo) {
+            Equipo::PC => GuardarMantenimientoPcRequest::class,
+            Equipo::IMPRESORA => GuardarMantenimientoImpresoraRequest::class,
+            Equipo::TELEFONO => GuardarMantenimientoTelefonoRequest::class,
+            Equipo::ROUTER => GuardarMantenimientoRouterRequest::class,
+        });
+    }
+
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        return [];
+    }
+
+    public function after(): array
+    {
+        return [function (Validator $validator) {
+            $nuevo = ! ($this->route('mantenimiento') instanceof Mantenimiento);
+            foreach ($this->servicio()->errores($this->datos(), $nuevo) as $campo => $mensaje) {
+                $validator->errors()->add($campo, $mensaje);
+            }
+        }];
+    }
+
+    public function datos(): array
+    {
+        return $this->servicio()->limpiar($this->all());
+    }
+}

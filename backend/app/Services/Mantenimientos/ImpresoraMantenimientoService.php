@@ -1,0 +1,80 @@
+<?php
+
+namespace App\Services\Mantenimientos;
+
+use App\Models\Equipo;
+use App\Models\Mantenimiento;
+use App\Support\Texto;
+use Illuminate\Support\Str;
+
+/**
+ * Mantenimiento de las impresoras: no se arreglan en el hospital, se envían a un proveedor externo.
+ * Cada registro es un envío (siempre correctivo, con proveedor y problema) y deja la impresora «En reparación»
+ * hasta que se marca como reparada (ver `ImpresoraService::marcarReparada`).
+ */
+class ImpresoraMantenimientoService extends MantenimientoBase
+{
+    public function tipo(): string
+    {
+        return Equipo::IMPRESORA;
+    }
+
+    protected function limpiarPropio(array $limpio, array $datos): array
+    {
+        // Una impresora siempre se manda por un problema: no se elige preventivo o correctivo.
+        $limpio['tipo'] = Mantenimiento::CORRECTIVO;
+        $limpio['proveedor'] = Texto::limpio($datos['proveedor'] ?? null);
+
+        return $limpio;
+    }
+
+    protected function noAdmiteNuevos(Equipo $equipo): ?string
+    {
+        return $equipo->estaEnReparacion() ? 'Esa impresora ya está en el proveedor: marcala como reparada cuando vuelva.' : null;
+    }
+
+    protected function mensajeFecha(): string
+    {
+        return 'Indicá la fecha en que se envió al proveedor.';
+    }
+
+    protected function mensajeDescripcion(): string
+    {
+        return 'Contá qué problema tiene la impresora.';
+    }
+
+    protected function erroresPropios(array $d): array
+    {
+        if ($d['proveedor'] === '') {
+            return ['proveedor' => 'Indicá a qué proveedor se envió.'];
+        }
+        if (mb_strlen($d['proveedor']) > 120) {
+            return ['proveedor' => 'Es demasiado largo (máximo 120 caracteres).'];
+        }
+
+        return [];
+    }
+
+    /**
+     * Al registrar el envío la impresora queda «En reparación» con la fecha y el problema. Al editar, solo si es el
+     * último envío de una impresora que sigue en el proveedor (así la lista refleja la corrección).
+     */
+    protected function despuesDeGuardar(Mantenimiento $mantenimiento, bool $nuevo): void
+    {
+        $equipo = Equipo::find($mantenimiento->equipo_id);
+        if (! $equipo || $equipo->estaDeBaja()) {
+            return;
+        }
+        if (! $nuevo) {
+            $ultimo = Mantenimiento::where('equipo_id', $equipo->id)->orderByDesc('fecha')->orderByDesc('id')->first();
+            if (! $equipo->estaEnReparacion() || ! $ultimo?->is($mantenimiento)) {
+                return;
+            }
+        }
+        $equipo->update([
+            'estado' => Equipo::REPARACION,
+            'fecha_reparacion' => $mantenimiento->fecha,
+            'motivo_reparacion' => Str::limit($mantenimiento->descripcion, 119, '…'),
+        ]);
+    }
+}

@@ -3,20 +3,26 @@ import { Link } from '@/lib/navegacion'
 import Badge from '@/components/ui/Badge'
 import Button from '@/components/ui/Button'
 import ModalReparada from '@/components/equipos/ModalReparada'
-import Icon from '@/components/ui/Icon'
 import { MenuFila } from '@/components/ui/Menu'
 import { Confirmar } from '@/components/ui/Modal'
 import { Fila, Principal, Tabla, Td, Th } from '@/components/ui/Tabla'
-import TextoLargo from '@/components/ui/TextoLargo'
 import { useToast } from '@/hooks/contexto'
-import { estaDeBaja, estaEnReparacion, resumenComponente } from '@/lib/equipo'
+import { estaDeBaja } from '@/lib/equipo'
 import { fechaMedia } from '@/lib/fechas'
-import { TIPOS, TIPOS_MANTENIMIENTO } from '@/lib/tipos'
+import { TIPOS } from '@/lib/tipos'
 import { equiposApi } from '@/services/equipos'
 import { mantenimientosApi } from '@/services/mantenimientos'
+import * as ColumnasImpresora from './columnas/ColumnasImpresora'
+import * as ColumnasPc from './columnas/ColumnasPc'
+import * as ColumnasRouter from './columnas/ColumnasRouter'
+import * as ColumnasTelefono from './columnas/ColumnasTelefono'
+
+// Las columnas propias de cada equipo (entre el equipo y las acciones).
+const COLUMNAS = { pc: ColumnasPc, impresora: ColumnasImpresora, telefono: ColumnasTelefono, router: ColumnasRouter }
 
 /**
- * Tabla de mantenimientos con editar y eliminar.
+ * Tabla de mantenimientos con editar y eliminar. Lo común (fecha, equipo, acciones) está acá; las columnas de cada
+ * equipo, en `columnas/Columnas<Tipo>.jsx`, y sus textos en `lib/tipos/<tipo>.js` (`mantenimiento`).
  * `tipo`: de qué equipos es el historial (el título de la columna). `sinPc`: oculta la columna del equipo
  * (cuando ya se está dentro de la ficha de uno).
  * `onEditar(m)`: abre la ventana de edición. `onCambio()`: recarga tras eliminar.
@@ -24,11 +30,11 @@ import { mantenimientosApi } from '@/services/mantenimientos'
  * (para cuando la PC vuelve a entrar).
  */
 export default function TablaMantenimientos({ items, tipo = 'pc', sinPc = false, onEditar, onNuevo, onCambio }) {
-  const columna = TIPOS[tipo].singular.charAt(0).toUpperCase() + TIPOS[tipo].singular.slice(1)
-  // Las impresoras se mandan a un proveedor externo: se muestra el proveedor y el problema, no el tipo ni qué se hizo.
-  const conProveedor = tipo === 'impresora'
-  // Una impresora «En reparación» está en el proveedor: no se le registran mantenimientos hasta que vuelve.
-  const enProveedor = (equipo) => equipo.tipo === 'impresora' && estaEnReparacion(equipo)
+  const config = TIPOS[tipo]
+  const columna = config.singular.charAt(0).toUpperCase() + config.singular.slice(1)
+  const Columnas = COLUMNAS[tipo]
+  // Por ejemplo, una impresora «En reparación» está en el proveedor: no se le registran mantenimientos hasta que vuelve.
+  const bloqueado = (equipo) => Boolean(TIPOS[equipo.tipo]?.mantenimiento.bloqueado(equipo))
   const toast = useToast()
   const [aEliminar, setAEliminar] = useState(null)
   const [eliminando, setEliminando] = useState(false)
@@ -69,137 +75,77 @@ export default function TablaMantenimientos({ items, tipo = 'pc', sinPc = false,
       <Tabla etiqueta="Mantenimientos">
         <thead>
           <tr>
-            <Th>{conProveedor ? 'Enviada' : 'Fecha'}</Th>
+            <Th>{config.mantenimiento.columnaFecha}</Th>
             {!sinPc && <Th>{columna}</Th>}
-            {conProveedor ? (
-              <>
-                <Th>Proveedor</Th>
-                <Th>Problema</Th>
-                <Th>Volvió</Th>
-              </>
-            ) : (
-              <>
-                <Th>Tipo</Th>
-                <Th>Qué se hizo</Th>
-              </>
-            )}
-            {!conProveedor && <Th>Técnico</Th>}
+            <Columnas.Encabezados />
             <Th>
               <span className="sr-only">Acciones</span>
             </Th>
           </tr>
         </thead>
         <tbody>
-          {items.map((m) => {
-            const tipo = TIPOS_MANTENIMIENTO[m.tipo]
-            return (
-              <Fila key={m.id}>
-                <Td className="min-w-24">{fechaMedia(m.fecha)}</Td>
-                {!sinPc && (
-                  <Td>
-                    {m.equipo ? (
-                      <Link to={`${TIPOS[m.equipo.tipo]?.ruta ?? '/pc'}/${m.equipo.id}`} className="block rounded-md hover:underline">
-                        <Principal titulo={m.equipo.nombre} detalle={`N.º ${m.equipo.numero_inventario}`} />
-                      </Link>
-                    ) : (
-                      '—'
-                    )}
-                  </Td>
-                )}
-                {conProveedor ? (
-                  <>
-                    <Td className="min-w-24 xl:min-w-32">{m.proveedor || '—'}</Td>
-                    <Td className="w-full min-w-28 xl:min-w-36">
-                      <div className="w-0 min-w-full">
-                        <TextoLargo>{m.descripcion}</TextoLargo>
-                      </div>
-                    </Td>
-                    <Td className="min-w-24">
-                      {m.fecha_regreso ? (
-                        <>
-                          <div className="whitespace-nowrap">{fechaMedia(m.fecha_regreso)}</div>
-                          {m.resultado && <div className="mt-0.5 text-xs text-muted">{m.resultado}</div>}
-                        </>
-                      ) : m.envio_en_curso ? (
-                        <Badge tono="aviso">En el proveedor</Badge>
-                      ) : estaDeBaja(m.equipo) ? (
-                        '—'
-                      ) : (
-                        <Badge tono="exito">Volvió</Badge>
-                      )}
-                    </Td>
-                  </>
-                ) : (
-                  <>
-                    <Td>
-                      <Badge tono={tipo?.tono}>{tipo?.etiqueta ?? m.tipo}</Badge>
-                    </Td>
-                    <Td className="w-full min-w-28 xl:min-w-36">
-                      <div className="w-0 min-w-full">
-                        <TextoLargo>{m.descripcion}</TextoLargo>
-                        {m.componentes?.length > 0 && (
-                          <ul className="mt-1.5 flex flex-col gap-0.5 text-[13px] text-muted">
-                            {m.componentes.map((c) => (
-                              <li key={c.componente} className="flex items-start gap-1.5">
-                                <Icon name="memory" size={14} className="mt-0.5 shrink-0" />
-                                <span>{resumenComponente(c)}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </div>
-                    </Td>
-                  </>
-                )}
-                {!conProveedor && <Td className="min-w-20">{m.tecnico}</Td>}
+          {items.map((m) => (
+            <Fila key={m.id}>
+              <Td className="min-w-24">{fechaMedia(m.fecha)}</Td>
+              {!sinPc && (
                 <Td>
-                  <div className="flex items-center justify-end gap-2">
-                    {onNuevo && m.equipo && estaDeBaja(m.equipo) && (
-                      <div className="flex flex-1 justify-center">
-                        <Badge tono="peligro" grande>
-                          De baja
-                        </Badge>
-                      </div>
-                    )}
-                    {onNuevo && m.equipo && enProveedor(m.equipo) && (
-                      <div className="flex flex-1 justify-center">
-                        <Badge tono="aviso" grande title="Está en el proveedor: no se le pueden registrar mantenimientos hasta que vuelva">
-                          En reparación
-                        </Badge>
-                      </div>
-                    )}
-                    {onNuevo && m.equipo && !estaDeBaja(m.equipo) && !enProveedor(m.equipo) && (
-                      <Button
-                        variante="suave"
-                        forma="esquinas"
-                        tamano="sm"
-                        icono="add"
-                        onClick={() => onNuevo(m.equipo)}
-                        aria-label={`Registrar un mantenimiento nuevo de ${m.equipo.nombre}`}
-                        title={`Registrar un mantenimiento nuevo de ${m.equipo.nombre}`}
-                      >
-                        {conProveedor ? 'Enviar a reparación' : 'Nuevo mantenimiento'}
-                      </Button>
-                    )}
-                    <MenuFila
-                      etiqueta="Más acciones del mantenimiento"
-                      items={[
-                        ...(onNuevo && m.equipo && estaDeBaja(m.equipo)
-                          ? [{ etiqueta: 'Dar de alta', icono: 'unarchive', onClick: () => setADarDeAlta(m.equipo) }, 'separador']
-                          : []),
-                        ...(onNuevo && m.equipo && enProveedor(m.equipo)
-                          ? [{ etiqueta: 'Marcar como reparada', icono: 'build_circle', onClick: () => setAMarcarReparada(m.equipo) }, 'separador']
-                          : []),
-                        { etiqueta: 'Editar', icono: 'edit', onClick: () => onEditar(m) },
-                        'separador',
-                        { etiqueta: 'Eliminar', icono: 'delete', peligro: true, onClick: () => setAEliminar(m) },
-                      ]}
-                    />
-                  </div>
+                  {m.equipo ? (
+                    <Link to={`${TIPOS[m.equipo.tipo]?.ruta ?? '/pc'}/${m.equipo.id}`} className="block rounded-md hover:underline">
+                      <Principal titulo={m.equipo.nombre} detalle={`N.º ${m.equipo.numero_inventario}`} />
+                    </Link>
+                  ) : (
+                    '—'
+                  )}
                 </Td>
-              </Fila>
-            )
-          })}
+              )}
+              <Columnas.Celdas m={m} />
+              <Td>
+                <div className="flex items-center justify-end gap-2">
+                  {onNuevo && m.equipo && estaDeBaja(m.equipo) && (
+                    <div className="flex flex-1 justify-center">
+                      <Badge tono="peligro" grande>
+                        De baja
+                      </Badge>
+                    </div>
+                  )}
+                  {onNuevo && m.equipo && bloqueado(m.equipo) && (
+                    <div className="flex flex-1 justify-center">
+                      <Badge tono="aviso" grande title="Está en el proveedor: no se le pueden registrar mantenimientos hasta que vuelva">
+                        En reparación
+                      </Badge>
+                    </div>
+                  )}
+                  {onNuevo && m.equipo && !estaDeBaja(m.equipo) && !bloqueado(m.equipo) && (
+                    <Button
+                      variante="suave"
+                      forma="esquinas"
+                      tamano="sm"
+                      icono="add"
+                      onClick={() => onNuevo(m.equipo)}
+                      aria-label={`Registrar un mantenimiento nuevo de ${m.equipo.nombre}`}
+                      title={`Registrar un mantenimiento nuevo de ${m.equipo.nombre}`}
+                    >
+                      {config.mantenimiento.botonFila}
+                    </Button>
+                  )}
+                  <MenuFila
+                    etiqueta="Más acciones del mantenimiento"
+                    items={[
+                      ...(onNuevo && m.equipo && estaDeBaja(m.equipo)
+                        ? [{ etiqueta: 'Dar de alta', icono: 'unarchive', onClick: () => setADarDeAlta(m.equipo) }, 'separador']
+                        : []),
+                      ...(onNuevo && m.equipo && bloqueado(m.equipo)
+                        ? [{ etiqueta: 'Marcar como reparada', icono: 'build_circle', onClick: () => setAMarcarReparada(m.equipo) }, 'separador']
+                        : []),
+                      { etiqueta: 'Editar', icono: 'edit', onClick: () => onEditar(m) },
+                      'separador',
+                      { etiqueta: 'Eliminar', icono: 'delete', peligro: true, onClick: () => setAEliminar(m) },
+                    ]}
+                  />
+                </div>
+              </Td>
+            </Fila>
+          ))}
         </tbody>
       </Tabla>
 

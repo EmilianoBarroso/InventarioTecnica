@@ -65,9 +65,12 @@ Otros comandos: `php artisan test` (pruebas), `vendor/bin/pint` (estilo del cód
 
 - **Modelos** (`app/Models`): `Equipo` (PC, impresoras, teléfonos y routers, con campo `tipo`), `Componente`, `Area`, `Toner`, `Mantenimiento`, `MantenimientoComponente` y `User`.
 - **Controladores** (`app/Http/Controllers`): finos; reciben el pedido y devuelven la página o redirigen. `EquipoController`, `MantenimientoController`, `TonerController`, `TableroController`, `AuthController` y `DatosDeEjemploController`.
-- **Validación** (`app/Http/Requests`): `GuardarEquipoRequest`, `GuardarMantenimientoRequest`, `GuardarTonerRequest` e `IngresarRequest`. Los errores llegan a las pantallas como `{ campo: mensaje }`.
-- **Reglas de negocio** (`app/Services`): `EquipoService`, `MantenimientoService` y `TonerService` (únicos de inventario/IP/interno, baja, reparación, componentes cambiados, stock).
-- **Vista** (`resources/js`): páginas React que Inertia pinta con los datos que manda cada controlador. `pages/` (una por pantalla), `components/`, `layouts/`, `hooks/` y `lib/tipos.js` (la configuración de cada tipo de equipo: campos, columnas, pasos y validaciones del asistente). `app/Support/TiposEquipo.php` es el equivalente en PHP: si cambia una, cambia la otra.
+- **Validación** (`app/Http/Requests`): un Request por equipo en `Equipos/` (`GuardarPcRequest`, `GuardarImpresoraRequest`…) y en `Mantenimientos/` (`GuardarMantenimientoPcRequest`…), más `GuardarTonerRequest` e `IngresarRequest`. Los errores llegan a las pantallas como `{ campo: mensaje }`.
+- **Reglas de negocio** (`app/Services`), **un archivo por equipo** para que, si algo falla, el error diga de cuál es:
+  - `Equipos/`: `EquipoBase` (lo común: N.º de inventario e IP únicos, área, baja y alta) y `PcService`, `ImpresoraService`, `TelefonoService`, `RouterService` (los campos y lo propio de cada uno).
+  - `Mantenimientos/`: `MantenimientoBase` y `PcMantenimientoService` (componentes cambiados), `ImpresoraMantenimientoService` (envíos al proveedor), `TelefonoMantenimientoService`, `RouterMantenimientoService`.
+  - `TonerService` (stock).
+- **Vista** (`resources/js`): páginas React que Inertia pinta con los datos que manda cada controlador. `pages/` (una por pantalla), `components/`, `layouts/`, `hooks/` y `lib/tipos/` (la configuración de cada equipo en su archivo: campos, columnas, pasos del asistente y textos del historial). El mantenimiento tiene un formulario y unas columnas por equipo (`components/mantenimiento/formularios/` y `columnas/`). Los campos de `lib/tipos/<tipo>.js` y los de su service en PHP tienen que coincidir.
 - **Rutas**: `routes/web.php`. PC, impresoras, teléfonos y routers comparten controladores; el tipo sale de la dirección (`/pc`, `/impresoras`, `/telefonos`, `/routers`).
 - **Datos**: migraciones en `database/migrations`; datos de ejemplo en `database/seeders` (`DatosDeEjemploSeeder`).
 

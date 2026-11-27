@@ -1,0 +1,193 @@
+<?php
+
+namespace App\Services\Mantenimientos;
+
+use App\Models\Equipo;
+use App\Models\Mantenimiento;
+use App\Models\MantenimientoComponente;
+use App\Services\Concerns\ValidaDatos;
+use App\Support\Texto;
+use App\Support\TiposEquipo;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Lo que es igual en el mantenimiento de los cuatro equipos: equipo del tipo correcto y no de baja, fecha, tipo,
+ * qué se hizo y técnico; alta, edición y eliminación; sugerencias al escribir.
+ * Lo propio de cada uno está en su service (`PcMantenimientoService`, `ImpresoraMantenimientoService`…).
+ */
+abstract class MantenimientoBase
+{
+    use ValidaDatos;
+
+    /** Columnas de `mantenimientos` que se guardan desde el formulario. */
+    protected const COLUMNAS = ['equipo_id', 'fecha', 'tipo', 'descripcion', 'tecnico', 'proveedor'];
+
+    /** El tipo de equipo de este service (`Equipo::PC`, `Equipo::IMPRESORA`…). */
+    abstract public function tipo(): string;
+
+    /** El service de mantenimiento del tipo pedido. */
+    public static function para(string $tipo): self
+    {
+        return app(match ($tipo) {
+            Equipo::PC => PcMantenimientoService::class,
+            Equipo::IMPRESORA => ImpresoraMantenimientoService::class,
+            Equipo::TELEFONO => TelefonoMantenimientoService::class,
+            Equipo::ROUTER => RouterMantenimientoService::class,
+        });
+    }
+
+    /** Los datos del formulario, recortados. */
+    public function limpiar(array $datos): array
+    {
+        $limpio = [
+            'equipo_id' => (int) ($datos['equipo_id'] ?? 0) ?: null,
+            'fecha' => Texto::limpio($datos['fecha'] ?? null),
+            'tipo' => Texto::limpio($datos['tipo'] ?? null),
+            'descripcion' => Texto::limpio($datos['descripcion'] ?? null),
+            'tecnico' => Texto::limpio($datos['tecnico'] ?? null),
+            'proveedor' => null,
+            'componentes' => [],
+        ];
+
+        return $this->limpiarPropio($limpio, $datos);
+    }
+
+    /** Lo que cada equipo agrega o cambia al limpiar (componentes de la PC, proveedor de la impresora…). */
+    protected function limpiarPropio(array $limpio, array $datos): array
+    {
+        return $limpio;
+    }
+
+    /** `$nuevo`: si es un alta (al editar no se revisa si el equipo está de baja). */
+    public function errores(array $d, bool $nuevo = false): array
+    {
+        $errores = [];
+        $equipo = $d['equipo_id'] ? Equipo::find($d['equipo_id']) : null;
+
+        if (! $equipo || $equipo->tipo !== $this->tipo()) {
+            $errores['equipo_id'] = 'Elegí '.TiposEquipo::conArticulo($this->tipo()).'.';
+        } elseif ($nuevo && $equipo->estaDeBaja()) {
+            $errores['equipo_id'] = 'Ese equipo está de baja: volvelo a dar de alta para registrarle mantenimientos.';
+        } elseif ($nuevo && ($aviso = $this->noAdmiteNuevos($equipo))) {
+            $errores['equipo_id'] = $aviso;
+        }
+
+        if ($d['fecha'] === '' || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $d['fecha'])) {
+            $errores['fecha'] = $this->mensajeFecha();
+        } elseif ($d['fecha'] > $this->hoy()) {
+            $errores['fecha'] = 'La fecha no puede ser posterior a hoy.';
+        }
+        if (! in_array($d['tipo'], Mantenimiento::TIPOS, true)) {
+            $errores['tipo'] = 'Elegí el tipo de mantenimiento.';
+        }
+        if ($d['descripcion'] === '') {
+            $errores['descripcion'] = $this->mensajeDescripcion();
+        }
+        if ($d['tecnico'] === '') {
+            $errores['tecnico'] = 'Indicá quién lo hizo.';
+        } elseif (mb_strlen($d['tecnico']) > 120) {
+            $errores['tecnico'] = 'Es demasiado largo (máximo 120 caracteres).';
+        }
+
+        return $errores + $this->erroresPropios($d);
+    }
+
+    /** Si el equipo (de alta) no admite un mantenimiento nuevo, el aviso; si lo admite, null. */
+    protected function noAdmiteNuevos(Equipo $equipo): ?string
+    {
+        return null;
+    }
+
+    protected function mensajeFecha(): string
+    {
+        return 'Indicá la fecha del mantenimiento.';
+    }
+
+    protected function mensajeDescripcion(): string
+    {
+        return 'Contá qué se hizo.';
+    }
+
+    /** Lo que cada equipo valida además de lo común (componentes, proveedor…). */
+    protected function erroresPropios(array $d): array
+    {
+        return [];
+    }
+
+    public function crear(array $d): Mantenimiento
+    {
+        return DB::transaction(function () use ($d) {
+            $d = $this->antesDeCrear($d);
+            $mantenimiento = Mantenimiento::create(collect($d)->only(self::COLUMNAS)->all());
+            $this->guardarComponentes($mantenimiento, $d['componentes']);
+            $this->despuesDeGuardar($mantenimiento, true);
+
+            return $mantenimiento;
+        });
+    }
+
+    public function actualizar(Mantenimiento $mantenimiento, array $d): Mantenimiento
+    {
+        return DB::transaction(function () use ($mantenimiento, $d) {
+            $d = $this->antesDeActualizar($mantenimiento, $d);
+            $mantenimiento->update(collect($d)->only(self::COLUMNAS)->all());
+            $mantenimiento->componentes()->delete();
+            $this->guardarComponentes($mantenimiento, $d['componentes']);
+            $this->despuesDeGuardar($mantenimiento, false);
+
+            return $mantenimiento;
+        });
+    }
+
+    /** Lo que cada equipo hace antes de guardar un mantenimiento nuevo (la PC actualiza sus componentes). */
+    protected function antesDeCrear(array $d): array
+    {
+        return $d;
+    }
+
+    /** Lo que cada equipo hace antes de guardar la edición de un mantenimiento. */
+    protected function antesDeActualizar(Mantenimiento $mantenimiento, array $d): array
+    {
+        return $d;
+    }
+
+    /** Lo que cada equipo hace después de guardar (la impresora queda «En reparación»). */
+    protected function despuesDeGuardar(Mantenimiento $mantenimiento, bool $nuevo): void {}
+
+    public function eliminar(Mantenimiento $mantenimiento): void
+    {
+        $mantenimiento->delete();
+    }
+
+    /** Técnicos, descripciones y repuestos ya usados, para sugerir al escribir (los más usados primero). */
+    public function sugerencias(): array
+    {
+        $recientes = Mantenimiento::with(['componentes', 'equipo'])->orderByDesc('fecha')->orderByDesc('id')->get();
+        $cambiados = $recientes->flatMap->componentes->filter(fn ($c) => $c->accion === MantenimientoComponente::REEMPLAZADO);
+        $deImpresoras = $recientes->filter(fn ($m) => $m->equipo?->tipo === Equipo::IMPRESORA);
+
+        return [
+            'tecnicos' => Texto::masUsados($recientes->pluck('tecnico')),
+            'proveedores' => Texto::masUsados($recientes->pluck('proveedor')),
+            // En las impresoras la descripción es el problema; el resto cuenta qué se hizo.
+            'descripciones' => Texto::masUsados($recientes->reject(fn ($m) => $deImpresoras->contains($m))->pluck('descripcion')),
+            'problemas' => Texto::masUsados($deImpresoras->pluck('descripcion')),
+            // Por cuál se reemplazó cada componente: [{ componente, textos: [...] }].
+            'reemplazos' => collect(Texto::masUsados($cambiados->pluck('componente')))
+                ->map(fn ($componente) => [
+                    'componente' => $componente,
+                    'textos' => Texto::masUsados(
+                        $cambiados->filter(fn ($c) => Texto::normalizar($c->componente) === Texto::normalizar($componente))->pluck('detalle'),
+                    ),
+                ])
+                ->all(),
+        ];
+    }
+
+    private function guardarComponentes(Mantenimiento $mantenimiento, array $componentes): void
+    {
+        foreach (array_values($componentes) as $orden => $c) {
+            $mantenimiento->componentes()->create($c + ['orden' => $orden]);
+        }
+    }
+}

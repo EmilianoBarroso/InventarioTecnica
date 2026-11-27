@@ -1,0 +1,70 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Proyecto
+
+Inventario de equipos informáticos del Hospital Universitario. Todo el sistema vive en `backend/`: Laravel 12 + Inertia + React 19 + Tailwind 4, MySQL `inventario` (Laragon). No hay API aparte. La carpeta `frontend/` es la versión anterior con datos simulados: no se usa ni se modifica.
+
+Todo (código, comentarios, mensajes de error, textos de la interfaz, commits) está en **español rioplatense** («Indicá», «Revisá», «Elegí»). Mantener ese estilo.
+
+La interfaz sigue la *Plantilla de interfaz HU* y el *Manual de Marca HU* (Montserrat, azul `#003764`, dorado `#C7A36E`, modo claro y oscuro).
+
+## Comandos (desde `backend/`)
+
+```bash
+php artisan serve                 # http://127.0.0.1:8000 (usar el PHP de Laragon, no el de XAMPP del PATH)
+npm run build                     # compila la interfaz a public/build
+npm run dev                       # Vite en caliente (opcional, junto con artisan serve)
+npm run lint                      # ESLint sobre resources/js
+php artisan test                  # todas las pruebas (SQLite en memoria, ver phpunit.xml)
+php artisan test --filter=nombreDelTest            # una sola prueba
+php artisan test tests/Feature/Mantenimientos/ImpresoraTest.php   # pruebas de un equipo (Equipos/ y Mantenimientos/, un archivo por tipo + ComunTest)
+vendor/bin/pint                   # estilo del código PHP
+php artisan migrate
+php artisan db:seed               # usuario de prueba + DatosDeEjemploSeeder
+```
+
+- **Si no hay `public/hot` (Vite apagado), los cambios en JSX no se ven hasta correr `npm run build`.** Después de tocar el front: `npm run lint` y `npm run build`.
+- Usuario de prueba: `soporte@hospital.uncu.edu.ar` / `inventario`.
+- Vite 6 y `laravel-vite-plugin` 1.x a propósito (Node 22.11; Vite 7 pide 22.12+). No actualizar.
+- No commitear `backend/.phpunit.result.cache`.
+
+## Arquitectura
+
+**Un solo modelo `Equipo` para los cuatro tipos** (`pc`, `impresora`, `telefono`, `router`), distinguidos por la columna `tipo`. Las rutas se generan en un bucle sobre `TiposEquipo::RUTAS` (`/pc`, `/impresoras`, `/telefonos`, `/routers`) y comparten `EquipoController` y `MantenimientoController`; el tipo llega como `->defaults('tipo', …)`. Las escrituras van a rutas sin tipo (`/equipos`, `/mantenimientos`, `/toner`).
+
+**Lógica separada por equipo (base común + un archivo por tipo):**
+- `app/Services/Equipos/`: `EquipoBase` (abstracta: campos comunes, N.º de inventario e IP únicos, área, alta, edición, baja, vuelta al alta) y `PcService`, `ImpresoraService`, `TelefonoService`, `RouterService`, que definen `tipo()`, `campos()` y completan ganchos (`limpiarPropio`, `erroresPropios`, `despuesDeGuardar`) o reemplazan métodos (`enviarAReparacion` solo PC, `marcarReparada` de impresora). `EquipoBase::para($tipo)` devuelve el service del tipo.
+- `app/Services/Mantenimientos/`: `MantenimientoBase` + `PcMantenimientoService` (componentes cambiados), `ImpresoraMantenimientoService` (envíos al proveedor), `TelefonoMantenimientoService`, `RouterMantenimientoService`. `MantenimientoBase::para($tipo)`.
+- `app/Http/Requests/Equipos/` y `Requests/Mantenimientos/`: un FormRequest por tipo que solo indica su service. Las rutas de guardado no llevan el tipo, así que el controlador lo averigua y llama `GuardarEquipoRequest::para($tipo)` / `GuardarMantenimientoRequest::para($tipo)` (devuelve el Request ya validado).
+- Controladores compartidos (`EquipoController`, `MantenimientoController`): eligen el service con `para()`.
+- `app/Services/Concerns/ValidaDatos.php`: `hoy()` y `lanzar([...])` (lanza `ValidationException` con `{ campo: mensaje }`; la clave `general` es un aviso que no pertenece a ningún campo).
+- `app/Support/TiposEquipo.php` solo tiene rutas y artículos («la PC»).
+
+**Campos de cada tipo en PHP y JS:** `campos()` de cada service y `resources/js/lib/tipos/<tipo>.js` (campos, columnas de las listas, pasos del asistente y los textos/filtros del historial en `mantenimiento`). Si se cambia uno hay que cambiar el otro. `lib/tipos.js` es el índice que los junta (`TIPOS`).
+
+**Capas del backend:**
+- Controladores finos: renderizan con `Inertia::render('carpeta/Pagina', props)` o hacen `return back()`.
+- Reglas de negocio en los services, en transacciones. `TonerService` sigue siendo uno solo.
+- `app/Http/Resources`: dan forma a lo que reciben las páginas, incluidos campos calculados (p. ej. `envio_en_curso` en `MantenimientoResource`).
+
+**Frontend (`resources/js`):**
+- `pages/` una por pantalla (la ruta de Inertia coincide con la ruta del archivo), `components/ui/` piezas genéricas (`Tabla`/`Th`/`Td`/`Principal`, `Badge`, `Button`, `Modal`/`Confirmar`, `MenuFila`, `Segmented`), `components/<dominio>/` ventanas y tablas específicas.
+- Mantenimiento por equipo: `components/mantenimiento/formularios/Formulario<Tipo>.jsx` (piezas comunes en `CamposComunes.jsx`; `ModalMantenimiento` elige el formulario) y `components/mantenimiento/columnas/Columnas<Tipo>.jsx` (`TablaMantenimientos` pone fecha, equipo y acciones, y pide al tipo sus columnas).
+- Las listas llegan **completas** con la página; buscador, filtros y paginación se resuelven en el navegador. `hooks/useFiltros.js` guarda los filtros en la query string (`?q=&estado=&pagina=`) sin pedir nada al servidor; `paginar()` recorta.
+- Los cambios se envían con `enviar(metodo, url, datos)` de `services/http.js` (envuelve `router.post/put/delete` de Inertia en una promesa que rechaza con `ErrorApi` y los errores por campo). Cada dominio tiene su wrapper en `services/` (`equiposApi`, `mantenimientosApi`, …). Tras guardar, Laravel redirige `back()` e Inertia actualiza las props solas.
+- `lib/navegacion.jsx` expone `Link`/`useNavigate`/`useLocation` sobre Inertia (con la API estilo react-router que usaban las pantallas). Importar de ahí, no de `@inertiajs/react` directamente.
+- Alias `@/` → `resources/js/`.
+
+## Reglas de dominio que no se ven a simple vista
+
+- N.º de inventario e IP únicos entre **todos** los equipos de cualquier tipo; el nombre puede repetirse; el interno solo es único entre teléfonos. Una baja libera IP e interno, no el N.º de inventario.
+- Estados: alta / baja (nunca se elimina un equipo en uso, se da de baja y conserva su historial) y «en reparación», que **sigue contando como de alta** (el filtro «De alta» la incluye).
+- **Impresoras:** no se reparan en el hospital, se envían a un proveedor externo. Un mantenimiento de impresora es un «envío» (siempre correctivo, con `proveedor`), y al volver se cierra con `fecha_regreso` y `resultado` vía «Marcar como reparada» (`DELETE /equipos/{id}/reparacion`). Mientras está en el proveedor no se registran otros envíos y la interfaz muestra la etiqueta «En reparación» en lugar del botón de nuevo mantenimiento.
+- PC: un mantenimiento puede registrar componentes cambiados; al crearlo se actualiza la ficha de la PC y se guarda el valor anterior. Editar o eliminar el mantenimiento no toca la PC.
+- No se puede eliminar un tóner asignado a una impresora.
+
+## Diseño de tablas
+
+Las tablas de inventario e historial deben entrar en el ancho de la pantalla **sin scroll horizontal** y con cada fila en una sola línea; los filtros van todos en una misma línea. Para textos largos: celda `w-[N%] max-w-0` + contenido `truncate` + `title` con el texto completo (ver `Principal truncar` en `components/ui/Tabla.jsx`).

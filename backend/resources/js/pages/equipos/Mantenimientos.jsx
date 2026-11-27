@@ -14,14 +14,13 @@ import { fechaMedia, hoyISO } from '@/lib/fechas'
 import { TIPOS, pluralMin } from '@/lib/tipos'
 import { cn, coincide, normalizar, sugerir } from '@/lib/utils'
 
-// Impresoras: cada fila es un envío al proveedor (en el proveedor / volvió). El resto, como en el inventario:
-// «De alta» es todo lo que no es baja (incluye lo que está en reparación).
-function coincideEstado(m, estado, esImpresora) {
+// «Todos», «De baja» y «En reparación» valen para cualquier equipo; el resto de los estados los define cada tipo
+// (`mantenimiento.coincideEstado` en lib/tipos/<tipo>.js: las impresoras, por ejemplo, «En el proveedor» y «Volvieron»).
+function coincideEstado(m, estado, textos) {
   if (estado === 'todos') return true
   if (estado === 'baja') return estaDeBaja(m.equipo)
   if (estado === 'reparacion') return estaEnReparacion(m.equipo)
-  if (esImpresora) return !estaDeBaja(m.equipo) && (estado === 'proveedor') === Boolean(m.envio_en_curso)
-  return !estaDeBaja(m.equipo)
+  return textos.coincideEstado(m, estado)
 }
 
 const FILTROS = { q: '', tipo: 'todos', estado: 'todos', desde: '', hasta: '' }
@@ -30,7 +29,8 @@ const FILTROS = { q: '', tipo: 'todos', estado: 'todos', desde: '', hasta: '' }
 export default function Mantenimientos({ tipo, mantenimientos: items, equipos: listaPcs }) {
   const config = TIPOS[tipo]
   const nombres = pluralMin(config)
-  const esImpresora = tipo === 'impresora'
+  // Textos y filtros propios del tipo (lib/tipos/<tipo>.js).
+  const textos = config.mantenimiento
   usePagina({
     titulo: `Historial de mantenimiento de ${config.plural}`,
     subtitulo: `Todo lo que se le hizo a ${config.articulo === 'la' ? 'las' : 'los'} ${nombres} del hospital`,
@@ -43,7 +43,6 @@ export default function Mantenimientos({ tipo, mantenimientos: items, equipos: l
     mantenimiento: null,
     equipo: null,
   })
-
 
   // Mientras se escribe se sugieren los equipos ya cargados; al elegir uno, el historial se filtra por él.
   const sugerencias = useMemo(
@@ -93,11 +92,11 @@ export default function Mantenimientos({ tipo, mantenimientos: items, equipos: l
           ),
     [items, f.q, f.desde, f.hasta, rangoInvalido],
   )
-  const cantidadTipo = (t) => base.filter((m) => m.tipo === t && coincideEstado(m, f.estado, esImpresora)).length
-  const cantidadEstado = (e) => base.filter((m) => (f.tipo === 'todos' || m.tipo === f.tipo) && coincideEstado(m, e, esImpresora)).length
+  const cantidadTipo = (t) => base.filter((m) => m.tipo === t && coincideEstado(m, f.estado, textos)).length
+  const cantidadEstado = (e) => base.filter((m) => (f.tipo === 'todos' || m.tipo === f.tipo) && coincideEstado(m, e, textos)).length
   const filtrados = useMemo(
-    () => base.filter((m) => (f.tipo === 'todos' || m.tipo === f.tipo) && coincideEstado(m, f.estado, esImpresora)),
-    [base, f.tipo, f.estado, esImpresora],
+    () => base.filter((m) => (f.tipo === 'todos' || m.tipo === f.tipo) && coincideEstado(m, f.estado, textos)),
+    [base, f.tipo, f.estado, textos],
   )
 
   const limpiar = () => {
@@ -107,7 +106,7 @@ export default function Mantenimientos({ tipo, mantenimientos: items, equipos: l
 
   const registrar = (
     <Button icono="add" forma="esquinas" onClick={() => setVentana({ abierta: true, mantenimiento: null, equipo: null })}>
-      {esImpresora ? 'Registrar envío' : 'Registrar mantenimiento'}
+      {textos.registrar}
     </Button>
   )
 
@@ -125,7 +124,7 @@ export default function Mantenimientos({ tipo, mantenimientos: items, equipos: l
             <Buscador
               value={f.q}
               onChange={(e) => setFiltro('q', e.target.value)}
-              placeholder={`${config.singular.charAt(0).toUpperCase() + config.singular.slice(1)}, ${tipo === 'impresora' ? 'proveedor o problema' : 'técnico o descripción'}…`}
+              placeholder={`${config.singular.charAt(0).toUpperCase() + config.singular.slice(1)}, ${textos.buscar}…`}
               aria-label="Buscar mantenimientos"
               sugerencias={sugerencias}
               onElegir={(s) => {
@@ -179,7 +178,7 @@ export default function Mantenimientos({ tipo, mantenimientos: items, equipos: l
               )}
             </div>
             {/* «Tipo» y «Estado» van como texto de fondo del campo: sin filtro muestran su nombre, y al tocarlos se abre la lista. */}
-            {!esImpresora && (
+            {textos.conTipo && (
               <Select
                 compacto
                 aria-label="Tipo de mantenimiento"
@@ -201,15 +200,7 @@ export default function Mantenimientos({ tipo, mantenimientos: items, equipos: l
               className={cn('w-36 font-normal', f.estado === 'todos' && '[&>select]:text-muted')}
               opciones={[
                 { valor: 'todos', etiqueta: 'Estado' },
-                ...(esImpresora
-                  ? [
-                      { valor: 'proveedor', etiqueta: `En el proveedor (${cantidadEstado('proveedor')})` },
-                      { valor: 'volvieron', etiqueta: `Volvieron (${cantidadEstado('volvieron')})` },
-                    ]
-                  : [
-                      { valor: 'alta', etiqueta: `De alta (${cantidadEstado('alta')})` },
-                      { valor: 'reparacion', etiqueta: `En reparación (${cantidadEstado('reparacion')})` },
-                    ]),
+                ...textos.estados.map((e) => ({ valor: e.valor, etiqueta: `${e.etiqueta} (${cantidadEstado(e.valor)})` })),
                 { valor: 'baja', etiqueta: `De baja (${cantidadEstado('baja')})` },
               ]}
             />
@@ -284,11 +275,7 @@ export default function Mantenimientos({ tipo, mantenimientos: items, equipos: l
         equipos={enAlta}
         onGuardado={() => {
           toast.exito(
-            ventana.mantenimiento
-              ? 'Se guardó el mantenimiento.'
-              : tipo === 'impresora'
-                ? 'Se registró el envío: la impresora quedó en reparación.'
-                : 'Se registró el mantenimiento.',
+            ventana.mantenimiento ? 'Se guardó el mantenimiento.' : textos.registrado,
           )
           setVentana({ abierta: false, mantenimiento: null, equipo: null })
         }}
