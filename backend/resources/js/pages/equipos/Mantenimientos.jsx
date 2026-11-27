@@ -9,10 +9,20 @@ import Paginacion from '@/components/ui/Paginacion'
 import { POR_PAGINA } from '@/config'
 import { usePagina, useToast } from '@/hooks/contexto'
 import { paginar, useFiltros } from '@/hooks/useFiltros'
-import { estaDeBaja, resumenComponente } from '@/lib/equipo'
+import { estaDeBaja, estaEnReparacion, resumenComponente } from '@/lib/equipo'
 import { fechaMedia, hoyISO } from '@/lib/fechas'
 import { TIPOS, pluralMin } from '@/lib/tipos'
 import { cn, coincide, normalizar, sugerir } from '@/lib/utils'
+
+// Impresoras: cada fila es un envío al proveedor (en el proveedor / volvió). El resto, como en el inventario:
+// «De alta» es todo lo que no es baja (incluye lo que está en reparación).
+function coincideEstado(m, estado, esImpresora) {
+  if (estado === 'todos') return true
+  if (estado === 'baja') return estaDeBaja(m.equipo)
+  if (estado === 'reparacion') return estaEnReparacion(m.equipo)
+  if (esImpresora) return !estaDeBaja(m.equipo) && (estado === 'proveedor') === Boolean(m.envio_en_curso)
+  return !estaDeBaja(m.equipo)
+}
 
 const FILTROS = { q: '', tipo: 'todos', estado: 'todos', desde: '', hasta: '' }
 
@@ -20,6 +30,7 @@ const FILTROS = { q: '', tipo: 'todos', estado: 'todos', desde: '', hasta: '' }
 export default function Mantenimientos({ tipo, mantenimientos: items, equipos: listaPcs }) {
   const config = TIPOS[tipo]
   const nombres = pluralMin(config)
+  const esImpresora = tipo === 'impresora'
   usePagina({
     titulo: `Historial de mantenimiento de ${config.plural}`,
     subtitulo: `Todo lo que se le hizo a ${config.articulo === 'la' ? 'las' : 'los'} ${nombres} del hospital`,
@@ -82,13 +93,11 @@ export default function Mantenimientos({ tipo, mantenimientos: items, equipos: l
           ),
     [items, f.q, f.desde, f.hasta, rangoInvalido],
   )
-  // «De alta» es todo lo que no es baja (incluye las PC en reparación).
-  const coincideEstado = (m, estado) => estado === 'todos' || (estado === 'baja') === estaDeBaja(m.equipo)
-  const cantidadTipo = (t) => base.filter((m) => m.tipo === t && coincideEstado(m, f.estado)).length
-  const cantidadEstado = (e) => base.filter((m) => (f.tipo === 'todos' || m.tipo === f.tipo) && coincideEstado(m, e)).length
+  const cantidadTipo = (t) => base.filter((m) => m.tipo === t && coincideEstado(m, f.estado, esImpresora)).length
+  const cantidadEstado = (e) => base.filter((m) => (f.tipo === 'todos' || m.tipo === f.tipo) && coincideEstado(m, e, esImpresora)).length
   const filtrados = useMemo(
-    () => base.filter((m) => (f.tipo === 'todos' || m.tipo === f.tipo) && coincideEstado(m, f.estado)),
-    [base, f.tipo, f.estado],
+    () => base.filter((m) => (f.tipo === 'todos' || m.tipo === f.tipo) && coincideEstado(m, f.estado, esImpresora)),
+    [base, f.tipo, f.estado, esImpresora],
   )
 
   const limpiar = () => {
@@ -98,7 +107,7 @@ export default function Mantenimientos({ tipo, mantenimientos: items, equipos: l
 
   const registrar = (
     <Button icono="add" forma="esquinas" onClick={() => setVentana({ abierta: true, mantenimiento: null, equipo: null })}>
-      Registrar mantenimiento
+      {esImpresora ? 'Registrar envío' : 'Registrar mantenimiento'}
     </Button>
   )
 
@@ -112,7 +121,7 @@ export default function Mantenimientos({ tipo, mantenimientos: items, equipos: l
         </Vacio>
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-3 px-5 pb-4">
+          <div className="flex flex-wrap items-center gap-3 px-5 pb-4 min-[1100px]:flex-nowrap">
             <Buscador
               value={f.q}
               onChange={(e) => setFiltro('q', e.target.value)}
@@ -124,9 +133,9 @@ export default function Mantenimientos({ tipo, mantenimientos: items, equipos: l
                 const repetido = listaPcs.filter((p) => normalizar(p.nombre) === normalizar(s.titulo)).length > 1
                 setFiltro('q', repetido ? listaPcs.find((p) => p.id === s.id).numero_inventario : s.titulo)
               }}
-              className="min-w-56 flex-1 basis-64 lg:max-w-sm"
+              className="min-w-44 flex-1 basis-52 lg:max-w-xs min-[1100px]:min-w-0"
             />
-            <div role="group" aria-label="Fecha del mantenimiento" className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <div role="group" aria-label="Fecha del mantenimiento" className="flex flex-wrap items-center gap-x-3 gap-y-2 min-[1100px]:shrink-0 min-[1100px]:flex-nowrap">
               <label className="flex items-center gap-2 text-sm font-semibold text-title">
                 Desde
                 <Input
@@ -170,27 +179,37 @@ export default function Mantenimientos({ tipo, mantenimientos: items, equipos: l
               )}
             </div>
             {/* «Tipo» y «Estado» van como texto de fondo del campo: sin filtro muestran su nombre, y al tocarlos se abre la lista. */}
-            <Select
-              compacto
-              aria-label="Tipo de mantenimiento"
-              value={f.tipo}
-              onChange={(e) => setFiltro('tipo', e.target.value)}
-              className={cn('w-40 font-normal', f.tipo === 'todos' && '[&>select]:text-muted')}
-              opciones={[
-                { valor: 'todos', etiqueta: 'Tipo' },
-                { valor: 'correctivo', etiqueta: `Correctivo (${cantidadTipo('correctivo')})` },
-                { valor: 'preventivo', etiqueta: `Preventivo (${cantidadTipo('preventivo')})` },
-              ]}
-            />
+            {!esImpresora && (
+              <Select
+                compacto
+                aria-label="Tipo de mantenimiento"
+                value={f.tipo}
+                onChange={(e) => setFiltro('tipo', e.target.value)}
+                className={cn('w-36 font-normal', f.tipo === 'todos' && '[&>select]:text-muted')}
+                opciones={[
+                  { valor: 'todos', etiqueta: 'Tipo' },
+                  { valor: 'correctivo', etiqueta: `Correctivo (${cantidadTipo('correctivo')})` },
+                  { valor: 'preventivo', etiqueta: `Preventivo (${cantidadTipo('preventivo')})` },
+                ]}
+              />
+            )}
             <Select
               compacto
               aria-label="Estado del equipo"
               value={f.estado}
               onChange={(e) => setFiltro('estado', e.target.value)}
-              className={cn('w-40 font-normal', f.estado === 'todos' && '[&>select]:text-muted')}
+              className={cn('w-36 font-normal', f.estado === 'todos' && '[&>select]:text-muted')}
               opciones={[
                 { valor: 'todos', etiqueta: 'Estado' },
-                { valor: 'alta', etiqueta: `De alta (${cantidadEstado('alta')})` },
+                ...(esImpresora
+                  ? [
+                      { valor: 'proveedor', etiqueta: `En el proveedor (${cantidadEstado('proveedor')})` },
+                      { valor: 'volvieron', etiqueta: `Volvieron (${cantidadEstado('volvieron')})` },
+                    ]
+                  : [
+                      { valor: 'alta', etiqueta: `De alta (${cantidadEstado('alta')})` },
+                      { valor: 'reparacion', etiqueta: `En reparación (${cantidadEstado('reparacion')})` },
+                    ]),
                 { valor: 'baja', etiqueta: `De baja (${cantidadEstado('baja')})` },
               ]}
             />

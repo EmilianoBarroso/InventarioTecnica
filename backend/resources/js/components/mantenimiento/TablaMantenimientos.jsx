@@ -2,13 +2,14 @@ import { useState } from 'react'
 import { Link } from '@/lib/navegacion'
 import Badge from '@/components/ui/Badge'
 import Button from '@/components/ui/Button'
+import ModalReparada from '@/components/equipos/ModalReparada'
 import Icon from '@/components/ui/Icon'
 import { MenuFila } from '@/components/ui/Menu'
 import { Confirmar } from '@/components/ui/Modal'
 import { Fila, Principal, Tabla, Td, Th } from '@/components/ui/Tabla'
 import TextoLargo from '@/components/ui/TextoLargo'
 import { useToast } from '@/hooks/contexto'
-import { estaDeBaja, resumenComponente } from '@/lib/equipo'
+import { estaDeBaja, estaEnReparacion, resumenComponente } from '@/lib/equipo'
 import { fechaMedia } from '@/lib/fechas'
 import { TIPOS, TIPOS_MANTENIMIENTO } from '@/lib/tipos'
 import { equiposApi } from '@/services/equipos'
@@ -26,11 +27,14 @@ export default function TablaMantenimientos({ items, tipo = 'pc', sinPc = false,
   const columna = TIPOS[tipo].singular.charAt(0).toUpperCase() + TIPOS[tipo].singular.slice(1)
   // Las impresoras se mandan a un proveedor externo: se muestra el proveedor y el problema, no el tipo ni qué se hizo.
   const conProveedor = tipo === 'impresora'
+  // Una impresora «En reparación» está en el proveedor: no se le registran mantenimientos hasta que vuelve.
+  const enProveedor = (equipo) => equipo.tipo === 'impresora' && estaEnReparacion(equipo)
   const toast = useToast()
   const [aEliminar, setAEliminar] = useState(null)
   const [eliminando, setEliminando] = useState(false)
   const [aDarDeAlta, setADarDeAlta] = useState(null)
   const [dandoDeAlta, setDandoDeAlta] = useState(false)
+  const [aMarcarReparada, setAMarcarReparada] = useState(null)
 
   // Al volver a dar de alta, Laravel recarga la página y la fila pasa sola de «De baja» a «Nuevo mantenimiento».
   const darDeAlta = async () => {
@@ -65,12 +69,13 @@ export default function TablaMantenimientos({ items, tipo = 'pc', sinPc = false,
       <Tabla etiqueta="Mantenimientos">
         <thead>
           <tr>
-            <Th>Fecha</Th>
+            <Th>{conProveedor ? 'Enviada' : 'Fecha'}</Th>
             {!sinPc && <Th>{columna}</Th>}
             {conProveedor ? (
               <>
                 <Th>Proveedor</Th>
                 <Th>Problema</Th>
+                <Th>Volvió</Th>
               </>
             ) : (
               <>
@@ -78,7 +83,7 @@ export default function TablaMantenimientos({ items, tipo = 'pc', sinPc = false,
                 <Th>Qué se hizo</Th>
               </>
             )}
-            <Th>Técnico</Th>
+            {!conProveedor && <Th>Técnico</Th>}
             <Th>
               <span className="sr-only">Acciones</span>
             </Th>
@@ -89,7 +94,7 @@ export default function TablaMantenimientos({ items, tipo = 'pc', sinPc = false,
             const tipo = TIPOS_MANTENIMIENTO[m.tipo]
             return (
               <Fila key={m.id}>
-                <Td className="whitespace-nowrap">{fechaMedia(m.fecha)}</Td>
+                <Td className="min-w-24">{fechaMedia(m.fecha)}</Td>
                 {!sinPc && (
                   <Td>
                     {m.equipo ? (
@@ -103,11 +108,25 @@ export default function TablaMantenimientos({ items, tipo = 'pc', sinPc = false,
                 )}
                 {conProveedor ? (
                   <>
-                    <Td className="min-w-32">{m.proveedor || '—'}</Td>
-                    <Td className="w-full min-w-36">
+                    <Td className="min-w-24 xl:min-w-32">{m.proveedor || '—'}</Td>
+                    <Td className="w-full min-w-28 xl:min-w-36">
                       <div className="w-0 min-w-full">
                         <TextoLargo>{m.descripcion}</TextoLargo>
                       </div>
+                    </Td>
+                    <Td className="min-w-24">
+                      {m.fecha_regreso ? (
+                        <>
+                          <div className="whitespace-nowrap">{fechaMedia(m.fecha_regreso)}</div>
+                          {m.resultado && <div className="mt-0.5 text-xs text-muted">{m.resultado}</div>}
+                        </>
+                      ) : m.envio_en_curso ? (
+                        <Badge tono="aviso">En el proveedor</Badge>
+                      ) : estaDeBaja(m.equipo) ? (
+                        '—'
+                      ) : (
+                        <Badge tono="exito">Volvió</Badge>
+                      )}
                     </Td>
                   </>
                 ) : (
@@ -115,7 +134,7 @@ export default function TablaMantenimientos({ items, tipo = 'pc', sinPc = false,
                     <Td>
                       <Badge tono={tipo?.tono}>{tipo?.etiqueta ?? m.tipo}</Badge>
                     </Td>
-                    <Td className="w-full min-w-48">
+                    <Td className="w-full min-w-28 xl:min-w-36">
                       <div className="w-0 min-w-full">
                         <TextoLargo>{m.descripcion}</TextoLargo>
                         {m.componentes?.length > 0 && (
@@ -132,7 +151,7 @@ export default function TablaMantenimientos({ items, tipo = 'pc', sinPc = false,
                     </Td>
                   </>
                 )}
-                <Td className="whitespace-nowrap">{m.tecnico}</Td>
+                {!conProveedor && <Td className="min-w-20">{m.tecnico}</Td>}
                 <Td>
                   <div className="flex items-center justify-end gap-2">
                     {onNuevo && m.equipo && estaDeBaja(m.equipo) && (
@@ -142,7 +161,14 @@ export default function TablaMantenimientos({ items, tipo = 'pc', sinPc = false,
                         </Badge>
                       </div>
                     )}
-                    {onNuevo && m.equipo && !estaDeBaja(m.equipo) && (
+                    {onNuevo && m.equipo && enProveedor(m.equipo) && (
+                      <div className="flex flex-1 justify-center">
+                        <Badge tono="aviso" grande title="Está en el proveedor: no se le pueden registrar mantenimientos hasta que vuelva">
+                          En reparación
+                        </Badge>
+                      </div>
+                    )}
+                    {onNuevo && m.equipo && !estaDeBaja(m.equipo) && !enProveedor(m.equipo) && (
                       <Button
                         variante="suave"
                         forma="esquinas"
@@ -150,8 +176,9 @@ export default function TablaMantenimientos({ items, tipo = 'pc', sinPc = false,
                         icono="add"
                         onClick={() => onNuevo(m.equipo)}
                         aria-label={`Registrar un mantenimiento nuevo de ${m.equipo.nombre}`}
+                        title={`Registrar un mantenimiento nuevo de ${m.equipo.nombre}`}
                       >
-                        Nuevo mantenimiento
+                        {conProveedor ? 'Enviar a reparación' : 'Nuevo mantenimiento'}
                       </Button>
                     )}
                     <MenuFila
@@ -159,6 +186,9 @@ export default function TablaMantenimientos({ items, tipo = 'pc', sinPc = false,
                       items={[
                         ...(onNuevo && m.equipo && estaDeBaja(m.equipo)
                           ? [{ etiqueta: 'Dar de alta', icono: 'unarchive', onClick: () => setADarDeAlta(m.equipo) }, 'separador']
+                          : []),
+                        ...(onNuevo && m.equipo && enProveedor(m.equipo)
+                          ? [{ etiqueta: 'Marcar como reparada', icono: 'build_circle', onClick: () => setAMarcarReparada(m.equipo) }, 'separador']
                           : []),
                         { etiqueta: 'Editar', icono: 'edit', onClick: () => onEditar(m) },
                         'separador',
@@ -184,6 +214,16 @@ export default function TablaMantenimientos({ items, tipo = 'pc', sinPc = false,
       >
         Vas a eliminar el mantenimiento del {aEliminar && fechaMedia(aEliminar.fecha)}. No se puede deshacer.
       </Confirmar>
+
+      <ModalReparada
+        abierto={Boolean(aMarcarReparada)}
+        onCerrar={() => setAMarcarReparada(null)}
+        equipo={aMarcarReparada}
+        onGuardado={(equipo) => {
+          toast.exito(`«${equipo.nombre}» volvió de la reparación.`)
+          setAMarcarReparada(null)
+        }}
+      />
 
       <Confirmar
         abierto={Boolean(aDarDeAlta)}

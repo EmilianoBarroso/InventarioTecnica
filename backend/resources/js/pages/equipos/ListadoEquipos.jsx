@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from '@/lib/navegacion'
 import ModalBaja from '@/components/equipos/ModalBaja'
+import ModalReparada from '@/components/equipos/ModalReparada'
 import ModalReparacion from '@/components/equipos/ModalReparacion'
 import ModalMantenimiento from '@/components/mantenimiento/ModalMantenimiento'
 import Badge, { WindowsBadge } from '@/components/ui/Badge'
@@ -98,7 +99,6 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
   const [dandoDeAlta, setDandoDeAlta] = useState(false)
   const [aReparar, setAReparar] = useState(null)
   const [aMarcarReparada, setAMarcarReparada] = useState(null)
-  const [marcandoReparada, setMarcandoReparada] = useState(false)
 
   const equipos = useMemo(() => datos ?? [], [datos])
 
@@ -166,20 +166,6 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
     }
   }
 
-  const marcarReparada = async () => {
-    setMarcandoReparada(true)
-    try {
-      await equiposApi.marcarReparada(aMarcarReparada.id)
-      toast.exito(`«${aMarcarReparada.nombre}» volvió de la reparación.`)
-      setAMarcarReparada(null)
-    } catch (e) {
-      toast.error(e.message || 'No se pudo marcar como reparada.')
-      setAMarcarReparada(null)
-    } finally {
-      setMarcandoReparada(false)
-    }
-  }
-
   const eliminar = async () => {
     setEliminando(true)
     try {
@@ -221,7 +207,7 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
         </Vacio>
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-3 px-5 pb-4">
+          <div className="flex flex-wrap items-center gap-3 px-5 pb-4 md:flex-nowrap">
             <Buscador
               value={f.q}
               onChange={(e) => setFiltro('q', e.target.value)}
@@ -229,7 +215,7 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
               aria-label={`Buscar en ${config.plural}`}
               sugerencias={sugerencias}
               onElegir={(s) => navigate(`${config.ruta}/${s.id}`)}
-              className="min-w-56 flex-1 basis-64 lg:max-w-sm"
+              className="min-w-56 flex-1 basis-64 md:min-w-0 md:basis-32 lg:max-w-xs"
             />
             <Select
               compacto
@@ -238,13 +224,13 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
               placeholder="Todas las áreas"
               opciones={areas.map((a) => ({ valor: a, etiqueta: a }))}
               aria-label="Filtrar por área"
-              className="min-w-48 flex-1 basis-48 lg:max-w-56 lg:flex-none"
+              className="min-w-48 flex-1 basis-48 md:w-40 md:min-w-0 md:flex-none md:shrink lg:max-w-56 xl:w-44 xl:shrink-0"
             />
             <Segmented
               etiqueta="Estado"
               valor={f.estado}
               onCambiar={(v) => setFiltro('estado', v)}
-              className="max-w-full xl:ml-auto"
+              className="max-w-full md:ml-auto md:shrink-0"
               opciones={[
                 { valor: 'alta', etiqueta: 'De alta', cantidad: cantidades.alta },
                 ...(conReparacion ? [{ valor: 'reparacion', etiqueta: 'En reparación', cantidad: cantidades.reparacion }] : []),
@@ -274,8 +260,8 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
                 <tr>
                   <Th>{config.singular.charAt(0).toUpperCase() + config.singular.slice(1)}</Th>
                   {config.columnas.map((c) => (
-                    <Th key={c.etiqueta} className={cn(c.derecha && 'text-right')}>
-                      {c.insignia === 'windows' ? (ETIQUETA_WINDOWS[f.estado] ?? c.etiqueta) : c.etiqueta}
+                    <Th key={c.etiqueta} className={cn(c.centro && 'w-px text-center')} title={c.corta ? c.etiqueta : undefined}>
+                      {c.insignia === 'windows' ? (ETIQUETA_WINDOWS[f.estado] ?? c.etiqueta) : (c.corta ?? c.etiqueta)}
                     </Th>
                   ))}
                   {detalleReparacion && <Th>Problema</Th>}
@@ -287,16 +273,16 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
               <tbody>
                 {items.map((e) => (
                   <Fila key={e.id}>
-                    <Td>
-                      <Link to={`${config.ruta}/${e.id}`} className="block rounded-md hover:underline">
-                        <Principal titulo={e.nombre} detalle={`N.º ${e.numero_inventario}`} />
+                    <Td className="w-[26%] max-w-0">
+                      <Link to={`${config.ruta}/${e.id}`} className="block rounded-md hover:underline" title={e.nombre}>
+                        <Principal titulo={e.nombre} detalle={`N.º ${e.numero_inventario}`} truncar />
                       </Link>
                       {estaDeBaja(e) && (
                         <Badge className="mt-1" title={e.motivo_baja ? `Motivo: ${e.motivo_baja}` : undefined}>
                           De baja
                         </Badge>
                       )}
-                      {estaEnReparacion(e) && (
+                      {estaEnReparacion(e) && !esImpresora && (
                         <Badge tono="aviso" className="mt-1" title={e.motivo_reparacion ? `${esImpresora ? 'Problema' : 'Qué le pasa'}: ${e.motivo_reparacion}` : undefined}>
                           En reparación
                         </Badge>
@@ -307,8 +293,10 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
                         key={c.etiqueta}
                         className={cn(
                           c.mono && 'font-mono text-[13px] whitespace-nowrap tabular-nums',
-                          c.derecha && 'text-right tabular-nums',
+                          c.centro && 'w-px text-center tabular-nums',
+                          c.truncar && 'w-[24%] max-w-0 truncate',
                         )}
+                        title={c.truncar ? c.valor(e) : undefined}
                       >
                         {c.insignia !== 'windows' ? (
                           c.valor(e)
@@ -317,7 +305,7 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
                         ) : estaEnReparacion(e) && f.estado === 'reparacion' ? (
                           <DetalleEstado motivo={e.motivo_reparacion} fecha={e.fecha_reparacion} />
                         ) : (
-                          <WindowsBadge version={c.valor(e)} />
+                          <WindowsBadge version={c.valor(e)} resumido />
                         )}
                       </Td>
                     ))}
@@ -328,16 +316,22 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
                     )}
                     <Td>
                       <div className="flex items-center justify-end gap-2">
-                        {!estaDeBaja(e) && (
+                        {esImpresora && estaEnReparacion(e) && f.estado !== 'reparacion' && (
+                          <Badge tono="aviso" grande title="Está en el proveedor: no se le pueden registrar mantenimientos hasta que vuelva">
+                            En reparación
+                          </Badge>
+                        )}
+                        {!estaDeBaja(e) && !(esImpresora && estaEnReparacion(e)) && (
                           <Button
                             variante="suave"
                             forma="esquinas"
                             tamano="sm"
-                            icono="build"
+                            icono="add"
                             onClick={() => setParaMantenimiento(e)}
                             aria-label={`Registrar mantenimiento de ${e.nombre}`}
+                            title={`Registrar mantenimiento de ${e.nombre}`}
                           >
-                            Mantenimiento
+                            {esImpresora ? 'Enviar a reparación' : 'Nuevo mantenimiento'}
                           </Button>
                         )}
                         <Button
@@ -347,9 +341,9 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
                           forma="esquinas"
                           tamano="sm"
                           icono="visibility"
-                        >
-                          Ver
-                        </Button>
+                          aria-label={`Ver ${e.nombre}`}
+                          title={`Ver ${e.nombre}`}
+                        />
                         <MenuFila
                           etiqueta={`Más acciones de ${e.nombre}`}
                           items={[
@@ -429,19 +423,15 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
             }}
       />
 
-      <Confirmar
+      <ModalReparada
         abierto={Boolean(aMarcarReparada)}
-        onCerrar={() => !marcandoReparada && setAMarcarReparada(null)}
-        onConfirmar={marcarReparada}
-        cargando={marcandoReparada}
-        titulo="Marcar como reparada"
-        textoConfirmar="Marcar como reparada"
-        variante="primario"
-        icono="build_circle"
-      >
-        <strong className="font-semibold text-title">{aMarcarReparada?.nombre}</strong> va a volver a estar en servicio. Si le hiciste
-        algo, registrale el mantenimiento.
-      </Confirmar>
+        onCerrar={() => setAMarcarReparada(null)}
+        equipo={aMarcarReparada}
+        onGuardado={(equipo) => {
+          toast.exito(`«${equipo.nombre}» volvió de la reparación.`)
+          setAMarcarReparada(null)
+        }}
+      />
 
       <ModalMantenimiento
         abierto={Boolean(paraMantenimiento)}
