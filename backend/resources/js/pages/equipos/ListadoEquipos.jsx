@@ -24,7 +24,18 @@ import { cn, coincide, normalizar, sugerir } from '@/lib/utils'
 import { equiposApi } from '@/services/equipos'
 
 // Por defecto se ven los equipos de alta (incluye las PC en reparación); los de baja se piden con ?estado=baja (o «Todas»).
-const FILTROS = { q: '', area: '', estado: 'alta' }
+// El sector depende del área: solo se filtra por sector si hay un área elegida.
+const FILTROS = { q: '', area: '', sector: '', estado: 'alta' }
+
+// Área y Sector con el mismo ancho (160 px desde md), así entran en una línea con el buscador y el estado.
+const ANCHO_FILTRO = 'min-w-48 flex-1 basis-48 md:w-40 md:min-w-0 md:flex-none md:shrink xl:shrink-0'
+
+/** Nombres únicos (sin importar mayúsculas ni tildes), ordenados. */
+function unicos(nombres) {
+  const mapa = new Map()
+  for (const n of nombres) if (n && !mapa.has(normalizar(n))) mapa.set(normalizar(n), n)
+  return [...mapa.values()].sort((a, b) => a.localeCompare(b, 'es'))
+}
 
 // En PC, la columna de Windows muestra el detalle de la baja (o de la reparación, con ese filtro) en vez de la versión.
 const ETIQUETA_WINDOWS = { reparacion: 'Qué le pasa', baja: 'Motivo de la baja', todas: 'Windows / baja' }
@@ -102,11 +113,13 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
 
   const equipos = useMemo(() => datos ?? [], [datos])
 
-  const areas = useMemo(() => {
-    const unicas = new Map()
-    for (const { area } of equipos) if (!unicas.has(normalizar(area))) unicas.set(normalizar(area), area)
-    return [...unicas.values()].sort((a, b) => a.localeCompare(b, 'es'))
-  }, [equipos])
+  const areas = useMemo(() => unicos(equipos.map((e) => e.area)), [equipos])
+  // Los sectores del área elegida que tienen equipos en esta lista.
+  const sectores = useMemo(
+    () => (f.area ? unicos(equipos.filter((e) => normalizar(e.area) === normalizar(f.area)).map((e) => e.sector)) : []),
+    [equipos, f.area],
+  )
+  const sector = f.area ? f.sector : ''
 
   const deBaja = equipos.filter(estaDeBaja).length
   // «De alta» incluye las PC en reparación: siguen en el inventario.
@@ -123,9 +136,10 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
         (e) =>
           coincide(f.q, e.nombre, e.numero_inventario, e.ip, e.marca, e.modelo, e.interno, e.version_windows) &&
           (!f.area || normalizar(e.area) === normalizar(f.area)) &&
+          (!sector || normalizar(e.sector) === normalizar(sector)) &&
           coincideEstado(e, f.estado),
       ),
-    [equipos, f.q, f.area, f.estado],
+    [equipos, f.q, f.area, sector, f.estado],
   )
 
   // Mientras se escribe, se sugieren los equipos que ya están cargados; al elegir uno se abre su ficha.
@@ -144,12 +158,19 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
   const detalleReparacion = esImpresora && f.estado === 'reparacion'
 
   const { items, pagina, total } = paginar(filtrados, f.pagina, POR_PAGINA)
-  const hayFiltros = Boolean(f.q || f.area || f.estado !== 'alta')
+  const hayFiltros = Boolean(f.q || f.area || sector || f.estado !== 'alta')
 
   const limpiar = () => {
     setFiltro('q', '')
     setFiltro('area', '')
+    setFiltro('sector', '')
     setFiltro('estado', 'alta')
+  }
+
+  // Cada área tiene sus sectores: al cambiar el área, el sector elegido deja de servir.
+  const elegirArea = (area) => {
+    setFiltro('area', area)
+    setFiltro('sector', '')
   }
 
   const darDeAlta = async () => {
@@ -220,11 +241,23 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
             <Select
               compacto
               value={f.area}
-              onChange={(e) => setFiltro('area', e.target.value)}
+              onChange={(e) => elegirArea(e.target.value)}
               placeholder="Todas las áreas"
               opciones={areas.map((a) => ({ valor: a, etiqueta: a }))}
               aria-label="Filtrar por área"
-              className="min-w-48 flex-1 basis-48 md:w-40 md:min-w-0 md:flex-none md:shrink lg:max-w-56 xl:w-44 xl:shrink-0"
+              title={f.area || undefined}
+              className={ANCHO_FILTRO}
+            />
+            <Select
+              compacto
+              value={sector}
+              onChange={(e) => setFiltro('sector', e.target.value)}
+              placeholder="Sector"
+              opciones={sectores.map((s) => ({ valor: s, etiqueta: s }))}
+              disabled={!f.area}
+              aria-label="Filtrar por sector"
+              title={f.area ? sector || `Todos los sectores de «${f.area}»` : 'Elegí primero un área'}
+              className={ANCHO_FILTRO}
             />
             <Segmented
               etiqueta="Estado"
