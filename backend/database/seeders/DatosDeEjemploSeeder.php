@@ -86,37 +86,37 @@ class DatosDeEjemploSeeder extends Seeder
             $equipos[] = $equipo;
         };
 
-        // [nombre, N.º de inventario, IP, versión de Windows, área, componentes, días desde el alta]
+        // [nombre, N.º de inventario, IP, sistema operativo, área, componentes, días desde el alta]
         $pcs = [
-            ['PC de admisión de guardia', 'INF-0001', '10.10.1.21', 'Windows 11 Pro', 'Guardia', [$this->proc('Intel', 'Core i5-12500')], 340],
-            ['PC de triage', 'INF-0002', '10.10.1.22', 'Windows 11 Pro', 'Guardia', [$this->proc('Intel', 'Core i5-12500')], 338],
-            ['PC del office de enfermería 2.º piso', 'INF-0003', '10.10.3.15', 'Windows 10 Pro', 'Internación 2.º piso', [$this->proc('Intel', 'Core i5-7400')], 320],
-            ['PC del office de enfermería 3.er piso', 'INF-0004', '10.10.3.45', 'Windows 10 Pro', 'Internación 3.er piso', [$this->proc('Intel', 'Core i5-7400')], 318],
-            ['PC de quirófano 1', 'INF-0005', '10.10.2.11', 'Windows 11 Enterprise', 'Quirófano', [$this->proc('AMD', 'Ryzen 5 5600G'), $this->otro('Placa de video', 'NVIDIA', 'GT 1030')], 290],
-            ['PC de quirófano 2', 'INF-0006', '10.10.2.12', 'Windows 11 Enterprise', 'Quirófano', [$this->proc('AMD', 'Ryzen 5 5600G'), $this->otro('Placa de video', 'NVIDIA', 'GT 1030')], 290],
-            ['PC del consultorio 3', 'INF-0007', '10.10.4.33', 'Windows 10 Pro', 'Consultorios externos', [$this->proc('Intel', 'Core i3-10100')], 260],
-            ['PC del consultorio 5', 'INF-0008', '10.10.4.35', 'Windows 11 Pro', 'Consultorios externos', [$this->proc('Intel', 'Core i3-10100')], 255],
-            ['PC de recepción de muestras', 'INF-0009', '10.10.5.10', 'Windows 10 Enterprise LTSC', 'Laboratorio', [$this->proc('Intel', 'Core i5-7400')], 230],
-            ['PC del analizador de química', 'INF-0010', '10.10.5.12', 'Windows 7 Professional', 'Laboratorio', [$this->proc('Intel', 'Core 2 Duo E8400'), $this->otro('Placa serial', 'StarTech', 'PEX2S953')], 225],
-            ['PC de farmacia', 'INF-0011', '10.10.6.20', 'Windows 11 Pro', 'Farmacia', [$this->proc('Intel', 'Core i5-12500')], 200],
-            ['PC de dispensa', 'INF-0012', '10.10.6.21', 'Windows 11 Pro', 'Farmacia', [$this->proc('Intel', 'Core i5-12500')], 196],
-            ['PC de facturación', 'INF-0013', '10.10.7.40', 'Windows 11 Pro', 'Administración', [$this->proc('AMD', 'Ryzen 5 5600G')], 170],
-            ['PC de compras', 'INF-0014', '10.10.7.41', 'Windows 10 Pro', 'Administración', [$this->proc('Intel', 'Core i3-10100')], 165],
-            ['PC de recursos humanos', 'INF-0015', '10.10.7.42', 'Windows 11 Pro', 'Administración', [$this->proc('AMD', 'Ryzen 5 5600G')], 160],
-            ['PC de archivo de historias clínicas', 'INF-0016', '10.10.7.50', 'Windows 10 Pro', 'Archivo', [$this->proc('Intel', 'Core i5-7400'), $this->otro('Placa de red', 'TP-Link', 'TG-3468')], 130],
-            ['PC de admisión central 1', 'INF-0017', '10.10.0.15', 'Windows 11 Pro', 'Admisión', [$this->proc('Intel', 'Core i5-12500')], 110],
-            ['PC de admisión central 2', 'INF-0018', '10.10.0.16', 'Windows 11 Pro', 'Admisión', [$this->proc('Intel', 'Core i5-12500')], 108],
-            ['PC de imágenes (informes)', 'INF-0019', '10.10.8.30', 'Windows 11 Pro', 'Diagnóstico por imágenes', [$this->proc('AMD', 'Ryzen 5 5600G'), $this->otro('Placa de video', 'NVIDIA', 'GT 1030')], 80],
-            ['PC de hemoterapia', 'INF-0020', '10.10.5.30', 'Windows 10 Pro', 'Hemoterapia', [$this->proc('Intel', 'Core i3-10100')], 62],
-            ['PC de la jefatura de enfermería', 'INF-0021', '10.10.3.10', 'Windows 11 Pro', 'Internación 2.º piso', [$this->proc('Intel', 'Core i5-12500')], 40],
-            ['PC de docencia', 'INF-0022', '10.10.9.10', 'Windows 11 Education', 'Aula de docencia', [$this->proc('AMD', 'Ryzen 5 5600G')], 21],
-            ['PC del consultorio 7', 'INF-0023', '10.10.4.37', 'Windows 11 Pro', 'Consultorios externos', [$this->proc('Intel', 'Core i3-10100')], 9],
-            ['PC de soporte técnico', 'INF-0024', '10.10.9.50', 'Windows 11 Pro', 'Informática', [$this->proc('AMD', 'Ryzen 5 5600G')], 2],
+            ['PC de admisión de guardia', 'INF-0001', '10.10.1.21', 'Windows 11', 'Guardia', [$this->proc('Intel', 'Core i5-12500')], 340],
+            ['PC de triage', 'INF-0002', '10.10.1.22', 'Windows 11', 'Guardia', [$this->proc('Intel', 'Core i5-12500')], 338],
+            ['PC del office de enfermería 2.º piso', 'INF-0003', '10.10.3.15', 'Windows 10', 'Internación 2.º piso', [$this->proc('Intel', 'Core i5-7400')], 320],
+            ['PC del office de enfermería 3.er piso', 'INF-0004', '10.10.3.45', 'Windows 10', 'Internación 3.er piso', [$this->proc('Intel', 'Core i5-7400')], 318],
+            ['PC de quirófano 1', 'INF-0005', '10.10.2.11', 'Windows 11', 'Quirófano', [$this->proc('AMD', 'Ryzen 5 5600G'), $this->otro('Placa de video', 'NVIDIA', 'GT 1030')], 290],
+            ['PC de quirófano 2', 'INF-0006', '10.10.2.12', 'Windows 11', 'Quirófano', [$this->proc('AMD', 'Ryzen 5 5600G'), $this->otro('Placa de video', 'NVIDIA', 'GT 1030')], 290],
+            ['PC del consultorio 3', 'INF-0007', '10.10.4.33', 'Windows 10', 'Consultorios externos', [$this->proc('Intel', 'Core i3-10100')], 260],
+            ['PC del consultorio 5', 'INF-0008', '10.10.4.35', 'Windows 11', 'Consultorios externos', [$this->proc('Intel', 'Core i3-10100')], 255],
+            ['PC de recepción de muestras', 'INF-0009', '10.10.5.10', 'Windows 10', 'Laboratorio', [$this->proc('Intel', 'Core i5-7400')], 230],
+            ['PC del analizador de química', 'INF-0010', '10.10.5.12', 'Windows 7', 'Laboratorio', [$this->proc('Intel', 'Core 2 Duo E8400'), $this->otro('Placa serial', 'StarTech', 'PEX2S953')], 225],
+            ['PC de farmacia', 'INF-0011', '10.10.6.20', 'Windows 11', 'Farmacia', [$this->proc('Intel', 'Core i5-12500')], 200],
+            ['PC de dispensa', 'INF-0012', '10.10.6.21', 'Windows 11', 'Farmacia', [$this->proc('Intel', 'Core i5-12500')], 196],
+            ['PC de facturación', 'INF-0013', '10.10.7.40', 'Windows 11', 'Administración', [$this->proc('AMD', 'Ryzen 5 5600G')], 170],
+            ['PC de compras', 'INF-0014', '10.10.7.41', 'Windows 10', 'Administración', [$this->proc('Intel', 'Core i3-10100')], 165],
+            ['PC de recursos humanos', 'INF-0015', '10.10.7.42', 'Windows 11', 'Administración', [$this->proc('AMD', 'Ryzen 5 5600G')], 160],
+            ['PC de archivo de historias clínicas', 'INF-0016', '10.10.7.50', 'Windows 10', 'Archivo', [$this->proc('Intel', 'Core i5-7400'), $this->otro('Placa de red', 'TP-Link', 'TG-3468')], 130],
+            ['PC de admisión central 1', 'INF-0017', '10.10.0.15', 'Windows 11', 'Admisión', [$this->proc('Intel', 'Core i5-12500')], 110],
+            ['PC de admisión central 2', 'INF-0018', '10.10.0.16', 'Windows 11', 'Admisión', [$this->proc('Intel', 'Core i5-12500')], 108],
+            ['PC de imágenes (informes)', 'INF-0019', '10.10.8.30', 'Windows 11', 'Diagnóstico por imágenes', [$this->proc('AMD', 'Ryzen 5 5600G'), $this->otro('Placa de video', 'NVIDIA', 'GT 1030')], 80],
+            ['PC de hemoterapia', 'INF-0020', '10.10.5.30', 'Windows 10', 'Hemoterapia', [$this->proc('Intel', 'Core i3-10100')], 62],
+            ['PC de la jefatura de enfermería', 'INF-0021', '10.10.3.10', 'Windows 11', 'Internación 2.º piso', [$this->proc('Intel', 'Core i5-12500')], 40],
+            ['PC de docencia', 'INF-0022', '10.10.9.10', 'Windows 11', 'Aula de docencia', [$this->proc('AMD', 'Ryzen 5 5600G')], 21],
+            ['PC del consultorio 7', 'INF-0023', '10.10.4.37', 'Windows 11', 'Consultorios externos', [$this->proc('Intel', 'Core i3-10100')], 9],
+            ['PC de soporte técnico', 'INF-0024', '10.10.9.50', 'Linux', 'Informática', [$this->proc('AMD', 'Ryzen 5 5600G')], 2],
         ];
-        foreach ($pcs as [$nombre, $inv, $ip, $windows, $areaNombre, $componentes, $dias]) {
+        foreach ($pcs as [$nombre, $inv, $ip, $sistema, $areaNombre, $componentes, $dias]) {
             $agregar([
                 'tipo' => Equipo::PC, 'nombre' => $nombre, 'numero_inventario' => $inv, 'ip' => $ip,
-                'version_windows' => $windows, 'area' => $areaNombre,
+                'sistema_operativo' => $sistema, 'area' => $areaNombre,
             ], $dias, $componentes);
         }
 

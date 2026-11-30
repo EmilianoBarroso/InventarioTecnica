@@ -27,7 +27,7 @@ class EquipoResource extends JsonResource
             'ip' => $e->ip ?? '',
             'marca' => $e->marca ?? '',
             'modelo' => $e->modelo ?? '',
-            'version_windows' => $e->version_windows ?? '',
+            'sistema_operativo' => $e->sistema_operativo ?? '',
             'tipo_telefono' => $e->tipo_telefono ?? '',
             'interno' => $e->interno ?? '',
             'area' => $e->area->nombre,

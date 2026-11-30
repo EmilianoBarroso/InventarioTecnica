@@ -1,7 +1,7 @@
-import { VERSIONES_WINDOWS } from '../equipo'
+import { SISTEMAS_OPERATIVOS } from '../equipo'
 import { MANTENIMIENTO_COMUN, columnaArea, columnaIp, inventario, ip, nombre } from './comun'
 
-/** PC: datos, Windows, componentes y su mantenimiento (con «Componentes cambiados»). Equivale a `PcService.php`. */
+/** PC: datos, sistema operativo, componentes y su mantenimiento (con «Componentes cambiados»). Equivale a `PcService.php`. */
 export const pc = {
   clave: 'pc',
   ruta: '/pc',
@@ -15,7 +15,7 @@ export const pc = {
   // Encabezado de la columna del equipo en el inventario, el tablero y el historial (en los otros tipos es el
   // singular: «Impresora», «Router»…).
   columnaNombre: 'Nombre de red',
-  pasoDatos: { titulo: 'Datos de la PC', descripcion: 'Nombre de red, N.º de inventario, IP, Windows y ubicación' },
+  pasoDatos: { titulo: 'Datos de la PC', descripcion: 'Nombre de red, N.º de inventario, IP, sistema operativo y ubicación' },
   conComponentes: true,
   campos: [
     nombre('la PC', 'HU-GUARDIA-01', {
@@ -26,21 +26,20 @@ export const pc = {
     inventario('INF-0025'),
     ip({ requerido: true }),
     {
-      campo: 'version_windows',
-      etiqueta: 'Versión de Windows',
+      campo: 'sistema_operativo',
+      etiqueta: 'Sistema operativo',
+      tipo: 'select',
+      opciones: SISTEMAS_OPERATIVOS,
       requerido: true,
-      ayuda: 'Elegí una de la lista o escribila.',
-      placeholder: 'Ej.: Windows 11 Pro',
-      maxLength: 80,
-      lista: VERSIONES_WINDOWS,
+      placeholder: 'Elegí el sistema operativo…',
       ancho: true,
-      error: 'Indicá la versión de Windows.',
+      error: 'Elegí el sistema operativo.',
     },
   ],
   columnas: [
     columnaIp,
     columnaArea,
-    { etiqueta: 'Windows', valor: (e) => e.version_windows, insignia: 'windows' },
+    { etiqueta: 'Sistema operativo', valor: (e) => e.sistema_operativo, insignia: 'sistema' },
     { etiqueta: 'Componentes', corta: 'Comp.', valor: (e) => e.componentes.length, centro: true },
   ],
   // El texto del buscador del historial va completo (con «Nombre de red, …» no entraba).

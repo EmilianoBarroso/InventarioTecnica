@@ -26,7 +26,7 @@ abstract class EquipoTestCase extends TestCase
 
         return Equipo::create($datos + [
             'tipo' => Equipo::PC, 'nombre' => 'PC de prueba', 'numero_inventario' => 'INF-0001', 'ip' => '10.0.0.1',
-            'version_windows' => 'Windows 11 Pro', 'estado' => Equipo::ALTA,
+            'sistema_operativo' => 'Windows 11', 'estado' => Equipo::ALTA,
         ]);
     }
 
@@ -34,7 +34,7 @@ abstract class EquipoTestCase extends TestCase
     {
         return $cambios + [
             'tipo' => 'pc', 'nombre' => 'PC nueva', 'numero_inventario' => 'inf-0002', 'ip' => '10.0.0.2',
-            'version_windows' => 'Windows 11 Pro', 'area' => 'Guardia', 'sector' => 'Triage',
+            'sistema_operativo' => 'Windows 11', 'area' => 'Guardia', 'sector' => 'Triage',
             'componentes' => [['tipo' => 'Procesador', 'nombre' => 'Core i5', 'marca' => 'Intel', 'modelo' => '12500']],
         ];
     }

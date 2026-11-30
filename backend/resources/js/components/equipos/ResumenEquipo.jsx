@@ -1,4 +1,4 @@
-import Badge, { WindowsBadge } from '@/components/ui/Badge'
+import Badge, { SistemaBadge } from '@/components/ui/Badge'
 import Button from '@/components/ui/Button'
 import { Card, CardHeader, Datos } from '@/components/ui/Card'
 import { Vacio } from '@/components/ui/Estados'
@@ -34,8 +34,8 @@ function DatoUbicacion({ etiqueta, icono, valor, nuevo }) {
 
 function valorDe(campo, equipo, toner) {
   switch (campo.campo) {
-    case 'version_windows':
-      return equipo.version_windows && <WindowsBadge version={equipo.version_windows} />
+    case 'sistema_operativo':
+      return equipo.sistema_operativo && <SistemaBadge sistema={equipo.sistema_operativo} />
     case 'ip':
       return equipo.ip && <span className="font-mono tabular-nums">{equipo.ip}</span>
     case 'tipo_telefono':

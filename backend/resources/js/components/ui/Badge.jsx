@@ -1,4 +1,4 @@
-import { FAMILIAS_WINDOWS, familiaWindows } from '@/lib/equipo'
+import { sistemaOperativo } from '@/lib/equipo'
 import { cn } from '@/lib/utils'
 
 const TONOS = {
@@ -25,19 +25,19 @@ export default function Badge({ tono = 'neutro', grande = false, children, class
   )
 }
 
-/** Versión de Windows con color según su soporte. `resumido`: en pantallas angostas oculta el «Windows » del principio. */
-export function WindowsBadge({ version, className, resumido = false }) {
-  const familia = FAMILIAS_WINDOWS[familiaWindows(version)]
-  const prefijo = resumido ? version?.match(/^Windows\s+/i)?.[0] : null
+/** Sistema operativo con color según su soporte. `resumido`: en pantallas angostas oculta el «Windows » del principio. */
+export function SistemaBadge({ sistema, className, resumido = false }) {
+  const datos = sistemaOperativo(sistema)
+  const prefijo = resumido ? sistema?.match(/^Windows\s+/i)?.[0] : null
   return (
-    <Badge tono={familia.tono} className={className} title={familia.etiqueta}>
+    <Badge tono={datos?.tono} className={className} title={datos?.ayuda}>
       {prefijo ? (
         <>
           <span className="max-xl:sr-only">{prefijo}</span>
-          {version.slice(prefijo.length)}
+          {sistema.slice(prefijo.length)}
         </>
       ) : (
-        version || '—'
+        sistema || '—'
       )}
     </Badge>
   )

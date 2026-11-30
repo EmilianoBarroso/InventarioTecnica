@@ -2,7 +2,7 @@ import { router, usePage } from '@inertiajs/react'
 import { useMemo, useState } from 'react'
 import GraficoMensual from '@/components/GraficoMensual'
 import Alert from '@/components/ui/Alert'
-import { WindowsBadge } from '@/components/ui/Badge'
+import { SistemaBadge } from '@/components/ui/Badge'
 import Button from '@/components/ui/Button'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { Vacio } from '@/components/ui/Estados'
@@ -94,8 +94,8 @@ const DETALLE = {
     anioTitulo: 'PC cargadas por mes, en los últimos 12 meses',
     unidad: ['PC', 'PC'],
     vacio: 'Todavía no hay PC cargadas',
-    vacioAyuda: 'Cuando cargues PC, acá vas a ver en qué áreas están y con qué versión de Windows.',
-    columna: { titulo: 'Windows', celda: (e) => <WindowsBadge version={e.version_windows} /> },
+    vacioAyuda: 'Cuando cargues PC, acá vas a ver en qué áreas están y con qué sistema operativo.',
+    columna: { titulo: 'Sistema operativo', celda: (e) => <SistemaBadge sistema={e.sistema_operativo} /> },
     tarjetas: (equipos, _toners, deBaja) => {
       const enReparacion = equipos.filter(estaEnReparacion).length
       return [

@@ -30,7 +30,7 @@ class Equipo extends Model
 
     protected $fillable = [
         'tipo', 'nombre', 'numero_inventario', 'ip', 'marca', 'modelo',
-        'version_windows', 'tipo_telefono', 'interno', 'area_id', 'sector_id', 'toner_id',
+        'sistema_operativo', 'tipo_telefono', 'interno', 'area_id', 'sector_id', 'toner_id',
         'estado', 'fecha_baja', 'motivo_baja', 'observacion_baja',
         'fecha_reparacion', 'motivo_reparacion',
     ];

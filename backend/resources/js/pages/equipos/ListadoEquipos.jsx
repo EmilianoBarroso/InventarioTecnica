@@ -4,7 +4,7 @@ import ModalBaja from '@/components/equipos/ModalBaja'
 import ModalReparada from '@/components/equipos/ModalReparada'
 import ModalReparacion from '@/components/equipos/ModalReparacion'
 import ModalMantenimiento from '@/components/mantenimiento/ModalMantenimiento'
-import Badge, { WindowsBadge } from '@/components/ui/Badge'
+import Badge, { SistemaBadge } from '@/components/ui/Badge'
 import Button from '@/components/ui/Button'
 import { Buscador, Select } from '@/components/ui/Campos'
 import { Card, CardHeader } from '@/components/ui/Card'
@@ -37,8 +37,8 @@ function unicos(nombres) {
   return [...mapa.values()].sort((a, b) => a.localeCompare(b, 'es'))
 }
 
-// En PC, la columna de Windows muestra el detalle de la baja (o de la reparación, con ese filtro) en vez de la versión.
-const ETIQUETA_WINDOWS = { reparacion: 'Qué le pasa', baja: 'Motivo de la baja', todas: 'Windows / baja' }
+// En PC, la columna del sistema operativo muestra el detalle de la baja (o de la reparación, con ese filtro) en vez del sistema.
+const ETIQUETA_SISTEMA = { reparacion: 'Qué le pasa', baja: 'Motivo de la baja', todas: 'Sistema / baja' }
 
 /**
  * Por qué y desde cuándo (baja o reparación): el motivo, debajo la fecha y, separada, la observación.
@@ -134,7 +134,7 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
     () =>
       equipos.filter(
         (e) =>
-          coincide(f.q, e.nombre, e.numero_inventario, e.ip, e.marca, e.modelo, e.interno, e.version_windows) &&
+          coincide(f.q, e.nombre, e.numero_inventario, e.ip, e.marca, e.modelo, e.interno, e.sistema_operativo) &&
           (!f.area || normalizar(e.area) === normalizar(f.area)) &&
           (!sector || normalizar(e.sector) === normalizar(sector)) &&
           coincideEstado(e, f.estado),
@@ -154,7 +154,7 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
     [equipos, f.q, config.icono],
   )
 
-  // En PC el detalle de la reparación reemplaza la columna de Windows; en impresoras va en una columna aparte.
+  // En PC el detalle de la reparación reemplaza la columna del sistema operativo; en impresoras va en una columna aparte.
   const detalleReparacion = esImpresora && f.estado === 'reparacion'
 
   const { items, pagina, total } = paginar(filtrados, f.pagina, POR_PAGINA)
@@ -294,7 +294,7 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
                   <Th>{config.columnaNombre ?? config.singular.charAt(0).toUpperCase() + config.singular.slice(1)}</Th>
                   {config.columnas.map((c) => (
                     <Th key={c.etiqueta} className={cn(c.centro && 'w-px text-center')} title={c.corta ? c.etiqueta : undefined}>
-                      {c.insignia === 'windows' ? (ETIQUETA_WINDOWS[f.estado] ?? c.etiqueta) : (c.corta ?? c.etiqueta)}
+                      {c.insignia === 'sistema' ? (ETIQUETA_SISTEMA[f.estado] ?? c.etiqueta) : (c.corta ?? c.etiqueta)}
                     </Th>
                   ))}
                   {detalleReparacion && <Th>Problema</Th>}
@@ -338,14 +338,14 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
                             <div className="truncate">{c.valor(e)}</div>
                             {c.detalle(e) && <div className="mt-0.5 truncate text-xs text-muted">{c.detalle(e)}</div>}
                           </div>
-                        ) : c.insignia !== 'windows' ? (
+                        ) : c.insignia !== 'sistema' ? (
                           c.valor(e)
                         ) : estaDeBaja(e) ? (
                           <DetalleEstado motivo={e.motivo_baja} fecha={e.fecha_baja} observacion={e.observacion_baja} />
                         ) : estaEnReparacion(e) && f.estado === 'reparacion' ? (
                           <DetalleEstado motivo={e.motivo_reparacion} fecha={e.fecha_reparacion} />
                         ) : (
-                          <WindowsBadge version={c.valor(e)} resumido />
+                          <SistemaBadge sistema={c.valor(e)} resumido />
                         )}
                       </Td>
                     ))}

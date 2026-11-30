@@ -208,7 +208,7 @@ export function PasoUbicacion({ form, ubicaciones, onElegirArea, onElegirSector 
   )
 }
 
-/** Lista desplegable del navegador (como la de «Versión de Windows») con lo que ya se cargó en otras PC. */
+/** Lista desplegable del navegador (como la del «Nombre de red») con lo que ya se cargó en otras PC. */
 export function Sugerencias({ id, valores }) {
   return (
     <datalist id={id}>

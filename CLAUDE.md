@@ -42,6 +42,7 @@ php artisan db:seed               # usuario de prueba + DatosDeEjemploSeeder
 - Ubicación: `Area` → `Sector` (cada sector pertenece a un área; el mismo nombre puede estar en dos áreas). Un equipo tiene `area_id` y `sector_id`, los dos obligatorios. `app/Services/Equipos/UbicacionService.php` busca el área o el sector sin importar mayúsculas ni tildes y lo crea si no existe (el sector, dentro de su área). Los sectores de ejemplo están en `app/Support/SectoresDeEjemplo.php`.
 - `app/Services/Concerns/ValidaDatos.php`: `hoy()` y `lanzar([...])` (lanza `ValidationException` con `{ campo: mensaje }`; la clave `general` es un aviso que no pertenece a ningún campo).
 - `app/Support/TiposEquipo.php` solo tiene rutas y artículos («la PC»).
+- PC: `nombre` es el «Nombre de red» y `sistema_operativo` es una lista cerrada (`app/Support/SistemasOperativos.php` ↔ `SISTEMAS_OPERATIVOS` de `lib/equipo.js`: Windows 7, 10, 11 o Linux). La validación de `opciones` en `EquipoBase::errores()` rechaza lo que no esté en la lista.
 
 **Campos de cada tipo en PHP y JS:** `campos()` de cada service y `resources/js/lib/tipos/<tipo>.js` (campos, columnas de las listas, pasos del asistente y los textos/filtros del historial en `mantenimiento`). Si se cambia uno hay que cambiar el otro. `lib/tipos.js` es el índice que los junta (`TIPOS`).
 

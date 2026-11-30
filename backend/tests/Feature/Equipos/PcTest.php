@@ -28,11 +28,23 @@ class PcTest extends EquipoTestCase
                 'nombre' => 'Indicá el nombre de red de la PC.',
                 'numero_inventario' => 'Indicá el número de inventario.',
                 'ip' => 'Indicá la IP del equipo.',
-                'version_windows' => 'Indicá la versión de Windows.',
+                'sistema_operativo' => 'Elegí el sistema operativo.',
                 'area' => 'Elegí el área donde está el equipo.',
                 'sector' => 'Elegí el sector donde está el equipo.',
                 'componentes.0.marca' => 'Indicá la marca.',
             ]);
+    }
+
+    public function test_el_sistema_operativo_se_elige_de_la_lista(): void
+    {
+        $this->post('/equipos', $this->datosPc(['sistema_operativo' => 'Windows 8']))
+            ->assertSessionHasErrors(['sistema_operativo' => 'Elegí el sistema operativo.']);
+        $this->post('/equipos', $this->datosPc(['sistema_operativo' => 'Windows 11 Pro']))
+            ->assertSessionHasErrors(['sistema_operativo' => 'Elegí el sistema operativo.']);
+        $this->assertSame(0, Equipo::count());
+
+        $this->post('/equipos', $this->datosPc(['sistema_operativo' => 'Linux']))->assertSessionHasNoErrors();
+        $this->assertSame('Linux', Equipo::firstOrFail()->sistema_operativo);
     }
 
     public function test_reparacion_solo_para_pc_de_alta_y_vuelve_con_marcar_reparada(): void

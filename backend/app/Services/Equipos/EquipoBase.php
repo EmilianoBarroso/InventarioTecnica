@@ -287,7 +287,7 @@ abstract class EquipoBase
     /** Las columnas de `equipos` a partir de los datos limpios (vacío = sin dato). */
     private function columnas(array $d): array
     {
-        $columnas = ['nombre', 'numero_inventario', 'ip', 'marca', 'modelo', 'version_windows', 'tipo_telefono', 'interno', 'toner_id'];
+        $columnas = ['nombre', 'numero_inventario', 'ip', 'marca', 'modelo', 'sistema_operativo', 'tipo_telefono', 'interno', 'toner_id'];
         $datos = [];
         foreach ($columnas as $columna) {
             if (array_key_exists($columna, $d)) {

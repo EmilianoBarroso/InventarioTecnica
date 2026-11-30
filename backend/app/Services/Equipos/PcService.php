@@ -3,6 +3,7 @@
 namespace App\Services\Equipos;
 
 use App\Models\Equipo;
+use App\Support\SistemasOperativos;
 use App\Support\Texto;
 
 /** Las PC: sus campos, sus componentes y el envío a reparación (se arreglan en el hospital y siguen de alta). */
@@ -23,7 +24,7 @@ class PcService extends EquipoBase
             'nombre' => ['requerido' => true, 'error' => 'Indicá el nombre de red de la PC.', 'max' => 120],
             'numero_inventario' => $this->campoInventario(),
             'ip' => $this->campoIp(['requerido' => true]),
-            'version_windows' => ['requerido' => true, 'error' => 'Indicá la versión de Windows.', 'max' => 80],
+            'sistema_operativo' => ['requerido' => true, 'error' => 'Elegí el sistema operativo.', 'opciones' => SistemasOperativos::OPCIONES],
         ];
     }
 

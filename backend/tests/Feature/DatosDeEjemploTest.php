@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Equipo;
 use App\Models\User;
+use App\Support\SistemasOperativos;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -36,6 +37,16 @@ class DatosDeEjemploTest extends TestCase
             $this->assertSame($equipo->area_id, $equipo->sector->area_id, "«{$equipo->nombre}» tiene un sector de otra área");
         }
         $this->assertSame('Triage', Equipo::where('nombre', 'PC de triage')->first()->sector->nombre);
+    }
+
+    public function test_cada_pc_de_ejemplo_tiene_un_sistema_operativo_de_la_lista(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $sistemas = Equipo::where('tipo', Equipo::PC)->pluck('sistema_operativo');
+        $this->assertSame([], $sistemas->diff(SistemasOperativos::OPCIONES)->values()->all());
+        $this->assertContains('Linux', $sistemas);
+        $this->assertSame(0, Equipo::where('tipo', '!=', Equipo::PC)->whereNotNull('sistema_operativo')->count());
     }
 
     public function test_todas_las_pantallas_responden_con_los_datos_de_ejemplo(): void

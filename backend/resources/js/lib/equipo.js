@@ -1,21 +1,20 @@
 import { normalizar } from './utils'
 
-// Lo propio de las PC (Windows y componentes) y utilidades de IP.
+// Lo propio de las PC (sistema operativo y componentes) y utilidades de IP.
 // La configuración de cada tipo de equipo (PC, impresora, teléfono, router) está en tipos.js.
 
-/** Sugerencias para el campo «Versión de Windows» (se puede escribir otra). */
-export const VERSIONES_WINDOWS = [
-  'Windows 11 Pro',
-  'Windows 11 Enterprise',
-  'Windows 11 Education',
-  'Windows 11 Home',
-  'Windows 10 Pro',
-  'Windows 10 Enterprise',
-  'Windows 10 Enterprise LTSC',
-  'Windows 10 Home',
-  'Windows 8.1 Pro',
-  'Windows 7 Professional',
+/**
+ * Los sistemas operativos que se pueden elegir (lista cerrada). Equivale a `app/Support/SistemasOperativos.php`.
+ * `tono`: el color de la insignia según su soporte (Windows 10 ya no tiene soporte; Windows 7, mucho menos).
+ */
+export const SISTEMAS_OPERATIVOS = [
+  { valor: 'Windows 7', etiqueta: 'Windows 7', tono: 'peligro', ayuda: 'Sin soporte' },
+  { valor: 'Windows 10', etiqueta: 'Windows 10', tono: 'aviso', ayuda: 'Sin soporte desde octubre de 2025' },
+  { valor: 'Windows 11', etiqueta: 'Windows 11', tono: 'exito', ayuda: 'Con soporte' },
+  { valor: 'Linux', etiqueta: 'Linux', tono: 'info', ayuda: 'Linux' },
 ]
+
+export const sistemaOperativo = (valor) => SISTEMAS_OPERATIVOS.find((s) => s.valor === valor)
 
 /** Motivos habituales para dar de baja un equipo (se puede escribir otro). */
 export const MOTIVOS_BAJA = [
@@ -178,19 +177,3 @@ const OCTETO ='(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)'
 const IPV4 = new RegExp(`^${OCTETO}(\\.${OCTETO}){3}$`)
 
 export const esIpValida = (ip) => IPV4.test(String(ip).trim())
-
-/** Agrupa la versión de Windows para filtros y avisos. */
-export function familiaWindows(version) {
-  const v = normalizar(version)
-  if (/windows\s*11/.test(v)) return '11'
-  if (/windows\s*10/.test(v)) return '10'
-  if (/windows\s*(7|8|xp|vista)/.test(v)) return 'antigua'
-  return 'otra'
-}
-
-export const FAMILIAS_WINDOWS = {
-  11: { etiqueta: 'Windows 11', tono: 'exito' },
-  10: { etiqueta: 'Windows 10', tono: 'aviso' },
-  antigua: { etiqueta: 'Anterior a Windows 10', tono: 'peligro' },
-  otra: { etiqueta: 'Otra versión', tono: 'neutro' },
-}
