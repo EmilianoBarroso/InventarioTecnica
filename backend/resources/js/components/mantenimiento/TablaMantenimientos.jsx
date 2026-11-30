@@ -7,7 +7,7 @@ import { MenuFila } from '@/components/ui/Menu'
 import { Confirmar } from '@/components/ui/Modal'
 import { Fila, Principal, Tabla, Td, Th } from '@/components/ui/Tabla'
 import { useToast } from '@/hooks/contexto'
-import { estaDeBaja } from '@/lib/equipo'
+import { estaDeBaja, ubicacion } from '@/lib/equipo'
 import { fechaMedia } from '@/lib/fechas'
 import { TIPOS } from '@/lib/tipos'
 import { equiposApi } from '@/services/equipos'
@@ -92,6 +92,10 @@ export default function TablaMantenimientos({ items, tipo = 'pc', sinPc = false,
                   {m.equipo ? (
                     <Link to={`${TIPOS[m.equipo.tipo]?.ruta ?? '/pc'}/${m.equipo.id}`} className="block rounded-md hover:underline">
                       <Principal titulo={m.equipo.nombre} detalle={`N.º ${m.equipo.numero_inventario}`} />
+                      {/* En su propio renglón y sin cortes: junto al N.º se partiría en varias líneas. */}
+                      {ubicacion(m.equipo) && (
+                        <div className="mt-0.5 text-xs whitespace-nowrap text-muted">{ubicacion(m.equipo)}</div>
+                      )}
                     </Link>
                   ) : (
                     '—'

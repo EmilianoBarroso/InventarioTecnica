@@ -68,7 +68,7 @@ class EquipoController extends Controller
             'tipo' => $tipo,
             'equipo' => new EquipoResource($equipo),
             'mantenimientos' => MantenimientoResource::collection(
-                $equipo->mantenimientos()->with(['componentes', 'equipo'])->orderByDesc('fecha')->orderByDesc('id')->get(),
+                $equipo->mantenimientos()->with(['componentes', 'equipo.area', 'equipo.sector'])->orderByDesc('fecha')->orderByDesc('id')->get(),
             ),
             'sugerencias' => MantenimientoBase::para($tipo)->sugerencias(),
             // Las PC cargadas: la ventana de mantenimiento sugiere componentes a partir de ellas.

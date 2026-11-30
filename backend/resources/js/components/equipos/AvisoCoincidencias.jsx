@@ -1,7 +1,7 @@
 import { Link } from '@/lib/navegacion'
 import Alert from '@/components/ui/Alert'
 import Button from '@/components/ui/Button'
-import { estaDeBaja } from '@/lib/equipo'
+import { estaDeBaja, ubicacion } from '@/lib/equipo'
 import { generoDe } from '@/lib/tipos'
 
 const MAXIMO = 3
@@ -42,7 +42,7 @@ export default function AvisoCoincidencias({ tipo, coincidencias, onMantenimient
               {estaDeBaja(equipo) && <span className="ml-1.5 rounded-full border border-current/30 px-2 py-0.5 text-xs">De baja</span>}
             </p>
             <p className="text-[13px] opacity-90">
-              {equipo.area} · {exacta ? 'es igual en' : 'se parece en'} {motivos.join(' y ')}
+              {ubicacion(equipo)} · {exacta ? 'es igual en' : 'se parece en'} {motivos.join(' y ')}
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
               <Button

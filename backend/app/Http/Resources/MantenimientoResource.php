@@ -26,7 +26,11 @@ class MantenimientoResource extends JsonResource
             // El envío por el que la impresora sigue en el proveedor (no los anteriores, que ya volvieron).
             'envio_en_curso' => $m->fecha_regreso === null && (bool) $m->equipo?->estaEnReparacion() && $m->equipo->fecha_reparacion?->toDateString() === $m->fecha->toDateString(),
             'componentes' => $m->componentes->map(fn ($c) => $c->only(['componente', 'accion', 'detalle', 'anterior']))->values(),
-            'equipo' => $m->equipo?->only(['id', 'tipo', 'nombre', 'numero_inventario', 'estado']),
+            // Con dónde está (área y sector), que el historial muestra debajo de cada equipo.
+            'equipo' => $m->equipo ? $m->equipo->only(['id', 'tipo', 'nombre', 'numero_inventario', 'estado']) + [
+                'area' => $m->equipo->area?->nombre ?? '',
+                'sector' => $m->equipo->sector?->nombre ?? '',
+            ] : null,
         ];
     }
 }

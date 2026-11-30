@@ -4,6 +4,7 @@ import Button from '@/components/ui/Button'
 import { Buscador, Field, Input, Select, Textarea } from '@/components/ui/Campos'
 import { useAuth } from '@/hooks/contexto'
 import { useFormulario } from '@/hooks/useFormulario'
+import { ubicacion } from '@/lib/equipo'
 import { hoyISO } from '@/lib/fechas'
 import { OPCIONES_MANTENIMIENTO, TIPOS } from '@/lib/tipos'
 import { coincide, normalizar, sugerir } from '@/lib/utils'
@@ -64,7 +65,7 @@ function SelectorEquipo({ tipo, equipos, equipoId, error, onElegir }) {
             equipos,
             texto,
             (e) => [e.nombre, e.numero_inventario, e.ip, e.area, e.interno],
-            (e) => ({ id: e.id, titulo: e.nombre, detalle: `N.º ${e.numero_inventario} · ${e.area}`, icono: config.icono }),
+            (e) => ({ id: e.id, titulo: e.nombre, detalle: `N.º ${e.numero_inventario} · ${ubicacion(e)}`, icono: config.icono }),
           ),
     [equipos, texto, elegida, config.icono],
   )

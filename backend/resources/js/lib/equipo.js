@@ -36,6 +36,9 @@ export const MOTIVOS_REPARACION = [
   'No tiene red',
 ]
 
+/** Dónde está un equipo, en una línea: «Guardia › Triage» (o solo el área, si no tiene sector). */
+export const ubicacion = (e) => [e?.area, e?.sector].filter(Boolean).join(' › ')
+
 /** Los equipos cargados antes de existir el estado cuentan como de alta. */
 export const estaDeBaja = (equipo) => equipo?.estado === 'baja'
 

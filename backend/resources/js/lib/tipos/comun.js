@@ -66,7 +66,8 @@ export const modelo = (requerido, ejemplo) => ({
 })
 
 // --- Columnas reutilizables de las listas -----------------------------------
-export const columnaArea = { etiqueta: 'Área', valor: (e) => e.area, truncar: true }
+// El sector va debajo del área, en la misma columna (así la tabla no suma una columna ni scroll horizontal).
+export const columnaArea = { etiqueta: 'Área y sector', valor: (e) => e.area, detalle: (e) => e.sector, truncar: true }
 export const columnaIp = { etiqueta: 'IP', valor: (e) => e.ip || '—', mono: true }
 
 /**

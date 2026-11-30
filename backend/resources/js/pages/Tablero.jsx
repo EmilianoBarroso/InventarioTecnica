@@ -10,7 +10,7 @@ import Icon from '@/components/ui/Icon'
 import Segmented from '@/components/ui/Segmented'
 import { Fila, Principal, Tabla, Td, Th } from '@/components/ui/Tabla'
 import { usePagina } from '@/hooks/contexto'
-import { estaDeBaja, estaEnReparacion } from '@/lib/equipo'
+import { estaDeBaja, estaEnReparacion, ubicacion } from '@/lib/equipo'
 import { fechaMedia } from '@/lib/fechas'
 import { Link, useLocation } from '@/lib/navegacion'
 import { LISTA_TIPOS, TIPOS, TIPOS_TELEFONO, pluralMin } from '@/lib/tipos'
@@ -330,7 +330,7 @@ export default function Tablero() {
                       <Fila key={e.id}>
                         <Td>
                           <Link to={`${config.ruta}/${e.id}`} className="block rounded-md hover:underline">
-                            <Principal titulo={e.nombre} detalle={`N.º ${e.numero_inventario} · ${e.area}`} />
+                            <Principal titulo={e.nombre} detalle={`N.º ${e.numero_inventario} · ${ubicacion(e)}`} />
                           </Link>
                         </Td>
                         <Td>{detalle.columna.celda(e)}</Td>

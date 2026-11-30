@@ -25,7 +25,7 @@ class MantenimientoController extends Controller
             'tipo' => $tipo,
             'mantenimientos' => MantenimientoResource::collection(
                 Mantenimiento::whereHas('equipo', fn ($q) => $q->where('tipo', $tipo))
-                    ->with(['componentes', 'equipo'])
+                    ->with(['componentes', 'equipo.area', 'equipo.sector'])
                     ->orderByDesc('fecha')->orderByDesc('id')->get(),
             ),
             'equipos' => EquipoResource::collection(

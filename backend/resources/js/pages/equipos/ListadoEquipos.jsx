@@ -17,7 +17,7 @@ import { Fila, Principal, Tabla, Td, Th } from '@/components/ui/Tabla'
 import { POR_PAGINA } from '@/config'
 import { usePagina, useToast } from '@/hooks/contexto'
 import { paginar, useFiltros } from '@/hooks/useFiltros'
-import { estaDeBaja, estaEnReparacion } from '@/lib/equipo'
+import { estaDeBaja, estaEnReparacion, ubicacion } from '@/lib/equipo'
 import { fechaMedia } from '@/lib/fechas'
 import { TIPOS, pluralMin } from '@/lib/tipos'
 import { cn, coincide, normalizar, sugerir } from '@/lib/utils'
@@ -135,7 +135,7 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
         equipos,
         f.q,
         (e) => [e.nombre, e.numero_inventario, e.ip, e.marca, e.modelo, e.interno],
-        (e) => ({ id: e.id, titulo: e.nombre, detalle: `N.º ${e.numero_inventario} · ${e.area}`, icono: config.icono }),
+        (e) => ({ id: e.id, titulo: e.nombre, detalle: `N.º ${e.numero_inventario} · ${ubicacion(e)}`, icono: config.icono }),
       ),
     [equipos, f.q, config.icono],
   )
@@ -294,11 +294,18 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
                         className={cn(
                           c.mono && 'font-mono text-[13px] whitespace-nowrap tabular-nums',
                           c.centro && 'w-px text-center tabular-nums',
-                          c.truncar && 'w-[24%] max-w-0 truncate',
+                          c.truncar && 'w-[24%] max-w-0',
+                          c.truncar && !c.detalle && 'truncate',
                         )}
-                        title={c.truncar ? c.valor(e) : undefined}
+                        title={c.truncar ? (c.detalle ? ubicacion(e) : c.valor(e)) : undefined}
                       >
-                        {c.insignia !== 'windows' ? (
+                        {c.detalle ? (
+                          // Dos renglones: el área y, debajo, el sector (cada uno con «…» si no entra).
+                          <div className="min-w-0">
+                            <div className="truncate">{c.valor(e)}</div>
+                            {c.detalle(e) && <div className="mt-0.5 truncate text-xs text-muted">{c.detalle(e)}</div>}
+                          </div>
+                        ) : c.insignia !== 'windows' ? (
                           c.valor(e)
                         ) : estaDeBaja(e) ? (
                           <DetalleEstado motivo={e.motivo_baja} fecha={e.fecha_baja} observacion={e.observacion_baja} />

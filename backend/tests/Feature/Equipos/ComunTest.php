@@ -98,6 +98,26 @@ class ComunTest extends EquipoTestCase
             ->etc());
     }
 
+    public function test_la_lista_y_el_historial_mandan_el_area_y_el_sector(): void
+    {
+        $guardia = Area::create(['nombre' => 'Guardia']);
+        $pc = $this->equipo(['area_id' => $guardia->id, 'sector_id' => $guardia->sectores()->create(['nombre' => 'Triage'])->id]);
+        $pc->mantenimientos()->create(['fecha' => now(), 'tipo' => 'preventivo', 'descripcion' => 'Limpieza', 'tecnico' => 'Ana']);
+
+        $this->get('/pc')->assertInertia(fn ($p) => $p
+            ->where('equipos.0.area', 'Guardia')
+            ->where('equipos.0.sector', 'Triage')
+            ->etc());
+        $this->get('/pc/mantenimientos')->assertInertia(fn ($p) => $p
+            ->where('mantenimientos.0.equipo.area', 'Guardia')
+            ->where('mantenimientos.0.equipo.sector', 'Triage')
+            ->etc());
+        $this->get("/pc/{$pc->id}")->assertInertia(fn ($p) => $p
+            ->where('equipo.sector', 'Triage')
+            ->where('mantenimientos.0.equipo.sector', 'Triage')
+            ->etc());
+    }
+
     public function test_rechaza_una_ip_mal_escrita(): void
     {
         $this->post('/equipos', $this->datosPc(['ip' => '10.0.0.300']))

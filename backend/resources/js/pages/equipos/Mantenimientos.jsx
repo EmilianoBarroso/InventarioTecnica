@@ -9,7 +9,7 @@ import Paginacion from '@/components/ui/Paginacion'
 import { POR_PAGINA } from '@/config'
 import { usePagina, useToast } from '@/hooks/contexto'
 import { paginar, useFiltros } from '@/hooks/useFiltros'
-import { estaDeBaja, estaEnReparacion, resumenComponente } from '@/lib/equipo'
+import { estaDeBaja, estaEnReparacion, resumenComponente, ubicacion } from '@/lib/equipo'
 import { fechaMedia, hoyISO } from '@/lib/fechas'
 import { TIPOS, pluralMin } from '@/lib/tipos'
 import { cn, coincide, normalizar, sugerir } from '@/lib/utils'
@@ -54,7 +54,7 @@ export default function Mantenimientos({ tipo, mantenimientos: items, equipos: l
         (p) => ({
           id: p.id,
           titulo: p.nombre,
-          detalle: `N.º ${p.numero_inventario} · ${p.area}`,
+          detalle: `N.º ${p.numero_inventario} · ${ubicacion(p)}`,
           icono: config.icono,
         }),
       ),
