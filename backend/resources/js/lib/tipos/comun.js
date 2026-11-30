@@ -15,7 +15,7 @@ export const OPCIONES_MANTENIMIENTO = Object.entries(TIPOS_MANTENIMIENTO).map(([
 export const marcaYModelo = (e) => [e.marca, e.modelo].filter(Boolean).join(' ') || '—'
 
 // --- Campos reutilizables ---------------------------------------------------
-export const nombre = (que, ejemplo) => ({
+export const nombre = (que, ejemplo, extra = {}) => ({
   campo: 'nombre',
   etiqueta: 'Nombre',
   requerido: true,
@@ -24,6 +24,7 @@ export const nombre = (que, ejemplo) => ({
   maxLength: 120,
   ancho: true,
   error: `Indicá un nombre para reconocer ${que}.`,
+  ...extra,
 })
 
 export const inventario = (ejemplo) => ({

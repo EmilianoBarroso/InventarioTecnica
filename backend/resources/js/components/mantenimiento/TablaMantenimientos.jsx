@@ -31,7 +31,7 @@ const COLUMNAS = { pc: ColumnasPc, impresora: ColumnasImpresora, telefono: Colum
  */
 export default function TablaMantenimientos({ items, tipo = 'pc', sinPc = false, onEditar, onNuevo, onCambio }) {
   const config = TIPOS[tipo]
-  const columna = config.singular.charAt(0).toUpperCase() + config.singular.slice(1)
+  const columna = config.columnaNombre ?? config.singular.charAt(0).toUpperCase() + config.singular.slice(1)
   const Columnas = COLUMNAS[tipo]
   // Por ejemplo, una impresora «En reparación» está en el proveedor: no se le registran mantenimientos hasta que vuelve.
   const bloqueado = (equipo) => Boolean(TIPOS[equipo.tipo]?.mantenimiento.bloqueado(equipo))

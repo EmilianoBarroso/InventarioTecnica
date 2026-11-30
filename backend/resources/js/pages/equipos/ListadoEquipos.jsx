@@ -291,7 +291,7 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
             <Tabla etiqueta={`Listado de ${pluralMin(config)}`}>
               <thead>
                 <tr>
-                  <Th>{config.singular.charAt(0).toUpperCase() + config.singular.slice(1)}</Th>
+                  <Th>{config.columnaNombre ?? config.singular.charAt(0).toUpperCase() + config.singular.slice(1)}</Th>
                   {config.columnas.map((c) => (
                     <Th key={c.etiqueta} className={cn(c.centro && 'w-px text-center')} title={c.corta ? c.etiqueta : undefined}>
                       {c.insignia === 'windows' ? (ETIQUETA_WINDOWS[f.estado] ?? c.etiqueta) : (c.corta ?? c.etiqueta)}

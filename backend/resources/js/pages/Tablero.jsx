@@ -320,7 +320,7 @@ export default function Tablero() {
                 <Tabla etiqueta={detalle.ultimos}>
                   <thead>
                     <tr>
-                      <Th>{config.singular.charAt(0).toUpperCase() + config.singular.slice(1)}</Th>
+                      <Th>{config.columnaNombre ?? config.singular.charAt(0).toUpperCase() + config.singular.slice(1)}</Th>
                       <Th>{detalle.columna.titulo}</Th>
                       <Th className="text-right">{config.articulo === 'la' ? 'Cargada' : 'Cargado'}</Th>
                     </tr>

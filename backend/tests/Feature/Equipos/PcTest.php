@@ -25,7 +25,7 @@ class PcTest extends EquipoTestCase
     {
         $this->post('/equipos', ['tipo' => 'pc', 'componentes' => [['tipo' => 'Procesador', 'marca' => '']]])
             ->assertSessionHasErrors([
-                'nombre' => 'Indicá un nombre para reconocer la PC.',
+                'nombre' => 'Indicá el nombre de red de la PC.',
                 'numero_inventario' => 'Indicá el número de inventario.',
                 'ip' => 'Indicá la IP del equipo.',
                 'version_windows' => 'Indicá la versión de Windows.',

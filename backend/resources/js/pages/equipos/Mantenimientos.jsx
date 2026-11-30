@@ -85,6 +85,7 @@ export default function Mantenimientos({ tipo, mantenimientos: items, equipos: l
                 m.proveedor,
                 m.equipo?.nombre,
                 m.equipo?.numero_inventario,
+                m.equipo?.ip,
                 ...(m.componentes ?? []).map(resumenComponente),
               ) &&
               (!f.desde || m.fecha >= f.desde) &&
@@ -124,7 +125,9 @@ export default function Mantenimientos({ tipo, mantenimientos: items, equipos: l
             <Buscador
               value={f.q}
               onChange={(e) => setFiltro('q', e.target.value)}
-              placeholder={`${config.singular.charAt(0).toUpperCase() + config.singular.slice(1)}, ${textos.buscar}…`}
+              placeholder={
+                textos.placeholderBuscar ?? `${config.singular.charAt(0).toUpperCase() + config.singular.slice(1)}, ${textos.buscar}…`
+              }
               aria-label="Buscar mantenimientos"
               sugerencias={sugerencias}
               onElegir={(s) => {

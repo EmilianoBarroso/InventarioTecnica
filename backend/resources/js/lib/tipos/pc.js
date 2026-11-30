@@ -12,10 +12,17 @@ export const pc = {
   editar: 'Editar PC',
   icono: 'computer',
   subtitulo: 'Las computadoras del hospital',
-  pasoDatos: { titulo: 'Datos de la PC', descripcion: 'Nombre, N.º de inventario, IP, Windows y ubicación' },
+  // Encabezado de la columna del equipo en el inventario, el tablero y el historial (en los otros tipos es el
+  // singular: «Impresora», «Router»…).
+  columnaNombre: 'Nombre de red',
+  pasoDatos: { titulo: 'Datos de la PC', descripcion: 'Nombre de red, N.º de inventario, IP, Windows y ubicación' },
   conComponentes: true,
   campos: [
-    nombre('la PC', 'PC de admisión de guardia'),
+    nombre('la PC', 'HU-GUARDIA-01', {
+      etiqueta: 'Nombre de red',
+      ayuda: 'Cómo figura la PC en la red del hospital.',
+      error: 'Indicá el nombre de red de la PC.',
+    }),
     inventario('INF-0025'),
     ip({ requerido: true }),
     {
@@ -36,5 +43,6 @@ export const pc = {
     { etiqueta: 'Windows', valor: (e) => e.version_windows, insignia: 'windows' },
     { etiqueta: 'Componentes', corta: 'Comp.', valor: (e) => e.componentes.length, centro: true },
   ],
-  mantenimiento: MANTENIMIENTO_COMUN,
+  // El texto del buscador del historial va completo (con «Nombre de red, …» no entraba).
+  mantenimiento: { ...MANTENIMIENTO_COMUN, placeholderBuscar: 'Nombre, técnico, IP, N.º…' },
 }

@@ -19,7 +19,8 @@ class PcService extends EquipoBase
     public function campos(): array
     {
         return [
-            'nombre' => $this->campoNombre('la PC'),
+            // En la PC, el nombre es el nombre de red (cómo figura en la red del hospital).
+            'nombre' => ['requerido' => true, 'error' => 'Indicá el nombre de red de la PC.', 'max' => 120],
             'numero_inventario' => $this->campoInventario(),
             'ip' => $this->campoIp(['requerido' => true]),
             'version_windows' => ['requerido' => true, 'error' => 'Indicá la versión de Windows.', 'max' => 80],
