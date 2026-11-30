@@ -31,6 +31,7 @@ class EquipoResource extends JsonResource
             'tipo_telefono' => $e->tipo_telefono ?? '',
             'interno' => $e->interno ?? '',
             'area' => $e->area->nombre,
+            'sector' => $e->sector?->nombre ?? '',
             'toner_id' => $e->toner_id,
             'toner' => $e->tipo === Equipo::IMPRESORA && $e->toner
                 ? $e->toner->only(['id', 'marca', 'modelo', 'cantidad', 'minimo'])

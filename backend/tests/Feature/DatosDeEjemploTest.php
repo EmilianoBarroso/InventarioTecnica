@@ -27,6 +27,17 @@ class DatosDeEjemploTest extends TestCase
         $this->assertSame(3, Equipo::where('estado', Equipo::REPARACION)->count());
     }
 
+    public function test_cada_equipo_de_ejemplo_tiene_un_sector_de_su_misma_area(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $this->assertSame(0, Equipo::whereNull('sector_id')->count());
+        foreach (Equipo::with('sector')->get() as $equipo) {
+            $this->assertSame($equipo->area_id, $equipo->sector->area_id, "«{$equipo->nombre}» tiene un sector de otra área");
+        }
+        $this->assertSame('Triage', Equipo::where('nombre', 'PC de triage')->first()->sector->nombre);
+    }
+
     public function test_todas_las_pantallas_responden_con_los_datos_de_ejemplo(): void
     {
         $this->seed(DatabaseSeeder::class);

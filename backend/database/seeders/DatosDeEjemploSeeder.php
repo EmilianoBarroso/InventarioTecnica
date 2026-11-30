@@ -7,6 +7,7 @@ use App\Models\Equipo;
 use App\Models\Mantenimiento;
 use App\Models\MantenimientoComponente;
 use App\Models\Toner;
+use App\Support\SectoresDeEjemplo;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -52,9 +53,18 @@ class DatosDeEjemploSeeder extends Seeder
             ['HP', 'CF244A', 2, 1],
         ])->map(fn ($t) => Toner::create(['marca' => $t[0], 'modelo' => $t[1], 'cantidad' => $t[2], 'minimo' => $t[3]]));
 
+        // Cada área se crea la primera vez que la usa un equipo, con todos sus sectores de ejemplo.
         $areas = [];
-        $area = function (string $nombre) use (&$areas): int {
-            return $areas[$nombre] ??= Area::create(['nombre' => $nombre])->id;
+        $area = function (string $nombre) use (&$areas): array {
+            if (! isset($areas[$nombre])) {
+                $nueva = Area::create(['nombre' => $nombre]);
+                $areas[$nombre] = ['id' => $nueva->id, 'sectores' => []];
+                foreach (SectoresDeEjemplo::de($nombre) as $sector) {
+                    $areas[$nombre]['sectores'][$sector] = $nueva->sectores()->create(['nombre' => $sector])->id;
+                }
+            }
+
+            return $areas[$nombre];
         };
 
         $equipos = [];
@@ -62,7 +72,11 @@ class DatosDeEjemploSeeder extends Seeder
             $fecha = $this->dia($dias);
             $nombreArea = $datos['area'];
             unset($datos['area']);
-            $equipo = new Equipo($datos + ['area_id' => $area($nombreArea), 'estado' => Equipo::ALTA]);
+            $ubicacion = $area($nombreArea);
+            $sector = SectoresDeEjemplo::elegir($nombreArea, $datos['nombre'], count($equipos));
+            $equipo = new Equipo($datos + [
+                'area_id' => $ubicacion['id'], 'sector_id' => $ubicacion['sectores'][$sector], 'estado' => Equipo::ALTA,
+            ]);
             $equipo->created_at = $fecha;
             $equipo->updated_at = $fecha;
             $equipo->save();
@@ -225,7 +239,7 @@ class DatosDeEjemploSeeder extends Seeder
     private function vaciar(): void
     {
         Schema::disableForeignKeyConstraints();
-        foreach (['mantenimiento_componentes', 'mantenimientos', 'componentes', 'equipos', 'toner', 'areas'] as $tabla) {
+        foreach (['mantenimiento_componentes', 'mantenimientos', 'componentes', 'equipos', 'toner', 'sectores', 'areas'] as $tabla) {
             DB::table($tabla)->truncate();
         }
         Schema::enableForeignKeyConstraints();

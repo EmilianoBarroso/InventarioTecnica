@@ -29,7 +29,7 @@ class MantenimientoController extends Controller
                     ->orderByDesc('fecha')->orderByDesc('id')->get(),
             ),
             'equipos' => EquipoResource::collection(
-                Equipo::deTipo($tipo)->with(['area', 'toner', 'componentes'])->orderByRaw('DATE(created_at) DESC, id DESC')->get(),
+                Equipo::deTipo($tipo)->with(['area', 'sector', 'toner', 'componentes'])->orderByRaw('DATE(created_at) DESC, id DESC')->get(),
             ),
             'sugerencias' => MantenimientoBase::para($tipo)->sugerencias(),
         ]);

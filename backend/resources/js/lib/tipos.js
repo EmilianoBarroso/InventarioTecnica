@@ -44,7 +44,7 @@ export function generoDe(tipo) {
 
 /** Valores vacíos de un formulario de alta, según el tipo. */
 export function valoresVacios(tipo) {
-  const valores = { area: '', area_nueva: false }
+  const valores = { area: '', area_nueva: false, sector: '', sector_nuevo: false }
   for (const c of TIPOS[tipo].campos) valores[c.campo] = ''
   return valores
 }
@@ -61,8 +61,11 @@ export function erroresDatos(tipo, d) {
   return errores
 }
 
-export function erroresArea(d) {
-  return vacio(d.area) ? { area: 'Elegí el área donde está el equipo.' } : {}
+/** Área y sector (los mismos mensajes que `EquipoBase`). Sin área, el sector todavía no se puede elegir. */
+export function erroresUbicacion(d) {
+  if (vacio(d.area)) return { area: 'Elegí el área donde está el equipo.' }
+  if (vacio(d.sector)) return { sector: 'Elegí el sector donde está el equipo.' }
+  return {}
 }
 
 export function erroresComponentes(d) {

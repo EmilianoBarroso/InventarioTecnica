@@ -30,7 +30,7 @@ class Equipo extends Model
 
     protected $fillable = [
         'tipo', 'nombre', 'numero_inventario', 'ip', 'marca', 'modelo',
-        'version_windows', 'tipo_telefono', 'interno', 'area_id', 'toner_id',
+        'version_windows', 'tipo_telefono', 'interno', 'area_id', 'sector_id', 'toner_id',
         'estado', 'fecha_baja', 'motivo_baja', 'observacion_baja',
         'fecha_reparacion', 'motivo_reparacion',
     ];
@@ -43,6 +43,11 @@ class Equipo extends Model
     public function area(): BelongsTo
     {
         return $this->belongsTo(Area::class);
+    }
+
+    public function sector(): BelongsTo
+    {
+        return $this->belongsTo(Sector::class);
     }
 
     public function toner(): BelongsTo

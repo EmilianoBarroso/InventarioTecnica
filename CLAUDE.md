@@ -39,6 +39,7 @@ php artisan db:seed               # usuario de prueba + DatosDeEjemploSeeder
 - `app/Services/Mantenimientos/`: `MantenimientoBase` + `PcMantenimientoService` (componentes cambiados), `ImpresoraMantenimientoService` (envíos al proveedor), `TelefonoMantenimientoService`, `RouterMantenimientoService`. `MantenimientoBase::para($tipo)`.
 - `app/Http/Requests/Equipos/` y `Requests/Mantenimientos/`: un FormRequest por tipo que solo indica su service. Las rutas de guardado no llevan el tipo, así que el controlador lo averigua y llama `GuardarEquipoRequest::para($tipo)` / `GuardarMantenimientoRequest::para($tipo)` (devuelve el Request ya validado).
 - Controladores compartidos (`EquipoController`, `MantenimientoController`): eligen el service con `para()`.
+- Ubicación: `Area` → `Sector` (cada sector pertenece a un área; el mismo nombre puede estar en dos áreas). Un equipo tiene `area_id` y `sector_id`, los dos obligatorios. `app/Services/Equipos/UbicacionService.php` busca el área o el sector sin importar mayúsculas ni tildes y lo crea si no existe (el sector, dentro de su área). Los sectores de ejemplo están en `app/Support/SectoresDeEjemplo.php`.
 - `app/Services/Concerns/ValidaDatos.php`: `hoy()` y `lanzar([...])` (lanza `ValidationException` con `{ campo: mensaje }`; la clave `general` es un aviso que no pertenece a ningún campo).
 - `app/Support/TiposEquipo.php` solo tiene rutas y artículos («la PC»).
 

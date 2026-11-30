@@ -13,4 +13,9 @@ class Area extends Model
     {
         return $this->hasMany(Equipo::class);
     }
+
+    public function sectores(): HasMany
+    {
+        return $this->hasMany(Sector::class)->orderBy('nombre');
+    }
 }

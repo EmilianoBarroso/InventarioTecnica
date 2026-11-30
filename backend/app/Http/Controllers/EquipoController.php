@@ -6,10 +6,10 @@ use App\Http\Requests\Equipos\GuardarEquipoRequest;
 use App\Http\Resources\EquipoResource;
 use App\Http\Resources\MantenimientoResource;
 use App\Http\Resources\TonerResource;
-use App\Models\Area;
 use App\Models\Equipo;
 use App\Models\Toner;
 use App\Services\Equipos\EquipoBase;
+use App\Services\Equipos\UbicacionService;
 use App\Services\Mantenimientos\MantenimientoBase;
 use App\Support\TiposEquipo;
 use Illuminate\Http\RedirectResponse;
@@ -27,7 +27,7 @@ class EquipoController extends Controller
     private function deTipo(string $tipo)
     {
         return EquipoResource::collection(
-            Equipo::deTipo($tipo)->with(['area', 'toner', 'componentes'])->orderByRaw('DATE(created_at) DESC, id DESC')->get(),
+            Equipo::deTipo($tipo)->with(['area', 'sector', 'toner', 'componentes'])->orderByRaw('DATE(created_at) DESC, id DESC')->get(),
         );
     }
 
@@ -36,7 +36,7 @@ class EquipoController extends Controller
     {
         abort_unless($equipo->tipo === $tipo, 404);
 
-        return $equipo->load(['area', 'toner', 'componentes']);
+        return $equipo->load(['area', 'sector', 'toner', 'componentes']);
     }
 
     public function index(string $tipo): Response
@@ -138,14 +138,21 @@ class EquipoController extends Controller
         return back();
     }
 
-    /** Lo que necesita el asistente de alta y la edición: los del mismo tipo (para avisar parecidos), áreas y tóner. */
+    /**
+     * Lo que necesita el asistente de alta y la edición: los del mismo tipo (para avisar parecidos), las áreas con
+     * sus sectores y el tóner.
+     */
     private function datosDelFormulario(string $tipo): array
     {
+        $sectores = app(UbicacionService::class)->sectoresPorArea();
+
         return [
             'tipo' => $tipo,
             'equipos' => $this->deTipo($tipo),
             'sugerencias' => MantenimientoBase::para($tipo)->sugerencias(),
-            'areas' => Area::orderBy('nombre')->pluck('nombre'),
+            'areas' => array_keys($sectores),
+            // { "Guardia": ["Admisión", "Box 1", …] }. Como objeto aunque esté vacío (no como lista).
+            'sectores' => (object) $sectores,
             'toners' => TonerResource::collection(Toner::with('impresoras')->orderBy('marca')->orderBy('modelo')->get()),
         ];
     }

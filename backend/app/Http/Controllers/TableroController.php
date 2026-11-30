@@ -16,7 +16,7 @@ class TableroController extends Controller
     {
         return Inertia::render('Tablero', [
             'equipos' => EquipoResource::collection(
-                Equipo::with(['area', 'toner', 'componentes'])->orderByRaw('DATE(created_at) DESC, id DESC')->get(),
+                Equipo::with(['area', 'sector', 'toner', 'componentes'])->orderByRaw('DATE(created_at) DESC, id DESC')->get(),
             ),
             'toners' => TonerResource::collection(Toner::with('impresoras')->orderBy('marca')->orderBy('modelo')->get()),
         ]);

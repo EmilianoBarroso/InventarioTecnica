@@ -15,6 +15,23 @@ function BotonEditar({ onClick, que }) {
   )
 }
 
+function DatoUbicacion({ etiqueta, icono, valor, nuevo }) {
+  return (
+    <div className="flex flex-col items-start gap-1.5">
+      <dt className="text-[11px] font-black tracking-[0.06em] text-muted uppercase">{etiqueta}</dt>
+      <dd className="flex items-center gap-2 text-sm font-semibold break-words text-title">
+        <Icon name={icono} size={20} className="text-muted" />
+        {valor || '—'}
+      </dd>
+      {nuevo && (
+        <dd>
+          <Badge tono="info">{nuevo}</Badge>
+        </dd>
+      )}
+    </div>
+  )
+}
+
 function valorDe(campo, equipo, toner) {
   switch (campo.campo) {
     case 'version_windows':
@@ -64,13 +81,15 @@ export default function ResumenEquipo({ tipo, equipo, onEditar, toners = [] }) {
             nivel={3}
             acciones={onEditar && <BotonEditar onClick={() => onEditar(0)} que="la ubicación" />}
           />
-          <div className="flex flex-col items-start gap-2 px-5 pb-5">
-            <p className="flex items-center gap-2 text-sm font-semibold text-title">
-              <Icon name="apartment" size={20} className="text-muted" />
-              {equipo.area || '—'}
-            </p>
-            {equipo.area_nueva && <Badge tono="info">Área nueva: se crea al guardar</Badge>}
-          </div>
+          <dl className="flex flex-col gap-4 px-5 pb-5">
+            <DatoUbicacion etiqueta="Área" icono="apartment" valor={equipo.area} nuevo={equipo.area_nueva && 'Área nueva: se crea al guardar'} />
+            <DatoUbicacion
+              etiqueta="Sector"
+              icono="meeting_room"
+              valor={equipo.sector}
+              nuevo={equipo.sector_nuevo && 'Sector nuevo: se crea al guardar'}
+            />
+          </dl>
         </Card>
       </div>
 

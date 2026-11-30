@@ -16,7 +16,7 @@ import {
 import { TIPOS } from '@/lib/tipos'
 import { cn, normalizar } from '@/lib/utils'
 import AvisoCoincidencias from './AvisoCoincidencias'
-import ModalAreaNueva from './ModalAreaNueva'
+import ModalNombreNuevo, { NOMBRE_NUEVO } from './ModalNombreNuevo'
 
 // Los pasos de carga del alta. El último (resumen) es <ResumenEquipo />.
 
@@ -100,74 +100,131 @@ export function PasoDatos({ tipo, form, toners, equipos = [], coincidencias = []
 }
 
 /**
- * Paso 1 (debajo de los datos): la ubicación del equipo. El área se elige de la lista. Para que un error de tipeo
- * no mande el equipo a otra área, agregar una nueva es una acción aparte, con ventana de confirmación.
+ * Un campo de la ubicación (área o sector): se elige de la lista. Para que un error de tipeo no mande el equipo
+ * a otro lugar, agregar uno nuevo es una acción aparte, con ventana de confirmación.
+ * `pendiente`: el que se agregó y todavía no se guardó (se muestra como «X (nueva)» / «X (nuevo)»).
  */
-export function PasoUbicacion({ form, existentes, onElegirArea }) {
-  const { errores, valores } = form
+function CampoUbicacion({ que, etiqueta, valor, pendiente, existentes, error, ayuda, placeholder, deshabilitado, area, onElegir }) {
   const [ventana, setVentana] = useState(false)
-  const pendiente = valores.area_nueva && valores.area ? valores.area : null
-
+  const nueva = que === 'area' ? 'nueva' : 'nuevo'
   const opciones = [
-    ...existentes.map((a) => ({ valor: a, etiqueta: a })),
-    ...(pendiente ? [{ valor: pendiente, etiqueta: `${pendiente} (nueva)` }] : []),
+    ...existentes.map((n) => ({ valor: n, etiqueta: n })),
+    ...(pendiente ? [{ valor: pendiente, etiqueta: `${pendiente} (${nueva})` }] : []),
   ]
+  const elegir = (nombre, esNuevo) => {
+    onElegir(nombre, esNuevo)
+    setVentana(false)
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <Field id={que} etiqueta={etiqueta} requerido error={error} ayuda={ayuda}>
+        <Select
+          id={que}
+          name={que}
+          value={valor}
+          onChange={(e) => onElegir(e.target.value, pendiente !== null && e.target.value === pendiente)}
+          placeholder={placeholder}
+          opciones={opciones}
+          disabled={deshabilitado}
+          invalido={Boolean(error)}
+          aria-required
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${que}-error` : `${que}-ayuda`}
+        />
+      </Field>
+
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className="text-[13px] text-muted">¿No está en la lista?</span>
+        <Button
+          variante={!deshabilitado && existentes.length === 0 && !pendiente ? 'primario' : 'contorno'}
+          forma="esquinas"
+          tamano="sm"
+          icono="add"
+          disabled={deshabilitado}
+          onClick={() => setVentana(true)}
+        >
+          {NOMBRE_NUEVO[que].titulo}
+        </Button>
+      </div>
+
+      <ModalNombreNuevo
+        que={que}
+        area={area}
+        abierto={ventana}
+        onCerrar={() => setVentana(false)}
+        existentes={existentes}
+        onUsar={(nombre) => elegir(nombre, false)}
+        onAgregar={(nombre) => elegir(nombre, true)}
+      />
+    </div>
+  )
+}
+
+/**
+ * Paso 1 (debajo de los datos): dónde está el equipo. Primero el área y después el sector, que se elige entre
+ * los de esa área (`sectores`: { "Guardia": ["Box 1", …] }). Mientras no hay área, el sector está deshabilitado.
+ */
+export function PasoUbicacion({ form, areas, sectores, onElegirArea, onElegirSector }) {
+  const { errores, valores } = form
+  const area = valores.area
+  const areaPendiente = valores.area_nueva && area ? area : null
+  const sectorPendiente = valores.sector_nuevo && valores.sector ? valores.sector : null
+  // Un área nueva todavía no tiene sectores.
+  const sectoresDelArea = area && !valores.area_nueva ? (sectores[area] ?? []) : []
+  const sinSectores = area && sectoresDelArea.length === 0 && !sectorPendiente
 
   return (
     <Card>
       <CardHeader icono="location_on" titulo="Ubicación" />
-      <div className="flex flex-col gap-4 px-5 pb-6">
-        <Field id="area" etiqueta="Área" requerido error={errores.area} ayuda="Elegila de la lista.">
-          <Select
-            id="area"
-            name="area"
-            value={valores.area}
-            onChange={(e) => onElegirArea(e.target.value, pendiente !== null && e.target.value === pendiente)}
-            placeholder="Elegí un área…"
-            opciones={opciones}
-            invalido={Boolean(errores.area)}
-            aria-invalid={errores.area ? true : undefined}
-            aria-describedby={errores.area ? 'area-error' : 'area-ayuda'}
-          />
-        </Field>
+      <div className="grid gap-5 px-5 pb-6 sm:grid-cols-2">
+        <CampoUbicacion
+          que="area"
+          etiqueta="Área"
+          valor={area}
+          pendiente={areaPendiente}
+          existentes={areas}
+          error={errores.area}
+          ayuda="Elegila de la lista."
+          placeholder="Elegí un área…"
+          onElegir={onElegirArea}
+        />
+        <CampoUbicacion
+          que="sector"
+          etiqueta="Sector"
+          valor={valores.sector}
+          pendiente={sectorPendiente}
+          existentes={sectoresDelArea}
+          error={errores.sector}
+          ayuda={area ? `Los sectores de «${area}».` : 'Cada área tiene sus sectores: elegí primero el área.'}
+          placeholder={area ? 'Elegí un sector…' : 'Elegí primero el área'}
+          deshabilitado={!area}
+          area={area}
+          onElegir={onElegirSector}
+        />
 
-        {existentes.length === 0 && (
-          <Alert tono="info">Todavía no hay áreas cargadas. Agregá la primera con el botón de abajo.</Alert>
+        {areas.length === 0 && !areaPendiente && (
+          <Alert tono="info" className="sm:col-span-2">
+            Todavía no hay áreas cargadas. Agregá la primera con «Agregar un área nueva».
+          </Alert>
         )}
-
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <span className="text-[13px] text-muted">¿No está en la lista?</span>
-          <Button
-            variante={existentes.length === 0 ? 'primario' : 'contorno'}
-            forma="esquinas"
-            tamano="sm"
-            icono="add"
-            onClick={() => setVentana(true)}
-          >
-            Agregar un área nueva
-          </Button>
-        </div>
-
-        {pendiente && (
-          <Alert tono="info">
-            El área <strong className="font-semibold">«{pendiente}»</strong> se crea cuando guardes el equipo.
+        {sinSectores && (
+          <Alert tono="info" className="sm:col-span-2">
+            «{area}» todavía no tiene sectores. Agregá el primero con «Agregar un sector nuevo».
+          </Alert>
+        )}
+        {areaPendiente && (
+          <Alert tono="info" className="sm:col-span-2">
+            El área <strong className="font-semibold">«{areaPendiente}»</strong> se crea cuando guardes el equipo.
+          </Alert>
+        )}
+        {sectorPendiente && (
+          <Alert tono="info" className="sm:col-span-2">
+            El sector <strong className="font-semibold">«{sectorPendiente}»</strong> se crea en «{area}» cuando guardes
+            el equipo.
           </Alert>
         )}
       </div>
-
-      <ModalAreaNueva
-        abierto={ventana}
-        onCerrar={() => setVentana(false)}
-        existentes={existentes}
-        onUsar={(nombre) => {
-          onElegirArea(nombre, false)
-          setVentana(false)
-        }}
-        onAgregar={(nombre) => {
-          onElegirArea(nombre, true)
-          setVentana(false)
-        }}
-      />
     </Card>
   )
 }

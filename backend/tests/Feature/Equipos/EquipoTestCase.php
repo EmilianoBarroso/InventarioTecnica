@@ -32,7 +32,7 @@ abstract class EquipoTestCase extends TestCase
     {
         return $cambios + [
             'tipo' => 'pc', 'nombre' => 'PC nueva', 'numero_inventario' => 'inf-0002', 'ip' => '10.0.0.2',
-            'version_windows' => 'Windows 11 Pro', 'area' => 'Guardia',
+            'version_windows' => 'Windows 11 Pro', 'area' => 'Guardia', 'sector' => 'Triage',
             'componentes' => [['tipo' => 'Procesador', 'nombre' => 'Core i5', 'marca' => 'Intel', 'modelo' => '12500']],
         ];
     }

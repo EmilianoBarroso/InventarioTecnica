@@ -13,7 +13,7 @@ import { usePagina, useToast } from '@/hooks/contexto'
 import { useFormulario } from '@/hooks/useFormulario'
 import { buscarCoincidencias } from '@/lib/duplicados'
 import { COMPONENTES_SUGERIDOS, componenteVacio, sugerido } from '@/lib/equipo'
-import { TIPOS, erroresArea, erroresComponentes, erroresDatos, generoDe, valoresVacios } from '@/lib/tipos'
+import { TIPOS, erroresComponentes, erroresDatos, erroresUbicacion, generoDe, valoresVacios } from '@/lib/tipos'
 import { equiposApi } from '@/services/equipos'
 
 // Clave estable para cada componente de la lista (React la usa al agregar y quitar).
@@ -36,6 +36,7 @@ function valoresIniciales(tipo, equipo) {
   if (equipo) {
     for (const c of config.campos) valores[c.campo] = equipo[c.campo] ?? ''
     valores.area = equipo.area
+    valores.sector = equipo.sector
   }
   if (config.conComponentes) {
     valores.componentes = equipo
@@ -54,7 +55,7 @@ const huella = ({ componentes = [], ...resto }) =>
 
 const enfocarLuego = (id) => setTimeout(() => document.getElementById(id)?.focus(), 60)
 
-function Asistente({ tipo, equipo, existentes, toners, mismos }) {
+function Asistente({ tipo, equipo, areas, sectores, toners, mismos }) {
   const config = TIPOS[tipo]
   const navigate = useNavigate()
   const toast = useToast()
@@ -120,15 +121,26 @@ function Asistente({ tipo, equipo, existentes, toners, mismos }) {
     enfocarLuego(primero)
   }
 
-  // --- Área --------------------------------------------------------------
-  const elegirArea = (area, nueva) => {
-    setValores((v) => ({ ...v, area, area_nueva: nueva }))
+  // --- Ubicación (área y sector) ---------------------------------------------
+  const sacarErrores = (...campos) =>
     setErrores((e) => {
-      if (!e.area) return e
+      if (!campos.some((c) => e[c])) return e
       const resto = { ...e }
-      delete resto.area
+      for (const c of campos) delete resto[c]
       return resto
     })
+
+  // Cada área tiene sus sectores: si cambia el área, el sector se vacía y hay que elegir otro.
+  const elegirArea = (area, nueva) => {
+    setValores((v) =>
+      v.area === area && v.area_nueva === nueva ? v : { ...v, area, area_nueva: nueva, sector: '', sector_nuevo: false },
+    )
+    sacarErrores('area', 'sector')
+  }
+
+  const elegirSector = (sector, nuevo) => {
+    setValores((v) => ({ ...v, sector, sector_nuevo: nuevo }))
+    sacarErrores('sector')
   }
 
   // --- Componentes -------------------------------------------------------
@@ -165,7 +177,7 @@ function Asistente({ tipo, equipo, existentes, toners, mismos }) {
     setErrorGeneral('')
 
     if (paso === 0) {
-      const encontrados = { ...erroresDatos(tipo, valores), ...erroresArea(valores) }
+      const encontrados = { ...erroresDatos(tipo, valores), ...erroresUbicacion(valores) }
       if (Object.keys(encontrados).length) return mostrarErrores(encontrados)
       setEnviando(true)
       try {
@@ -234,7 +246,13 @@ function Asistente({ tipo, equipo, existentes, toners, mismos }) {
               coincidencias={coincidencias}
               onMantenimiento={setParaMantenimiento}
             />
-            <PasoUbicacion form={form} existentes={existentes} onElegirArea={elegirArea} />
+            <PasoUbicacion
+              form={form}
+              areas={areas}
+              sectores={sectores}
+              onElegirArea={elegirArea}
+              onElegirSector={elegirSector}
+            />
           </>
         )}
         {paso === PASO_COMPONENTES && (
@@ -324,7 +342,7 @@ function Asistente({ tipo, equipo, existentes, toners, mismos }) {
 }
 
 /** Alta por pasos (/…/nuevo) y edición con el mismo asistente (/…/:id/editar). Los datos llegan con la página. */
-export default function AltaEquipo({ tipo, equipo, areas, toners, equipos }) {
+export default function AltaEquipo({ tipo, equipo, areas, sectores, toners, equipos }) {
   const config = TIPOS[tipo]
   const edicion = Boolean(equipo)
 
@@ -341,7 +359,8 @@ export default function AltaEquipo({ tipo, equipo, areas, toners, equipos }) {
       key={equipo?.id ?? 'nuevo'}
       tipo={tipo}
       equipo={equipo}
-      existentes={areas}
+      areas={areas}
+      sectores={sectores}
       toners={toners}
       mismos={equipos}
     />

@@ -2,7 +2,6 @@
 
 namespace App\Services\Equipos;
 
-use App\Models\Area;
 use App\Models\Equipo;
 use App\Services\Concerns\ValidaDatos;
 use App\Support\Texto;
@@ -10,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Lo que es igual para los cuatro equipos (PC, impresoras, teléfonos y routers): limpiar y validar los campos,
- * N.º de inventario e IP sin repetir, área, alta, edición, baja y vuelta al alta.
+ * N.º de inventario e IP sin repetir, área y sector (ver `UbicacionService`), alta, edición, baja y vuelta al alta.
  * Lo propio de cada uno está en su service (`PcService`, `ImpresoraService`, `TelefonoService`, `RouterService`).
  */
 abstract class EquipoBase
@@ -86,6 +85,7 @@ abstract class EquipoBase
             $limpio[$campo] = $campo === 'numero_inventario' ? mb_strtoupper($valor) : $valor;
         }
         $limpio['area'] = Texto::limpio($datos['area'] ?? null);
+        $limpio['sector'] = Texto::limpio($datos['sector'] ?? null);
 
         return $this->limpiarPropio($limpio, $datos);
     }
@@ -121,6 +121,11 @@ abstract class EquipoBase
             $errores['area'] = 'Elegí el área donde está el equipo.';
         } elseif (mb_strlen($d['area']) > 120) {
             $errores['area'] = 'Es demasiado largo (máximo 120 caracteres).';
+        }
+        if (($d['sector'] ?? '') === '') {
+            $errores['sector'] = 'Elegí el sector donde está el equipo.';
+        } elseif (mb_strlen($d['sector']) > 120) {
+            $errores['sector'] = 'Es demasiado largo (máximo 120 caracteres).';
         }
 
         return $errores + $this->erroresPropios($d) + $this->erroresUnicos($d, $ignorarId);
@@ -168,14 +173,6 @@ abstract class EquipoBase
         return Equipo::query()
             ->when($ignorarId, fn ($q) => $q->whereKeyNot($ignorarId))
             ->get(['id', 'tipo', 'nombre', 'numero_inventario', 'ip', 'interno', 'estado']);
-    }
-
-    /** Si el área ya existe (sin importar mayúsculas ni tildes), se usa su grafía original. */
-    public function area(string $nombre): Area
-    {
-        $existente = Area::all()->first(fn ($a) => Texto::normalizar($a->nombre) === Texto::normalizar($nombre));
-
-        return $existente ?? Area::create(['nombre' => $nombre]);
     }
 
     public function crear(array $d): Equipo
@@ -297,7 +294,11 @@ abstract class EquipoBase
                 $datos[$columna] = ($d[$columna] === '' || $d[$columna] === null) ? null : $d[$columna];
             }
         }
-        $datos['area_id'] = $this->area($d['area'])->id;
+        // El área y el sector se crean si no existían (el sector, dentro de esa área).
+        $ubicacion = app(UbicacionService::class);
+        $area = $ubicacion->area($d['area']);
+        $datos['area_id'] = $area->id;
+        $datos['sector_id'] = $ubicacion->sector($area, $d['sector'])->id;
 
         return $datos;
     }

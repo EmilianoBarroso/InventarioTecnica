@@ -30,6 +30,7 @@ class PcTest extends EquipoTestCase
                 'ip' => 'Indicá la IP del equipo.',
                 'version_windows' => 'Indicá la versión de Windows.',
                 'area' => 'Elegí el área donde está el equipo.',
+                'sector' => 'Elegí el sector donde está el equipo.',
                 'componentes.0.marca' => 'Indicá la marca.',
             ]);
     }

@@ -4,6 +4,7 @@ namespace Tests\Feature\Equipos;
 
 use App\Models\Area;
 use App\Models\Equipo;
+use App\Models\Sector;
 use App\Models\Toner;
 use App\Services\Equipos\EquipoBase;
 use App\Services\Equipos\ImpresoraService;
@@ -11,7 +12,7 @@ use App\Services\Equipos\PcService;
 use App\Services\Equipos\RouterService;
 use App\Services\Equipos\TelefonoService;
 
-/** Reglas comunes a los cuatro equipos: área, N.º de inventario e IP sin repetir, baja, alta, eliminar, fichas y listas. */
+/** Reglas comunes a los cuatro equipos: área y sector, N.º de inventario e IP sin repetir, baja, alta, eliminar, fichas y listas. */
 class ComunTest extends EquipoTestCase
 {
     public function test_cada_tipo_tiene_su_service(): void
@@ -32,6 +33,71 @@ class ComunTest extends EquipoTestCase
         $this->assertSame('Internación', Equipo::first()->area->nombre);
     }
 
+    public function test_el_sector_es_obligatorio(): void
+    {
+        $this->post('/equipos', $this->datosPc(['sector' => '  ']))
+            ->assertSessionHasErrors(['sector' => 'Elegí el sector donde está el equipo.']);
+        $this->assertDatabaseCount('equipos', 0);
+    }
+
+    public function test_el_sector_nuevo_se_crea_dentro_del_area_elegida(): void
+    {
+        $this->post('/equipos', $this->datosPc(['area' => 'Pediatría', 'sector' => 'Sala 1']))->assertRedirect();
+
+        $pc = Equipo::first();
+        $this->assertSame('Pediatría', $pc->area->nombre);
+        $this->assertSame('Sala 1', $pc->sector->nombre);
+        $this->assertSame($pc->area_id, $pc->sector->area_id);
+    }
+
+    public function test_el_mismo_sector_en_dos_areas_son_dos_sectores_distintos(): void
+    {
+        $this->post('/equipos', $this->datosPc(['area' => 'Guardia', 'sector' => 'Enfermería']))->assertRedirect();
+        $this->post('/equipos', $this->datosPc([
+            'numero_inventario' => 'INF-0003', 'ip' => '10.0.0.3', 'area' => 'Quirófano', 'sector' => 'Enfermería',
+        ]))->assertRedirect();
+
+        $this->assertSame(2, Sector::where('nombre', 'Enfermería')->count());
+        $this->assertNotSame(Equipo::first()->sector_id, Equipo::latest('id')->first()->sector_id);
+    }
+
+    public function test_el_sector_se_reconoce_sin_importar_mayusculas_ni_tildes(): void
+    {
+        Area::create(['nombre' => 'Guardia'])->sectores()->create(['nombre' => 'Admisión']);
+
+        $this->post('/equipos', $this->datosPc(['sector' => 'ADMISION']))->assertRedirect();
+
+        $this->assertSame(1, Sector::count());
+        $this->assertSame('Admisión', Equipo::first()->sector->nombre);
+    }
+
+    public function test_al_cambiar_de_area_el_equipo_queda_con_un_sector_de_la_nueva_area(): void
+    {
+        $this->post('/equipos', $this->datosPc())->assertRedirect();
+        $pc = Equipo::first();
+
+        $this->put("/equipos/{$pc->id}", $this->datosPc(['area' => 'Laboratorio', 'sector' => 'Química']))->assertRedirect();
+
+        $pc->refresh();
+        $this->assertSame('Laboratorio', $pc->area->nombre);
+        $this->assertSame('Química', $pc->sector->nombre);
+        $this->assertSame($pc->area_id, $pc->sector->area_id);
+    }
+
+    public function test_el_formulario_recibe_los_sectores_de_cada_area(): void
+    {
+        $guardia = Area::create(['nombre' => 'Guardia']);
+        $guardia->sectores()->create(['nombre' => 'Triage']);
+        $guardia->sectores()->create(['nombre' => 'Box 1']);
+        Area::create(['nombre' => 'Farmacia']);
+
+        $this->get('/pc/nuevo')->assertInertia(fn ($p) => $p
+            ->where('areas', ['Farmacia', 'Guardia'])
+            ->where('sectores.Guardia', ['Box 1', 'Triage'])
+            ->where('sectores.Farmacia', [])
+            ->etc());
+    }
+
     public function test_rechaza_una_ip_mal_escrita(): void
     {
         $this->post('/equipos', $this->datosPc(['ip' => '10.0.0.300']))
@@ -50,7 +116,7 @@ class ComunTest extends EquipoTestCase
 
         $this->post('/equipos', [
             'tipo' => 'router', 'nombre' => 'Router', 'numero_inventario' => 'RTR-1', 'marca' => 'TP-Link', 'modelo' => 'ER605',
-            'ip' => '10.0.0.1', 'area' => 'Guardia',
+            'ip' => '10.0.0.1', 'area' => 'Guardia', 'sector' => 'Triage',
         ])->assertSessionHasErrors(['ip']);
     }
 
