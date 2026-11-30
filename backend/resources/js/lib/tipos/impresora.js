@@ -15,7 +15,7 @@ export const impresora = {
   editar: 'Editar impresora',
   icono: 'print',
   subtitulo: 'Las impresoras del hospital y el tóner que usa cada una',
-  pasoDatos: { titulo: 'Datos de la impresora', descripcion: 'Nombre, N.º de inventario, modelo, IP y tóner' },
+  pasoDatos: { titulo: 'Datos de la impresora', descripcion: 'Nombre, N.º de inventario, modelo, IP, tóner y ubicación' },
   conComponentes: false,
   campos: [
     nombre('la impresora', 'Multifunción de guardia'),

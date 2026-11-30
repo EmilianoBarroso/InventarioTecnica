@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from '@/lib/navegacion'
 import AvisoCoincidencias from '@/components/equipos/AvisoCoincidencias'
-import { PasoArea, PasoComponentes, PasoDatos } from '@/components/equipos/PasosAlta'
+import { PasoComponentes, PasoDatos, PasoUbicacion } from '@/components/equipos/PasosAlta'
 import ResumenEquipo from '@/components/equipos/ResumenEquipo'
 import ModalMantenimiento from '@/components/mantenimiento/ModalMantenimiento'
 import Alert from '@/components/ui/Alert'
@@ -23,8 +23,8 @@ const conClave = (c) => ({ ...componenteVacio(), ...c, clave: ++ultimaClave, lib
 function pasosDe(tipo) {
   const config = TIPOS[tipo]
   return [
+    // El paso 1 incluye la ubicación (área) junto a los datos del equipo.
     config.pasoDatos,
-    { titulo: 'Área', descripcion: 'Dónde está el equipo' },
     ...(config.conComponentes ? [{ titulo: 'Componentes', descripcion: 'Procesador y otros' }] : []),
     { titulo: 'Resumen', descripcion: 'Revisá y guardá' },
   ]
@@ -63,7 +63,7 @@ function Asistente({ tipo, equipo, existentes, toners, mismos }) {
   const [confirmadaClave, setConfirmadaClave] = useState('')
   const pasos = pasosDe(tipo)
   const RESUMEN = pasos.length - 1
-  const PASO_COMPONENTES = config.conComponentes ? 2 : -1
+  const PASO_COMPONENTES = config.conComponentes ? 1 : -1
 
   const [inicio] = useState(() => valoresIniciales(tipo, equipo))
   const form = useFormulario(inicio)
@@ -111,7 +111,7 @@ function Asistente({ tipo, equipo, existentes, toners, mismos }) {
   }
 
   /** En qué paso está cada campo (para volver al paso con el error). */
-  const pasoDelCampo = (campo) => (campo.startsWith('componentes') ? PASO_COMPONENTES : campo === 'area' ? 1 : 0)
+  const pasoDelCampo = (campo) => (campo.startsWith('componentes') ? PASO_COMPONENTES : 0)
 
   const mostrarErrores = (encontrados) => {
     setErrores(encontrados)
@@ -165,7 +165,7 @@ function Asistente({ tipo, equipo, existentes, toners, mismos }) {
     setErrorGeneral('')
 
     if (paso === 0) {
-      const encontrados = erroresDatos(tipo, valores)
+      const encontrados = { ...erroresDatos(tipo, valores), ...erroresArea(valores) }
       if (Object.keys(encontrados).length) return mostrarErrores(encontrados)
       setEnviando(true)
       try {
@@ -177,12 +177,6 @@ function Asistente({ tipo, equipo, existentes, toners, mismos }) {
       }
       setEnviando(false)
       return ir(1)
-    }
-
-    if (paso === 1) {
-      const encontrados = erroresArea(valores)
-      if (Object.keys(encontrados).length) return mostrarErrores(encontrados)
-      return ir(2)
     }
 
     if (paso === PASO_COMPONENTES) {
@@ -231,16 +225,18 @@ function Asistente({ tipo, equipo, existentes, toners, mismos }) {
         )}
 
         {paso === 0 && (
-          <PasoDatos
-            tipo={tipo}
-            form={form}
-            toners={toners}
-            equipos={mismos}
-            coincidencias={coincidencias}
-            onMantenimiento={setParaMantenimiento}
-          />
+          <>
+            <PasoDatos
+              tipo={tipo}
+              form={form}
+              toners={toners}
+              equipos={mismos}
+              coincidencias={coincidencias}
+              onMantenimiento={setParaMantenimiento}
+            />
+            <PasoUbicacion form={form} existentes={existentes} onElegirArea={elegirArea} />
+          </>
         )}
-        {paso === 1 && <PasoArea form={form} existentes={existentes} onElegirArea={elegirArea} />}
         {paso === PASO_COMPONENTES && (
           <PasoComponentes
             componentes={valores.componentes}

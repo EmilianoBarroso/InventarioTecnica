@@ -11,7 +11,7 @@ export const router = {
   editar: 'Editar router',
   icono: 'router',
   subtitulo: 'Los routers de la red del hospital',
-  pasoDatos: { titulo: 'Datos del router', descripcion: 'Nombre, N.º de inventario, modelo e IP' },
+  pasoDatos: { titulo: 'Datos del router', descripcion: 'Nombre, N.º de inventario, modelo, IP y ubicación' },
   conComponentes: false,
   campos: [
     nombre('el router', 'Router de borde'),

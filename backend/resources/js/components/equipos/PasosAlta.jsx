@@ -100,10 +100,10 @@ export function PasoDatos({ tipo, form, toners, equipos = [], coincidencias = []
 }
 
 /**
- * Paso 2: el área se elige de la lista. Para que un error de tipeo no mande el equipo a otra área,
- * agregar una nueva es una acción aparte, con ventana de confirmación.
+ * Paso 1 (debajo de los datos): la ubicación del equipo. El área se elige de la lista. Para que un error de tipeo
+ * no mande el equipo a otra área, agregar una nueva es una acción aparte, con ventana de confirmación.
  */
-export function PasoArea({ form, existentes, onElegirArea }) {
+export function PasoUbicacion({ form, existentes, onElegirArea }) {
   const { errores, valores } = form
   const [ventana, setVentana] = useState(false)
   const pendiente = valores.area_nueva && valores.area ? valores.area : null
@@ -115,9 +115,9 @@ export function PasoArea({ form, existentes, onElegirArea }) {
 
   return (
     <Card>
-      <CardHeader icono="location_on" titulo="Área" />
+      <CardHeader icono="location_on" titulo="Ubicación" />
       <div className="flex flex-col gap-4 px-5 pb-6">
-        <Field id="area" etiqueta="Área donde está el equipo" requerido error={errores.area} ayuda="Elegila de la lista.">
+        <Field id="area" etiqueta="Área" requerido error={errores.area} ayuda="Elegila de la lista.">
           <Select
             id="area"
             name="area"
@@ -267,7 +267,7 @@ function ItemComponente({ componente: c, indice, errores, pcs, onCambiar, onQuit
   )
 }
 
-/** Paso 3 (solo PC): componentes, cada uno con marca y modelo libres. */
+/** Paso 2 (solo PC): componentes, cada uno con marca y modelo libres. */
 export function PasoComponentes({ componentes, errores, pcs = [], onCambiar, onQuitar, onAgregar }) {
   const faltantes = COMPONENTES_SUGERIDOS.filter(
     (s) => s.multiple || !componentes.some((c) => normalizar(c.tipo) === normalizar(s.tipo)),

@@ -31,7 +31,7 @@ function valorDe(campo, equipo, toner) {
 }
 
 /**
- * Resumen de un equipo de cualquier tipo: datos, área y (en las PC) componentes.
+ * Resumen de un equipo de cualquier tipo: datos, ubicación y (en las PC) componentes.
  * Se usa en el último paso del alta (con `onEditar` para volver a cada paso) y en la ficha.
  */
 export default function ResumenEquipo({ tipo, equipo, onEditar, toners = [] }) {
@@ -60,9 +60,9 @@ export default function ResumenEquipo({ tipo, equipo, onEditar, toners = [] }) {
         <Card>
           <CardHeader
             icono="location_on"
-            titulo="Área"
+            titulo="Ubicación"
             nivel={3}
-            acciones={onEditar && <BotonEditar onClick={() => onEditar(1)} que="el área" />}
+            acciones={onEditar && <BotonEditar onClick={() => onEditar(0)} que="la ubicación" />}
           />
           <div className="flex flex-col items-start gap-2 px-5 pb-5">
             <p className="flex items-center gap-2 text-sm font-semibold text-title">
@@ -81,7 +81,7 @@ export default function ResumenEquipo({ tipo, equipo, onEditar, toners = [] }) {
             titulo="Componentes"
             contador={componentes.length}
             nivel={3}
-            acciones={onEditar && <BotonEditar onClick={() => onEditar(2)} que="los componentes" />}
+            acciones={onEditar && <BotonEditar onClick={() => onEditar(1)} que="los componentes" />}
           />
           {componentes.length === 0 ? (
             <Vacio icono="memory" titulo="No se cargaron componentes" className="pt-2" />

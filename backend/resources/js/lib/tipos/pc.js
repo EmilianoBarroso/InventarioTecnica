@@ -12,7 +12,7 @@ export const pc = {
   editar: 'Editar PC',
   icono: 'computer',
   subtitulo: 'Las computadoras del hospital',
-  pasoDatos: { titulo: 'Datos de la PC', descripcion: 'Nombre, N.º de inventario, IP y Windows' },
+  pasoDatos: { titulo: 'Datos de la PC', descripcion: 'Nombre, N.º de inventario, IP, Windows y ubicación' },
   conComponentes: true,
   campos: [
     nombre('la PC', 'PC de admisión de guardia'),

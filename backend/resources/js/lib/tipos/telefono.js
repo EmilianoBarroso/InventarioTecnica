@@ -18,7 +18,7 @@ export const telefono = {
   editar: 'Editar teléfono',
   icono: 'call',
   subtitulo: 'Los teléfonos fijos y sus números de interno',
-  pasoDatos: { titulo: 'Datos del teléfono', descripcion: 'Tipo, interno, N.º de inventario y modelo' },
+  pasoDatos: { titulo: 'Datos del teléfono', descripcion: 'Tipo, interno, N.º de inventario, modelo y ubicación' },
   conComponentes: false,
   campos: [
     {
