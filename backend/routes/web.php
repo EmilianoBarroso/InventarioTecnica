@@ -6,6 +6,7 @@ use App\Http\Controllers\EquipoController;
 use App\Http\Controllers\MantenimientoController;
 use App\Http\Controllers\TableroController;
 use App\Http\Controllers\TonerController;
+use App\Http\Controllers\UbicacionController;
 use App\Support\TiposEquipo;
 use Illuminate\Support\Facades\Route;
 
@@ -41,6 +42,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/equipos/{equipo}/alta', [EquipoController::class, 'alta']);
     Route::post('/equipos/{equipo}/reparacion', [EquipoController::class, 'reparacion']);
     Route::delete('/equipos/{equipo}/reparacion', [EquipoController::class, 'reparada']);
+
+    // Áreas y sectores: se crean al guardar un equipo; acá solo se eliminan (sus equipos pasan antes a otro lugar).
+    Route::delete('/areas/{area}', [UbicacionController::class, 'destroyArea']);
+    Route::delete('/sectores/{sector}', [UbicacionController::class, 'destroySector']);
 
     Route::post('/mantenimientos', [MantenimientoController::class, 'store']);
     Route::put('/mantenimientos/{mantenimiento}', [MantenimientoController::class, 'update']);

@@ -144,15 +144,12 @@ class EquipoController extends Controller
      */
     private function datosDelFormulario(string $tipo): array
     {
-        $sectores = app(UbicacionService::class)->sectoresPorArea();
-
         return [
             'tipo' => $tipo,
             'equipos' => $this->deTipo($tipo),
             'sugerencias' => MantenimientoBase::para($tipo)->sugerencias(),
-            'areas' => array_keys($sectores),
-            // { "Guardia": ["Admisión", "Box 1", …] }. Como objeto aunque esté vacío (no como lista).
-            'sectores' => (object) $sectores,
+            // Áreas con sus sectores y cuántos equipos tiene cada uno (para saber si se pueden eliminar).
+            'ubicaciones' => app(UbicacionService::class)->ubicaciones(),
             'toners' => TonerResource::collection(Toner::with('impresoras')->orderBy('marca')->orderBy('modelo')->get()),
         ];
     }

@@ -22,6 +22,9 @@ export default function Modal({ abierto, onCerrar, titulo, descripcion, children
       ref={ref}
       aria-labelledby={idTitulo}
       onCancel={(e) => {
+        // Solo el Esc de esta ventana: si hay otra abierta encima (dibujada desde esta), su evento también llega
+        // acá por el árbol de React, y no tiene que cerrar las dos.
+        if (e.target !== ref.current) return
         e.preventDefault()
         onCerrar()
       }}

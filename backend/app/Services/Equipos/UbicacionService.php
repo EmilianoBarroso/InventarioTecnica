@@ -4,14 +4,20 @@ namespace App\Services\Equipos;
 
 use App\Models\Area;
 use App\Models\Sector;
+use App\Services\Concerns\ValidaDatos;
 use App\Support\Texto;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Áreas y sectores donde están los equipos. Si el nombre ya existe (sin importar mayúsculas ni tildes) se usa
  * el existente, con su grafía original; si no, se crea. Los sectores se buscan solo dentro de su área.
+ * Para eliminar un área o un sector con equipos, sus equipos pasan antes a otra área y sector.
  */
 class UbicacionService
 {
+    use ValidaDatos;
+
     public function area(string $nombre): Area
     {
         $existente = Area::all()->first(fn ($a) => Texto::normalizar($a->nombre) === Texto::normalizar($nombre));
@@ -26,11 +32,93 @@ class UbicacionService
         return $existente ?? $area->sectores()->create(['nombre' => $nombre]);
     }
 
-    /** Las áreas con sus sectores, ordenados por nombre: { "Guardia": ["Admisión", "Box 1", …] }. */
-    public function sectoresPorArea(): array
+    /**
+     * Las áreas con sus sectores, ordenadas por nombre, y cuántos equipos tiene cada una (de cualquier estado):
+     * [{ id, nombre, equipos, sectores: [{ id, nombre, equipos }] }]. Con eso el formulario sabe si se pueden eliminar.
+     */
+    public function ubicaciones(): array
     {
-        return Area::with('sectores')->orderBy('nombre')->get()
-            ->mapWithKeys(fn ($a) => [$a->nombre => $a->sectores->pluck('nombre')->values()->all()])
-            ->all();
+        return Area::withCount('equipos')
+            ->with(['sectores' => fn ($q) => $q->withCount('equipos')])
+            ->orderBy('nombre')->get()
+            ->map(fn ($a) => [
+                'id' => $a->id,
+                'nombre' => $a->nombre,
+                'equipos' => $a->equipos_count,
+                'sectores' => $a->sectores->map(fn ($s) => [
+                    'id' => $s->id, 'nombre' => $s->nombre, 'equipos' => $s->equipos_count,
+                ])->values()->all(),
+            ])->all();
+    }
+
+    /**
+     * Elimina un área junto con sus sectores. Los equipos de baja también cuentan: conservan su
+     * historial y siguen estando en un área.
+     * Si tiene equipos, primero pasan todos al destino (`destino_area` y `destino_sector`, que se crean si no
+     * existen). Es todo o nada: si algo falla, no se mueve ni se elimina nada.
+     */
+    public function eliminarArea(Area $area, array $datos = []): void
+    {
+        $equipos = $area->equipos()->count();
+        $destino = $equipos > 0 ? $this->destino($datos) : null;
+        if ($destino && Texto::normalizar($destino['area']) === Texto::normalizar($area->nombre)) {
+            $this->lanzar(['destino_area' => "Elegí otra área: «{$area->nombre}» se va a eliminar."]);
+        }
+
+        DB::transaction(function () use ($area, $destino) {
+            if ($destino) {
+                $this->moverEquipos($area->equipos(), $destino);
+            }
+            $area->sectores()->delete();
+            $area->delete();
+        });
+    }
+
+    /** Elimina un sector. Si tiene equipos (de cualquier estado), primero pasan al destino. */
+    public function eliminarSector(Sector $sector, array $datos = []): void
+    {
+        $equipos = $sector->equipos()->count();
+        $destino = $equipos > 0 ? $this->destino($datos) : null;
+        if ($destino
+            && Texto::normalizar($destino['area']) === Texto::normalizar($sector->area->nombre)
+            && Texto::normalizar($destino['sector']) === Texto::normalizar($sector->nombre)) {
+            $this->lanzar(['destino_sector' => "Elegí otro sector: «{$sector->nombre}» se va a eliminar."]);
+        }
+
+        DB::transaction(function () use ($sector, $destino) {
+            if ($destino) {
+                $this->moverEquipos($sector->equipos(), $destino);
+            }
+            $sector->delete();
+        });
+    }
+
+    /** El área y el sector a donde pasan los equipos de lo que se elimina (los dos obligatorios). */
+    private function destino(array $datos): array
+    {
+        $area = Texto::limpio($datos['destino_area'] ?? null);
+        $sector = Texto::limpio($datos['destino_sector'] ?? null);
+        $errores = [];
+        if ($area === '') {
+            $errores['destino_area'] = 'Elegí a qué área pasan sus equipos.';
+        } elseif (mb_strlen($area) > 120) {
+            $errores['destino_area'] = 'Es demasiado largo (máximo 120 caracteres).';
+        }
+        if ($sector === '') {
+            $errores['destino_sector'] = 'Elegí a qué sector pasan sus equipos.';
+        } elseif (mb_strlen($sector) > 120) {
+            $errores['destino_sector'] = 'Es demasiado largo (máximo 120 caracteres).';
+        }
+        $this->lanzar($errores);
+
+        return ['area' => $area, 'sector' => $sector];
+    }
+
+    /** Pasa todos los equipos de la consulta al destino (lo crea si no existe). */
+    private function moverEquipos(HasMany $equipos, array $destino): void
+    {
+        $area = $this->area($destino['area']);
+        $sector = $this->sector($area, $destino['sector']);
+        $equipos->update(['area_id' => $area->id, 'sector_id' => $sector->id]);
     }
 }

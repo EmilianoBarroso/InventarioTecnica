@@ -21,10 +21,12 @@ abstract class EquipoTestCase extends TestCase
 
     protected function equipo(array $datos = []): Equipo
     {
+        // El área «Guardia» se crea solo si no se pasa otra.
+        $datos['area_id'] ??= Area::firstOrCreate(['nombre' => 'Guardia'])->id;
+
         return Equipo::create($datos + [
             'tipo' => Equipo::PC, 'nombre' => 'PC de prueba', 'numero_inventario' => 'INF-0001', 'ip' => '10.0.0.1',
             'version_windows' => 'Windows 11 Pro', 'estado' => Equipo::ALTA,
-            'area_id' => Area::firstOrCreate(['nombre' => 'Guardia'])->id,
         ]);
     }
 

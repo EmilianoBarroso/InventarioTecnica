@@ -92,9 +92,11 @@ class ComunTest extends EquipoTestCase
         Area::create(['nombre' => 'Farmacia']);
 
         $this->get('/pc/nuevo')->assertInertia(fn ($p) => $p
-            ->where('areas', ['Farmacia', 'Guardia'])
-            ->where('sectores.Guardia', ['Box 1', 'Triage'])
-            ->where('sectores.Farmacia', [])
+            ->where('ubicaciones.0.nombre', 'Farmacia')
+            ->where('ubicaciones.0.sectores', [])
+            ->where('ubicaciones.1.nombre', 'Guardia')
+            ->where('ubicaciones.1.sectores.0.nombre', 'Box 1')
+            ->where('ubicaciones.1.sectores.1.nombre', 'Triage')
             ->etc());
     }
 

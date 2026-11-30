@@ -16,7 +16,8 @@ import {
 import { TIPOS } from '@/lib/tipos'
 import { cn, normalizar } from '@/lib/utils'
 import AvisoCoincidencias from './AvisoCoincidencias'
-import ModalNombreNuevo, { NOMBRE_NUEVO } from './ModalNombreNuevo'
+import CampoUbicacion from './CampoUbicacion'
+import ModalEliminarUbicacion from './ModalEliminarUbicacion'
 
 // Los pasos de carga del alta. El último (resumen) es <ResumenEquipo />.
 
@@ -100,79 +101,48 @@ export function PasoDatos({ tipo, form, toners, equipos = [], coincidencias = []
 }
 
 /**
- * Un campo de la ubicación (área o sector): se elige de la lista. Para que un error de tipeo no mande el equipo
- * a otro lugar, agregar uno nuevo es una acción aparte, con ventana de confirmación.
- * `pendiente`: el que se agregó y todavía no se guardó (se muestra como «X (nueva)» / «X (nuevo)»).
- */
-function CampoUbicacion({ que, etiqueta, valor, pendiente, existentes, error, ayuda, placeholder, deshabilitado, area, onElegir }) {
-  const [ventana, setVentana] = useState(false)
-  const nueva = que === 'area' ? 'nueva' : 'nuevo'
-  const opciones = [
-    ...existentes.map((n) => ({ valor: n, etiqueta: n })),
-    ...(pendiente ? [{ valor: pendiente, etiqueta: `${pendiente} (${nueva})` }] : []),
-  ]
-  const elegir = (nombre, esNuevo) => {
-    onElegir(nombre, esNuevo)
-    setVentana(false)
-  }
-
-  return (
-    <div className="flex flex-col gap-3">
-      <Field id={que} etiqueta={etiqueta} requerido error={error} ayuda={ayuda}>
-        <Select
-          id={que}
-          name={que}
-          value={valor}
-          onChange={(e) => onElegir(e.target.value, pendiente !== null && e.target.value === pendiente)}
-          placeholder={placeholder}
-          opciones={opciones}
-          disabled={deshabilitado}
-          invalido={Boolean(error)}
-          aria-required
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${que}-error` : `${que}-ayuda`}
-        />
-      </Field>
-
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span className="text-[13px] text-muted">¿No está en la lista?</span>
-        <Button
-          variante={!deshabilitado && existentes.length === 0 && !pendiente ? 'primario' : 'contorno'}
-          forma="esquinas"
-          tamano="sm"
-          icono="add"
-          disabled={deshabilitado}
-          onClick={() => setVentana(true)}
-        >
-          {NOMBRE_NUEVO[que].titulo}
-        </Button>
-      </div>
-
-      <ModalNombreNuevo
-        que={que}
-        area={area}
-        abierto={ventana}
-        onCerrar={() => setVentana(false)}
-        existentes={existentes}
-        onUsar={(nombre) => elegir(nombre, false)}
-        onAgregar={(nombre) => elegir(nombre, true)}
-      />
-    </div>
-  )
-}
-
-/**
  * Paso 1 (debajo de los datos): dónde está el equipo. Primero el área y después el sector, que se elige entre
- * los de esa área (`sectores`: { "Guardia": ["Box 1", …] }). Mientras no hay área, el sector está deshabilitado.
+ * los de esa área. Mientras no hay área, el sector está deshabilitado.
+ * `ubicaciones`: [{ id, nombre, equipos, sectores: [{ id, nombre, equipos }] }] (las guardadas).
+ * «Eliminar» quita sin preguntar lo que todavía no se guardó; lo guardado pasa por `ModalEliminarUbicacion`.
  */
-export function PasoUbicacion({ form, areas, sectores, onElegirArea, onElegirSector }) {
+export function PasoUbicacion({ form, ubicaciones, onElegirArea, onElegirSector }) {
   const { errores, valores } = form
+  const [aEliminar, setAEliminar] = useState(null)
   const area = valores.area
   const areaPendiente = valores.area_nueva && area ? area : null
   const sectorPendiente = valores.sector_nuevo && valores.sector ? valores.sector : null
+  const areas = ubicaciones.map((u) => u.nombre)
+  const guardada = valores.area_nueva ? null : ubicaciones.find((u) => u.nombre === area)
   // Un área nueva todavía no tiene sectores.
-  const sectoresDelArea = area && !valores.area_nueva ? (sectores[area] ?? []) : []
+  const sectoresDelArea = guardada?.sectores.map((s) => s.nombre) ?? []
   const sinSectores = area && sectoresDelArea.length === 0 && !sectorPendiente
+
+  const eliminarArea = () => {
+    if (areaPendiente || !guardada) return onElegirArea('', false)
+    setAEliminar({
+      que: 'area',
+      id: guardada.id,
+      nombre: guardada.nombre,
+      equipos: guardada.equipos,
+      sectores: guardada.sectores.map((s) => s.nombre),
+    })
+  }
+  const eliminarSector = () => {
+    const sector = guardada?.sectores.find((s) => s.nombre === valores.sector)
+    if (sectorPendiente || !sector) return onElegirSector('', false)
+    setAEliminar({ que: 'sector', id: sector.id, nombre: sector.nombre, equipos: sector.equipos, area })
+  }
+  // Lo eliminado deja de estar elegido (al vaciar el área, también se vacía el sector). Si sus equipos pasaron
+  // a otro lugar, el formulario queda con ese destino (si se está editando uno de esos equipos, ya está ahí).
+  const eliminado = (item, destino) => {
+    setAEliminar(null)
+    if (destino) {
+      onElegirArea(destino.area, false)
+      onElegirSector(destino.sector, false)
+    } else if (item.que === 'area') onElegirArea('', false)
+    else onElegirSector('', false)
+  }
 
   return (
     <Card>
@@ -188,6 +158,7 @@ export function PasoUbicacion({ form, areas, sectores, onElegirArea, onElegirSec
           ayuda="Elegila de la lista."
           placeholder="Elegí un área…"
           onElegir={onElegirArea}
+          onEliminar={eliminarArea}
         />
         <CampoUbicacion
           que="sector"
@@ -201,6 +172,7 @@ export function PasoUbicacion({ form, areas, sectores, onElegirArea, onElegirSec
           deshabilitado={!area}
           area={area}
           onElegir={onElegirSector}
+          onEliminar={eliminarSector}
         />
 
         {areas.length === 0 && !areaPendiente && (
@@ -225,6 +197,13 @@ export function PasoUbicacion({ form, areas, sectores, onElegirArea, onElegirSec
           </Alert>
         )}
       </div>
+
+      <ModalEliminarUbicacion
+        item={aEliminar}
+        ubicaciones={ubicaciones}
+        onCerrar={() => setAEliminar(null)}
+        onEliminado={eliminado}
+      />
     </Card>
   )
 }

@@ -65,6 +65,7 @@ php artisan db:seed               # usuario de prueba + DatosDeEjemploSeeder
 - **Impresoras:** no se reparan en el hospital, se envían a un proveedor externo. Un mantenimiento de impresora es un «envío» (siempre correctivo, con `proveedor`), y al volver se cierra con `fecha_regreso` y `resultado` vía «Marcar como reparada» (`DELETE /equipos/{id}/reparacion`). Mientras está en el proveedor no se registran otros envíos y la interfaz muestra la etiqueta «En reparación» en lugar del botón de nuevo mantenimiento.
 - PC: un mantenimiento puede registrar componentes cambiados; al crearlo se actualiza la ficha de la PC y se guarda el valor anterior. Editar o eliminar el mantenimiento no toca la PC.
 - No se puede eliminar un tóner asignado a una impresora.
+- Áreas y sectores se eliminan desde la tarjeta «Ubicación» del alta (`DELETE /areas/{id}` y `/sectores/{id}`). Si tienen equipos (contando los de baja), hay que mandar `destino_area` y `destino_sector`: todos sus equipos pasan ahí (se crean si no existen) y recién después se elimina, todo en una transacción. El destino no puede ser lo que se elimina. Eliminar un área elimina también sus sectores.
 
 ## Diseño de tablas
 

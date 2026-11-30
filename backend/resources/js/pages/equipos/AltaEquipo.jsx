@@ -55,7 +55,7 @@ const huella = ({ componentes = [], ...resto }) =>
 
 const enfocarLuego = (id) => setTimeout(() => document.getElementById(id)?.focus(), 60)
 
-function Asistente({ tipo, equipo, areas, sectores, toners, mismos }) {
+function Asistente({ tipo, equipo, ubicaciones, toners, mismos }) {
   const config = TIPOS[tipo]
   const navigate = useNavigate()
   const toast = useToast()
@@ -248,8 +248,7 @@ function Asistente({ tipo, equipo, areas, sectores, toners, mismos }) {
             />
             <PasoUbicacion
               form={form}
-              areas={areas}
-              sectores={sectores}
+              ubicaciones={ubicaciones}
               onElegirArea={elegirArea}
               onElegirSector={elegirSector}
             />
@@ -342,7 +341,7 @@ function Asistente({ tipo, equipo, areas, sectores, toners, mismos }) {
 }
 
 /** Alta por pasos (/…/nuevo) y edición con el mismo asistente (/…/:id/editar). Los datos llegan con la página. */
-export default function AltaEquipo({ tipo, equipo, areas, sectores, toners, equipos }) {
+export default function AltaEquipo({ tipo, equipo, ubicaciones, toners, equipos }) {
   const config = TIPOS[tipo]
   const edicion = Boolean(equipo)
 
@@ -359,8 +358,7 @@ export default function AltaEquipo({ tipo, equipo, areas, sectores, toners, equi
       key={equipo?.id ?? 'nuevo'}
       tipo={tipo}
       equipo={equipo}
-      areas={areas}
-      sectores={sectores}
+      ubicaciones={ubicaciones}
       toners={toners}
       mismos={equipos}
     />
