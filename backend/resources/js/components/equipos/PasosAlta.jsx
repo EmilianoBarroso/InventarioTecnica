@@ -219,7 +219,13 @@ export function Sugerencias({ id, valores }) {
   )
 }
 
-/** Un componente de la lista. `fijo`: es un principal (el procesador) y no se puede quitar. */
+/** Lo ya cargado en otras PC (lo más usado primero) y después las sugerencias fijas que falten («DDR4», «8 GB»). */
+function conSugerencias(usados, fijas = []) {
+  const vistos = new Set(usados.map(normalizar))
+  return [...usados, ...fijas.filter((s) => !vistos.has(normalizar(s)))]
+}
+
+/** Un componente de la lista. `fijo`: es un principal (el procesador, la RAM) y no se puede quitar. */
 function ItemComponente({ componente: c, indice, errores, pcs, fijo = false, onCambiar, onQuitar }) {
   const id = (campo) => `componentes.${indice}.${campo}`
   const usados = (campo) => valoresUsados(pcs, campo, { tipo: c.tipo, marca: c.marca })
@@ -281,7 +287,7 @@ function ItemComponente({ componente: c, indice, errores, pcs, fijo = false, onC
             <Sugerencias id={`${id('tipo')}-lista`} valores={valoresUsados(pcs, 'tipo')} />
           </Field>
         )}
-        {campos.map(({ campo, etiqueta, ejemplo }) => {
+        {campos.map(({ campo, etiqueta, ejemplo, sugerencias }) => {
           const requerido = campo in obligatorios
           const error = errores[id(campo)]
           return (
@@ -299,7 +305,7 @@ function ItemComponente({ componente: c, indice, errores, pcs, fijo = false, onC
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? `${id(campo)}-error` : undefined}
               />
-              <Sugerencias id={`${id(campo)}-lista`} valores={usados(campo)} />
+              <Sugerencias id={`${id(campo)}-lista`} valores={conSugerencias(usados(campo), sugerencias)} />
             </Field>
           )
         })}
@@ -309,8 +315,8 @@ function ItemComponente({ componente: c, indice, errores, pcs, fijo = false, onC
 }
 
 /**
- * Paso 2 (solo PC): arriba los «Componentes principales» (el procesador, que no se puede quitar y tiene sus campos
- * obligatorios) y abajo «Otros componentes», que se agregan con los botones.
+ * Paso 2 (solo PC): arriba los «Componentes principales» (el procesador y la RAM, que no se pueden quitar y tienen sus
+ * campos obligatorios) y abajo «Otros componentes», que se agregan con los botones (una RAM agregada pide lo mismo).
  */
 export function PasoComponentes({ componentes, errores, pcs = [], onCambiar, onQuitar, onAgregar }) {
   const faltantes = COMPONENTES_SUGERIDOS.filter(
@@ -342,8 +348,9 @@ export function PasoComponentes({ componentes, errores, pcs = [], onCambiar, onQ
     <Card>
       <CardHeader icono="memory" titulo="Componentes" contador={componentes.length} />
       <p className="-mt-1 px-5 pb-4 text-sm text-muted">
-        El <b className="font-semibold text-title">procesador</b> es obligatorio: marca y modelo o descripción. Si la PC
-        tiene otros componentes (RAM, disco, placa de video…), agregalos abajo.
+        El <b className="font-semibold text-title">procesador</b> (marca y modelo o descripción) y la{' '}
+        <b className="font-semibold text-title">memoria RAM</b> (tipo y capacidad) son obligatorios. Si la PC tiene más
+        memorias u otros componentes (disco, placa de video…), agregalos abajo.
       </p>
 
       {titulo('Componentes principales')}

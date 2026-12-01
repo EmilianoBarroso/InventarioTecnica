@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Equipo;
 use App\Models\User;
+use App\Support\ComponentesPrincipales;
 use App\Support\SistemasOperativos;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
@@ -49,17 +50,24 @@ class DatosDeEjemploTest extends TestCase
         $this->assertSame(0, Equipo::where('tipo', '!=', Equipo::PC)->whereNotNull('sistema_operativo')->count());
     }
 
-    public function test_cada_pc_de_ejemplo_tiene_su_procesador_completo(): void
+    public function test_cada_pc_de_ejemplo_tiene_sus_componentes_principales_completos(): void
     {
         $this->seed(DatabaseSeeder::class);
 
         foreach (Equipo::where('tipo', Equipo::PC)->with('componentes')->get() as $pc) {
-            $proc = $pc->componentes->firstWhere('tipo', 'Procesador');
-            $this->assertNotNull($proc, "«{$pc->nombre}» no tiene procesador");
-            $this->assertNotSame('', $proc->marca);
-            $this->assertNotSame('', $proc->modelo);
+            foreach (ComponentesPrincipales::PRINCIPALES as $tipo => $config) {
+                $componente = $pc->componentes->firstWhere('tipo', $tipo);
+                $this->assertNotNull($componente, "«{$pc->nombre}» no tiene {$tipo}");
+                foreach (array_keys($config['campos']) as $campo) {
+                    $this->assertNotSame('', $componente->$campo, "«{$pc->nombre}»: {$tipo} sin {$campo}");
+                }
+            }
         }
-        $this->assertSame('Core i5-12500', Equipo::where('numero_inventario', 'INF-0001')->first()->componentes->first()->modelo);
+        $primera = Equipo::where('numero_inventario', 'INF-0001')->first()->componentes;
+        $this->assertSame('Core i5-12500', $primera->first()->modelo);
+        $this->assertSame(['DDR4', '16 GB'], [$primera->get(1)->nombre, $primera->get(1)->modelo]);
+        $core2 = Equipo::where('numero_inventario', 'INF-0010')->first()->componentes->firstWhere('tipo', 'Memoria RAM');
+        $this->assertSame(['DDR3', '4 GB'], [$core2->nombre, $core2->modelo]);
     }
 
     public function test_todas_las_pantallas_responden_con_los_datos_de_ejemplo(): void

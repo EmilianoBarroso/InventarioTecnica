@@ -11,7 +11,7 @@ use App\Support\Texto;
 class PcService extends EquipoBase
 {
     /** Componentes cuya marca puede quedar vacía (ya normalizados con Texto::normalizar). */
-    private const SIN_MARCA_OBLIGATORIA = ['memoria ram', 'disco'];
+    private const SIN_MARCA_OBLIGATORIA = ['disco'];
 
     public function tipo(): string
     {
@@ -46,8 +46,9 @@ class PcService extends EquipoBase
     }
 
     /**
-     * Los componentes principales (ver `ComponentesPrincipales`) tienen que estar y con sus campos completos.
-     * De los demás solo la marca es obligatoria (salvo en la RAM y el disco que se agregan aparte).
+     * Los componentes principales (ver `ComponentesPrincipales`) tienen que estar y con sus campos completos; si hay
+     * más de uno del mismo tipo (dos RAM), todos piden los mismos campos. De los demás solo la marca es obligatoria
+     * (salvo en el disco).
      */
     protected function erroresPropios(array $d): array
     {

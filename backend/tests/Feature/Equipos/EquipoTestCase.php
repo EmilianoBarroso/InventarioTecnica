@@ -35,7 +35,10 @@ abstract class EquipoTestCase extends TestCase
         return $cambios + [
             'tipo' => 'pc', 'nombre' => 'PC nueva', 'numero_inventario' => 'inf-0002', 'ip' => '10.0.0.2',
             'sistema_operativo' => 'Windows 11', 'area' => 'Guardia', 'sector' => 'Triage',
-            'componentes' => [['tipo' => 'Procesador', 'nombre' => '', 'marca' => 'Intel', 'modelo' => 'Core i5-12500']],
+            'componentes' => [
+                ['tipo' => 'Procesador', 'nombre' => '', 'marca' => 'Intel', 'modelo' => 'Core i5-12500'],
+                ['tipo' => 'Memoria RAM', 'nombre' => 'DDR4', 'marca' => '', 'modelo' => '8 GB'],
+            ],
         ];
     }
 }

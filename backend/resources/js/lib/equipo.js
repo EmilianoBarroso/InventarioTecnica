@@ -47,15 +47,17 @@ export const estaEnReparacion = (equipo) => equipo?.estado === 'reparacion'
 /**
  * Componentes que se ofrecen en el paso «Componentes».
  * `principal`: siempre está, no se puede quitar y sus campos `requerido` son obligatorios (equivale a
- * `app/Support/ComponentesPrincipales.php`). `inicial`: viene cargado al agregar una PC. `multiple`: se puede agregar
- * más de uno. `etiqueta`: texto del botón.
- * `campos`: los campos propios del componente, en orden (sin `requerido`, son opcionales).
+ * `app/Support/ComponentesPrincipales.php`); `falta`: el error si no está. `inicial`: viene cargado al agregar una PC.
+ * `multiple`: se puede agregar más de uno (los agregados piden los mismos campos). `etiqueta`: texto del botón.
+ * `campos`: los campos propios del componente, en orden (sin `requerido`, son opcionales). `sugerencias`: se ofrecen
+ * al escribir junto con lo ya cargado, pero se puede escribir otra cosa.
  * Sin `campos` (los «otros»): marca, nombre y modelo, con la marca obligatoria.
  */
 export const COMPONENTES_SUGERIDOS = [
   {
     tipo: 'Procesador',
     principal: true,
+    falta: 'Falta el procesador.',
     inicial: true,
     icono: 'memory',
     campos: [
@@ -72,10 +74,27 @@ export const COMPONENTES_SUGERIDOS = [
   {
     tipo: 'Memoria RAM',
     etiqueta: 'RAM',
+    principal: true,
+    falta: 'Falta la memoria RAM.',
     multiple: true,
     icono: 'memory',
     campos: [
-      { campo: 'nombre', etiqueta: 'Tipo', ejemplo: 'Ej.: DDR4' },
+      {
+        campo: 'nombre',
+        etiqueta: 'Tipo de memoria',
+        ejemplo: 'Ej.: DDR4',
+        requerido: true,
+        error: 'Indicá el tipo de memoria.',
+        sugerencias: ['DDR3', 'DDR4', 'DDR5'],
+      },
+      {
+        campo: 'modelo',
+        etiqueta: 'Capacidad',
+        ejemplo: 'Ej.: 8 GB',
+        requerido: true,
+        error: 'Indicá la capacidad.',
+        sugerencias: ['4 GB', '8 GB', '16 GB', '32 GB'],
+      },
       { campo: 'marca', etiqueta: 'Marca', ejemplo: 'Ej.: Kingston' },
     ],
   },
@@ -149,7 +168,7 @@ export function sugerido(tipo) {
   return COMPONENTES_SUGERIDOS.find((c) => normalizar(c.tipo) === normalizar(tipo))
 }
 
-/** Los componentes que siempre tiene una PC (por ahora, el procesador). */
+/** Los componentes que siempre tiene una PC (el procesador y la memoria RAM). */
 export const PRINCIPALES = COMPONENTES_SUGERIDOS.filter((s) => s.principal)
 
 /** Índices de los componentes principales (el primero de cada tipo), en el orden de `PRINCIPALES`. */
@@ -159,7 +178,7 @@ export function indicesPrincipales(componentes) {
 
 /**
  * Los campos obligatorios de un componente: { campo: mensaje }.
- * Los principales, los suyos; la RAM y el disco agregados aparte, ninguno; el resto, la marca.
+ * Los principales (y los otros del mismo tipo), los suyos; el disco, ninguno; el resto, la marca.
  */
 export function camposObligatorios(tipo) {
   const s = sugerido(tipo)

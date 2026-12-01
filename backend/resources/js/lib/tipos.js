@@ -75,7 +75,7 @@ export function erroresComponentes(d) {
   const componentes = d.componentes ?? []
   for (const p of PRINCIPALES) {
     if (!componentes.some((c) => normalizar(c.tipo) === normalizar(p.tipo))) {
-      errores.componentes ??= `Falta el ${p.tipo.toLowerCase()}.`
+      errores.componentes ??= p.falta
     }
   }
   componentes.forEach((c, i) => {

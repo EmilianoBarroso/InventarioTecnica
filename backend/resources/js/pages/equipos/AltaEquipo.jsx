@@ -12,7 +12,7 @@ import Pasos from '@/components/ui/Pasos'
 import { usePagina, useToast } from '@/hooks/contexto'
 import { useFormulario } from '@/hooks/useFormulario'
 import { buscarCoincidencias } from '@/lib/duplicados'
-import { COMPONENTES_SUGERIDOS, PRINCIPALES, componenteVacio, sugerido } from '@/lib/equipo'
+import { COMPONENTES_SUGERIDOS, PRINCIPALES, componenteVacio, indicesPrincipales, sugerido } from '@/lib/equipo'
 import { TIPOS, erroresComponentes, erroresDatos, erroresUbicacion, generoDe, valoresVacios } from '@/lib/tipos'
 import { normalizar } from '@/lib/utils'
 import { equiposApi } from '@/services/equipos'
@@ -44,7 +44,10 @@ function valoresIniciales(tipo, equipo) {
     // Los principales que falten (por ejemplo, una PC cargada antes sin procesador) aparecen vacíos para completarlos.
     const faltan = PRINCIPALES.filter((p) => !cargados.some((c) => normalizar(c.tipo) === normalizar(p.tipo)))
     const iniciales = equipo ? [] : COMPONENTES_SUGERIDOS.filter((s) => s.inicial && !s.principal)
-    valores.componentes = [...faltan, ...iniciales].map((s) => conClave(componenteVacio(s.tipo))).concat(cargados)
+    const todos = cargados.concat([...faltan, ...iniciales].map((s) => conClave(componenteVacio(s.tipo))))
+    // Los principales primero y en su orden (procesador, RAM), así se guardan como se ven.
+    const principales = indicesPrincipales(todos)
+    valores.componentes = [...principales.map((i) => todos[i]), ...todos.filter((_, i) => !principales.includes(i))]
   }
   return valores
 }
@@ -171,7 +174,8 @@ function Asistente({ tipo, equipo, ubicaciones, toners, mismos }) {
   const agregarComponente = (nombre) => {
     const indice = valores.componentes.length
     setValores((v) => ({ ...v, componentes: [...v.componentes, conClave(componenteVacio(nombre))] }))
-    enfocarLuego(`componentes.${indice}.${nombre ? 'marca' : 'tipo'}`)
+    // El primer campo del componente: «Tipo de memoria» en la RAM, la marca en los otros, qué es en «Otro componente».
+    enfocarLuego(`componentes.${indice}.${nombre ? (sugerido(nombre)?.campos?.[0].campo ?? 'marca') : 'tipo'}`)
   }
 
   // --- Avanzar / guardar -------------------------------------------------
