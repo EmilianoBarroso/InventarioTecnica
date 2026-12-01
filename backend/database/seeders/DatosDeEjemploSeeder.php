@@ -20,12 +20,10 @@ use Illuminate\Support\Facades\Schema;
  */
 class DatosDeEjemploSeeder extends Seeder
 {
-    /** El nombre del procesador es la familia («Core i5») y el modelo, el número («12500»). */
-    private function proc(string $marca, string $completo): array
+    /** El procesador tiene marca y «modelo o descripción» («Core i5-12500»); el nombre queda vacío. */
+    private function proc(string $marca, string $modelo): array
     {
-        preg_match('/^(.*?)[- ]?([A-Z]?\d{4,}[A-Z]*)$/', $completo, $m);
-
-        return ['tipo' => 'Procesador', 'nombre' => $m[1], 'marca' => $marca, 'modelo' => $m[2]];
+        return ['tipo' => 'Procesador', 'nombre' => '', 'marca' => $marca, 'modelo' => $modelo];
     }
 
     private function otro(string $tipo, string $marca, string $modelo): array

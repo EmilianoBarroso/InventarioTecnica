@@ -3,12 +3,12 @@ import Alert from '@/components/ui/Alert'
 import Button from '@/components/ui/Button'
 import { Field, Input, Select } from '@/components/ui/Campos'
 import { Card, CardHeader } from '@/components/ui/Card'
-import { Vacio } from '@/components/ui/Estados'
 import Icon from '@/components/ui/Icon'
 import {
   COMPONENTES_SUGERIDOS,
+  camposObligatorios,
   iconoComponente,
-  marcaObligatoria,
+  indicesPrincipales,
   nombresUsados,
   sugerido,
   valoresUsados,
@@ -219,13 +219,15 @@ export function Sugerencias({ id, valores }) {
   )
 }
 
-function ItemComponente({ componente: c, indice, errores, pcs, onCambiar, onQuitar }) {
+/** Un componente de la lista. `fijo`: es un principal (el procesador) y no se puede quitar. */
+function ItemComponente({ componente: c, indice, errores, pcs, fijo = false, onCambiar, onQuitar }) {
   const id = (campo) => `componentes.${indice}.${campo}`
   const usados = (campo) => valoresUsados(pcs, campo, { tipo: c.tipo, marca: c.marca })
   const errorTipo = errores[id('tipo')]
   const ejemplos = sugerido(c.tipo)
-  // Orden de carga: primero la marca, después el componente en sí (p. ej. «Core i5») y por último el modelo.
-  // La RAM y el disco traen sus propios campos (con sus ejemplos) y ninguno es obligatorio.
+  const obligatorios = camposObligatorios(c.tipo)
+  // Los sugeridos (procesador, RAM, disco) traen sus propios campos. El resto: primero la marca, después el
+  // componente en sí y por último el modelo.
   const campos = ejemplos?.campos ?? [
     { campo: 'marca', etiqueta: 'Marca' },
     ...(c.libre ? [] : [{ campo: 'nombre', etiqueta: c.tipo }]),
@@ -244,17 +246,21 @@ function ItemComponente({ componente: c, indice, errores, pcs, onCambiar, onQuit
           // El nombre ya está en el primer campo; el título queda solo para lectores de pantalla.
           <h3 className="sr-only">{c.tipo}</h3>
         )}
-        <Button
-          variante="fantasmaPeligro"
-          forma="esquinas"
-          tamano="sm"
-          icono="delete"
-          onClick={() => onQuitar(c.clave)}
-          aria-label={`Quitar ${c.tipo || 'componente'}`}
-          className="ml-auto"
-        >
-          <span className="hidden sm:inline">Quitar</span>
-        </Button>
+        {fijo ? (
+          <span className="ml-auto text-xs font-semibold text-muted">Obligatorio</span>
+        ) : (
+          <Button
+            variante="fantasmaPeligro"
+            forma="esquinas"
+            tamano="sm"
+            icono="delete"
+            onClick={() => onQuitar(c.clave)}
+            aria-label={`Quitar ${c.tipo || 'componente'}`}
+            className="ml-auto"
+          >
+            <span className="hidden sm:inline">Quitar</span>
+          </Button>
+        )}
       </div>
 
       <div className={cn('mt-4 grid gap-4 sm:grid-cols-2', !c.libre && campos.length === 3 && 'lg:grid-cols-3')}>
@@ -276,8 +282,7 @@ function ItemComponente({ componente: c, indice, errores, pcs, onCambiar, onQuit
           </Field>
         )}
         {campos.map(({ campo, etiqueta, ejemplo }) => {
-          // Solo la marca es obligatoria (salvo en la RAM y el disco); el nombre del componente (p. ej. el procesador) y el modelo son opcionales.
-          const requerido = campo === 'marca' && marcaObligatoria(c.tipo)
+          const requerido = campo in obligatorios
           const error = errores[id(campo)]
           return (
             <Field key={campo} id={id(campo)} etiqueta={etiqueta} requerido={requerido} error={error}>
@@ -303,37 +308,52 @@ function ItemComponente({ componente: c, indice, errores, pcs, onCambiar, onQuit
   )
 }
 
-/** Paso 2 (solo PC): componentes, cada uno con marca y modelo libres. */
+/**
+ * Paso 2 (solo PC): arriba los «Componentes principales» (el procesador, que no se puede quitar y tiene sus campos
+ * obligatorios) y abajo «Otros componentes», que se agregan con los botones.
+ */
 export function PasoComponentes({ componentes, errores, pcs = [], onCambiar, onQuitar, onAgregar }) {
   const faltantes = COMPONENTES_SUGERIDOS.filter(
     (s) => s.multiple || !componentes.some((c) => normalizar(c.tipo) === normalizar(s.tipo)),
+  )
+  const principales = indicesPrincipales(componentes)
+  const otros = componentes.map((_, i) => i).filter((i) => !principales.includes(i))
+  const titulo = (texto, className) => (
+    <h3 className={cn('px-5 pb-2 text-[11px] font-black tracking-[0.06em] text-muted uppercase', className)}>{texto}</h3>
+  )
+  const lista = (indices, fijo) => (
+    <ul className="flex flex-col gap-3 px-5">
+      {indices.map((i) => (
+        <ItemComponente
+          key={componentes[i].clave}
+          componente={componentes[i]}
+          indice={i}
+          errores={errores}
+          pcs={pcs}
+          fijo={fijo}
+          onCambiar={onCambiar}
+          onQuitar={onQuitar}
+        />
+      ))}
+    </ul>
   )
 
   return (
     <Card>
       <CardHeader icono="memory" titulo="Componentes" contador={componentes.length} />
       <p className="-mt-1 px-5 pb-4 text-sm text-muted">
-        De cada componente, la marca es obligatoria (salvo en RAM y Disco); lo demás es opcional. Quitá lo que esta PC no tenga y agregá lo que falte.
+        El <b className="font-semibold text-title">procesador</b> es obligatorio: marca y modelo o descripción. Si la PC
+        tiene otros componentes (RAM, disco, placa de video…), agregalos abajo.
       </p>
 
-      {componentes.length === 0 ? (
-        <Vacio icono="memory" titulo="Sin componentes" className="py-8">
-          Agregá los componentes de la PC con los botones de abajo, o seguí sin cargarlos.
-        </Vacio>
-      ) : (
-        <ul className="flex flex-col gap-3 px-5">
-          {componentes.map((c, i) => (
-            <ItemComponente
-              key={c.clave}
-              componente={c}
-              indice={i}
-              errores={errores}
-              pcs={pcs}
-              onCambiar={onCambiar}
-              onQuitar={onQuitar}
-            />
-          ))}
-        </ul>
+      {titulo('Componentes principales')}
+      {lista(principales, true)}
+
+      {otros.length > 0 && (
+        <>
+          {titulo('Otros componentes', 'pt-5')}
+          {lista(otros, false)}
+        </>
       )}
 
       <div className="mt-5 border-t border-line-soft px-5 py-4">

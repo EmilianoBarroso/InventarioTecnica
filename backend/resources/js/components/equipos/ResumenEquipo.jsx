@@ -4,7 +4,7 @@ import { Card, CardHeader, Datos } from '@/components/ui/Card'
 import { Vacio } from '@/components/ui/Estados'
 import Icon from '@/components/ui/Icon'
 import { Principal, Tabla, Td, Th } from '@/components/ui/Tabla'
-import { CAMPOS_COMPONENTE, iconoComponente } from '@/lib/equipo'
+import { CAMPOS_COMPONENTE, iconoComponente, indicesPrincipales } from '@/lib/equipo'
 import { TIPOS, TIPOS_TELEFONO } from '@/lib/tipos'
 
 function BotonEditar({ onClick, que }) {
@@ -53,7 +53,10 @@ function valorDe(campo, equipo, toner) {
  */
 export default function ResumenEquipo({ tipo, equipo, onEditar, toners = [] }) {
   const config = TIPOS[tipo]
-  const componentes = equipo.componentes ?? []
+  // Los principales (procesador…) primero, como en el formulario; después los otros en el orden en que se cargaron.
+  const todos = equipo.componentes ?? []
+  const principales = indicesPrincipales(todos)
+  const componentes = [...principales, ...todos.map((_, i) => i).filter((i) => !principales.includes(i))].map((i) => todos[i])
   const toner = equipo.toner ?? toners.find((t) => String(t.id) === String(equipo.toner_id)) ?? null
   const items = config.campos
     .filter((c) => !c.visible || c.visible(equipo))

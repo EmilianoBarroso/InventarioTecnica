@@ -1,8 +1,9 @@
-import { esIpValida, marcaObligatoria } from './equipo'
+import { PRINCIPALES, camposObligatorios, esIpValida } from './equipo'
 import { impresora } from './tipos/impresora'
 import { pc } from './tipos/pc'
 import { router } from './tipos/router'
 import { telefono } from './tipos/telefono'
+import { normalizar } from './utils'
 
 // Configuración de cada tipo de equipo. Cada uno está en su archivo (lib/tipos/pc.js, impresora.js, telefono.js,
 // router.js) y lo común en lib/tipos/comun.js. Con esto se arman el paso «Datos», el resumen, el listado, el
@@ -68,11 +69,20 @@ export function erroresUbicacion(d) {
   return {}
 }
 
+/** Los mismos mensajes que `PcService::erroresPropios()`. */
 export function erroresComponentes(d) {
   const errores = {}
-  ;(d.componentes ?? []).forEach((c, i) => {
+  const componentes = d.componentes ?? []
+  for (const p of PRINCIPALES) {
+    if (!componentes.some((c) => normalizar(c.tipo) === normalizar(p.tipo))) {
+      errores.componentes ??= `Falta el ${p.tipo.toLowerCase()}.`
+    }
+  }
+  componentes.forEach((c, i) => {
     if (vacio(c.tipo)) errores[`componentes.${i}.tipo`] = 'Indicá qué componente es.'
-    if (marcaObligatoria(c.tipo) && vacio(c.marca)) errores[`componentes.${i}.marca`] = 'Indicá la marca.'
+    for (const [campo, mensaje] of Object.entries(camposObligatorios(c.tipo))) {
+      if (vacio(c[campo])) errores[`componentes.${i}.${campo}`] = mensaje
+    }
   })
   return errores
 }

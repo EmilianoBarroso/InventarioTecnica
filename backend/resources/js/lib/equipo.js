@@ -44,11 +44,31 @@ export const estaDeBaja = (equipo) => equipo?.estado === 'baja'
 /** Una PC en reparación sigue de alta (está en el inventario) pero fuera de servicio por ahora. */
 export const estaEnReparacion = (equipo) => equipo?.estado === 'reparacion'
 
-/** Componentes con los que arranca el paso 3. Se pueden quitar y agregar otros. */
-// `inicial`: viene cargado al agregar una PC. `multiple`: se puede agregar más de uno. `etiqueta`: texto del botón.
-// `campos`: los campos propios del componente, en orden; ninguno es obligatorio. Sin `campos`: marca, nombre y modelo, con la marca obligatoria.
+/**
+ * Componentes que se ofrecen en el paso «Componentes».
+ * `principal`: siempre está, no se puede quitar y sus campos `requerido` son obligatorios (equivale a
+ * `app/Support/ComponentesPrincipales.php`). `inicial`: viene cargado al agregar una PC. `multiple`: se puede agregar
+ * más de uno. `etiqueta`: texto del botón.
+ * `campos`: los campos propios del componente, en orden (sin `requerido`, son opcionales).
+ * Sin `campos` (los «otros»): marca, nombre y modelo, con la marca obligatoria.
+ */
 export const COMPONENTES_SUGERIDOS = [
-  { tipo: 'Procesador', inicial: true, icono: 'memory', nombre: 'Ej.: Core i5', marca: 'Ej.: Intel', modelo: 'Ej.: 12500' },
+  {
+    tipo: 'Procesador',
+    principal: true,
+    inicial: true,
+    icono: 'memory',
+    campos: [
+      { campo: 'marca', etiqueta: 'Marca', ejemplo: 'Ej.: Intel', requerido: true, error: 'Indicá la marca.' },
+      {
+        campo: 'modelo',
+        etiqueta: 'Modelo o descripción',
+        ejemplo: 'Ej.: Core i5-12500',
+        requerido: true,
+        error: 'Indicá el modelo o la descripción.',
+      },
+    ],
+  },
   {
     tipo: 'Memoria RAM',
     etiqueta: 'RAM',
@@ -129,8 +149,23 @@ export function sugerido(tipo) {
   return COMPONENTES_SUGERIDOS.find((c) => normalizar(c.tipo) === normalizar(tipo))
 }
 
-/** En la RAM y el disco ningún campo es obligatorio; en el resto, la marca sí. */
-export const marcaObligatoria = (tipo) => !sugerido(tipo)?.campos
+/** Los componentes que siempre tiene una PC (por ahora, el procesador). */
+export const PRINCIPALES = COMPONENTES_SUGERIDOS.filter((s) => s.principal)
+
+/** Índices de los componentes principales (el primero de cada tipo), en el orden de `PRINCIPALES`. */
+export function indicesPrincipales(componentes) {
+  return PRINCIPALES.map((p) => componentes.findIndex((c) => normalizar(c.tipo) === normalizar(p.tipo))).filter((i) => i >= 0)
+}
+
+/**
+ * Los campos obligatorios de un componente: { campo: mensaje }.
+ * Los principales, los suyos; la RAM y el disco agregados aparte, ninguno; el resto, la marca.
+ */
+export function camposObligatorios(tipo) {
+  const s = sugerido(tipo)
+  if (!s?.campos) return { marca: 'Indicá la marca.' }
+  return Object.fromEntries(s.campos.filter((c) => c.requerido).map((c) => [c.campo, c.error]))
+}
 
 export const iconoComponente = (tipo) => sugerido(tipo)?.icono ?? 'extension'
 

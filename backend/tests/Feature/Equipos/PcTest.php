@@ -32,7 +32,34 @@ class PcTest extends EquipoTestCase
                 'area' => 'Elegí el área donde está el equipo.',
                 'sector' => 'Elegí el sector donde está el equipo.',
                 'componentes.0.marca' => 'Indicá la marca.',
+                'componentes.0.modelo' => 'Indicá el modelo o la descripción.',
             ]);
+    }
+
+    public function test_el_procesador_es_obligatorio_con_marca_y_modelo_o_descripcion(): void
+    {
+        $sinProcesador = $this->datosPc(['componentes' => [['tipo' => 'Placa de video', 'marca' => 'NVIDIA', 'modelo' => 'GT 1030']]]);
+        $this->post('/equipos', $sinProcesador)->assertSessionHasErrors(['componentes' => 'Falta el procesador.']);
+
+        // Sin importar mayúsculas: «procesador» también es el procesador.
+        $sinModelo = $this->datosPc(['componentes' => [['tipo' => 'procesador', 'marca' => 'Intel', 'modelo' => '  ']]]);
+        $this->post('/equipos', $sinModelo)->assertSessionHasErrors(['componentes.0.modelo' => 'Indicá el modelo o la descripción.']);
+        $this->assertSame(0, Equipo::count());
+    }
+
+    public function test_los_otros_componentes_siguen_siendo_opcionales(): void
+    {
+        $datos = $this->datosPc(['componentes' => [
+            ['tipo' => 'Procesador', 'marca' => 'AMD', 'modelo' => 'Ryzen 5 5600G'],
+            ['tipo' => 'Memoria RAM', 'nombre' => 'DDR4', 'marca' => '', 'modelo' => ''],
+            ['tipo' => 'Placa de video', 'nombre' => '', 'marca' => 'NVIDIA', 'modelo' => ''],
+        ]]);
+
+        $this->post('/equipos', $datos)->assertSessionHasNoErrors();
+
+        $pc = Equipo::with('componentes')->firstOrFail();
+        $this->assertCount(3, $pc->componentes);
+        $this->assertSame('Ryzen 5 5600G', $pc->componentes->first()->modelo);
     }
 
     public function test_el_sistema_operativo_se_elige_de_la_lista(): void

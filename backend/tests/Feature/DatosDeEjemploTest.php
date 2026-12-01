@@ -49,6 +49,19 @@ class DatosDeEjemploTest extends TestCase
         $this->assertSame(0, Equipo::where('tipo', '!=', Equipo::PC)->whereNotNull('sistema_operativo')->count());
     }
 
+    public function test_cada_pc_de_ejemplo_tiene_su_procesador_completo(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        foreach (Equipo::where('tipo', Equipo::PC)->with('componentes')->get() as $pc) {
+            $proc = $pc->componentes->firstWhere('tipo', 'Procesador');
+            $this->assertNotNull($proc, "«{$pc->nombre}» no tiene procesador");
+            $this->assertNotSame('', $proc->marca);
+            $this->assertNotSame('', $proc->modelo);
+        }
+        $this->assertSame('Core i5-12500', Equipo::where('numero_inventario', 'INF-0001')->first()->componentes->first()->modelo);
+    }
+
     public function test_todas_las_pantallas_responden_con_los_datos_de_ejemplo(): void
     {
         $this->seed(DatabaseSeeder::class);

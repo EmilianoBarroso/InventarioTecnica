@@ -12,8 +12,9 @@ import Pasos from '@/components/ui/Pasos'
 import { usePagina, useToast } from '@/hooks/contexto'
 import { useFormulario } from '@/hooks/useFormulario'
 import { buscarCoincidencias } from '@/lib/duplicados'
-import { COMPONENTES_SUGERIDOS, componenteVacio, sugerido } from '@/lib/equipo'
+import { COMPONENTES_SUGERIDOS, PRINCIPALES, componenteVacio, sugerido } from '@/lib/equipo'
 import { TIPOS, erroresComponentes, erroresDatos, erroresUbicacion, generoDe, valoresVacios } from '@/lib/tipos'
+import { normalizar } from '@/lib/utils'
 import { equiposApi } from '@/services/equipos'
 
 // Clave estable para cada componente de la lista (React la usa al agregar y quitar).
@@ -39,9 +40,11 @@ function valoresIniciales(tipo, equipo) {
     valores.sector = equipo.sector
   }
   if (config.conComponentes) {
-    valores.componentes = equipo
-      ? equipo.componentes.map(conClave)
-      : COMPONENTES_SUGERIDOS.filter((s) => s.inicial).map((s) => conClave(componenteVacio(s.tipo)))
+    const cargados = equipo ? equipo.componentes.map(conClave) : []
+    // Los principales que falten (por ejemplo, una PC cargada antes sin procesador) aparecen vacíos para completarlos.
+    const faltan = PRINCIPALES.filter((p) => !cargados.some((c) => normalizar(c.tipo) === normalizar(p.tipo)))
+    const iniciales = equipo ? [] : COMPONENTES_SUGERIDOS.filter((s) => s.inicial && !s.principal)
+    valores.componentes = [...faltan, ...iniciales].map((s) => conClave(componenteVacio(s.tipo))).concat(cargados)
   }
   return valores
 }

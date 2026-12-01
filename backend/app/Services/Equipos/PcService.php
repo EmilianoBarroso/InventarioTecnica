@@ -3,6 +3,7 @@
 namespace App\Services\Equipos;
 
 use App\Models\Equipo;
+use App\Support\ComponentesPrincipales;
 use App\Support\SistemasOperativos;
 use App\Support\Texto;
 
@@ -44,16 +45,37 @@ class PcService extends EquipoBase
         return $limpio;
     }
 
+    /**
+     * Los componentes principales (ver `ComponentesPrincipales`) tienen que estar y con sus campos completos.
+     * De los demás solo la marca es obligatoria (salvo en la RAM y el disco que se agregan aparte).
+     */
     protected function erroresPropios(array $d): array
     {
         $errores = [];
-        foreach ($d['componentes'] ?? [] as $i => $c) {
+        $componentes = $d['componentes'] ?? [];
+
+        foreach (array_keys(ComponentesPrincipales::PRINCIPALES) as $tipo) {
+            $config = ComponentesPrincipales::de($tipo);
+            $esta = collect($componentes)->contains(fn ($c) => Texto::normalizar($c['tipo']) === Texto::normalizar($tipo));
+            if (! $esta) {
+                $errores['componentes'] ??= $config['falta'];
+            }
+        }
+
+        foreach ($componentes as $i => $c) {
             if ($c['tipo'] === '') {
                 $errores["componentes.$i.tipo"] = 'Indicá qué componente es.';
             } elseif (mb_strlen($c['tipo']) > 80) {
                 $errores["componentes.$i.tipo"] = 'Es demasiado largo (máximo 80 caracteres).';
             }
-            if ($c['marca'] === '' && ! in_array(Texto::normalizar($c['tipo']), self::SIN_MARCA_OBLIGATORIA, true)) {
+            $principal = ComponentesPrincipales::de($c['tipo']);
+            if ($principal) {
+                foreach ($principal['campos'] as $campo => $mensaje) {
+                    if ($c[$campo] === '') {
+                        $errores["componentes.$i.$campo"] = $mensaje;
+                    }
+                }
+            } elseif ($c['marca'] === '' && ! in_array(Texto::normalizar($c['tipo']), self::SIN_MARCA_OBLIGATORIA, true)) {
                 $errores["componentes.$i.marca"] = 'Indicá la marca.';
             }
             foreach (['nombre' => 120, 'marca' => 80, 'modelo' => 80] as $campo => $max) {
