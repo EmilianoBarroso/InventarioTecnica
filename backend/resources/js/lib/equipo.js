@@ -100,11 +100,27 @@ export const COMPONENTES_SUGERIDOS = [
   },
   {
     tipo: 'Disco',
+    principal: true,
+    falta: 'Falta el disco.',
     multiple: true,
     icono: 'hard_drive',
     campos: [
-      { campo: 'nombre', etiqueta: 'Tipo', ejemplo: 'Ej.: SSD' },
-      { campo: 'modelo', etiqueta: 'Capacidad', ejemplo: 'Ej.: 480 GB' },
+      {
+        campo: 'nombre',
+        etiqueta: 'Tipo de disco',
+        ejemplo: 'Ej.: SSD',
+        requerido: true,
+        error: 'Indicá el tipo de disco.',
+        sugerencias: ['HDD', 'SSD', 'SSD NVMe'],
+      },
+      {
+        campo: 'modelo',
+        etiqueta: 'Capacidad',
+        ejemplo: 'Ej.: 480 GB',
+        requerido: true,
+        error: 'Indicá la capacidad.',
+        sugerencias: ['240 GB', '480 GB', '500 GB', '1 TB', '2 TB'],
+      },
       { campo: 'marca', etiqueta: 'Marca', ejemplo: 'Ej.: Kingston' },
     ],
   },
@@ -159,8 +175,13 @@ export function resumenComponente(c) {
   return `${c.componente}: reemplazado${nuevo ? ` por ${nuevo}` : ''}${c.anterior ? ` (antes: ${c.anterior})` : ''}`
 }
 
+/**
+ * Columnas de la tabla de componentes (resumen del alta y ficha), después de «Componente». `nombre` es el tipo (DDR4, SSD).
+ * Marca y Tipo con el mismo ancho, para que Marca, Tipo y Modelo queden a la misma distancia; Modelo se queda con el resto.
+ */
 export const CAMPOS_COMPONENTE = [
-  { campo: 'marca', etiqueta: 'Marca' },
+  { campo: 'marca', etiqueta: 'Marca', ancho: 'w-[16%]' },
+  { campo: 'nombre', etiqueta: 'Tipo', ancho: 'w-[16%]' },
   { campo: 'modelo', etiqueta: 'Modelo / capacidad' },
 ]
 
@@ -168,7 +189,7 @@ export function sugerido(tipo) {
   return COMPONENTES_SUGERIDOS.find((c) => normalizar(c.tipo) === normalizar(tipo))
 }
 
-/** Los componentes que siempre tiene una PC (el procesador y la memoria RAM). */
+/** Los componentes que siempre tiene una PC (el procesador, la memoria RAM y el disco). */
 export const PRINCIPALES = COMPONENTES_SUGERIDOS.filter((s) => s.principal)
 
 /** Índices de los componentes principales (el primero de cada tipo), en el orden de `PRINCIPALES`. */
@@ -178,7 +199,7 @@ export function indicesPrincipales(componentes) {
 
 /**
  * Los campos obligatorios de un componente: { campo: mensaje }.
- * Los principales (y los otros del mismo tipo), los suyos; el disco, ninguno; el resto, la marca.
+ * Los principales (y los otros del mismo tipo), los suyos; el resto, la marca.
  */
 export function camposObligatorios(tipo) {
   const s = sugerido(tipo)

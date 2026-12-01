@@ -111,9 +111,11 @@ export default function ResumenEquipo({ tipo, equipo, onEditar, toners = [] }) {
             <Tabla etiqueta="Componentes de la PC">
               <thead>
                 <tr>
-                  <Th>Componente</Th>
-                  {CAMPOS_COMPONENTE.map(({ campo, etiqueta }) => (
-                    <Th key={campo}>{etiqueta}</Th>
+                  <Th className="w-[24%]">Componente</Th>
+                  {CAMPOS_COMPONENTE.map(({ campo, etiqueta, ancho }) => (
+                    <Th key={campo} className={ancho}>
+                      {etiqueta}
+                    </Th>
                   ))}
                 </tr>
               </thead>
@@ -125,11 +127,12 @@ export default function ResumenEquipo({ tipo, equipo, onEditar, toners = [] }) {
                         <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-soft text-primary dark:text-primary-bright">
                           <Icon name={iconoComponente(c.tipo)} size={18} />
                         </span>
-                        <Principal titulo={c.tipo} detalle={c.nombre || undefined} />
+                        <Principal titulo={c.tipo} />
                       </div>
                     </Td>
-                    <Td>{c.marca || <span className="text-muted">—</span>}</Td>
-                    <Td>{c.modelo || <span className="text-muted">—</span>}</Td>
+                    {CAMPOS_COMPONENTE.map(({ campo }) => (
+                      <Td key={campo}>{c[campo] || <span className="text-muted">—</span>}</Td>
+                    ))}
                   </tr>
                 ))}
               </tbody>

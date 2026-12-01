@@ -20,6 +20,11 @@ class ComponentesPrincipales
             'falta' => 'Falta la memoria RAM.',
             'campos' => ['nombre' => 'Indicá el tipo de memoria.', 'modelo' => 'Indicá la capacidad.'],
         ],
+        // Igual que la RAM: tipo (SSD) y capacidad (480 GB) escritos, marca opcional.
+        'Disco' => [
+            'falta' => 'Falta el disco.',
+            'campos' => ['nombre' => 'Indicá el tipo de disco.', 'modelo' => 'Indicá la capacidad.'],
+        ],
     ];
 
     /** La configuración del principal de ese tipo («procesador», «Procesador»…), o null si no es principal. */

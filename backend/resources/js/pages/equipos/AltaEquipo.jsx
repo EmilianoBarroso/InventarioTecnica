@@ -45,7 +45,7 @@ function valoresIniciales(tipo, equipo) {
     const faltan = PRINCIPALES.filter((p) => !cargados.some((c) => normalizar(c.tipo) === normalizar(p.tipo)))
     const iniciales = equipo ? [] : COMPONENTES_SUGERIDOS.filter((s) => s.inicial && !s.principal)
     const todos = cargados.concat([...faltan, ...iniciales].map((s) => conClave(componenteVacio(s.tipo))))
-    // Los principales primero y en su orden (procesador, RAM), así se guardan como se ven.
+    // Los principales primero y en su orden (procesador, RAM, disco), así se guardan como se ven.
     const principales = indicesPrincipales(todos)
     valores.componentes = [...principales.map((i) => todos[i]), ...todos.filter((_, i) => !principales.includes(i))]
   }

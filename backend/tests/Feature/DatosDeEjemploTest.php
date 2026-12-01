@@ -66,8 +66,10 @@ class DatosDeEjemploTest extends TestCase
         $primera = Equipo::where('numero_inventario', 'INF-0001')->first()->componentes;
         $this->assertSame('Core i5-12500', $primera->first()->modelo);
         $this->assertSame(['DDR4', '16 GB'], [$primera->get(1)->nombre, $primera->get(1)->modelo]);
-        $core2 = Equipo::where('numero_inventario', 'INF-0010')->first()->componentes->firstWhere('tipo', 'Memoria RAM');
-        $this->assertSame(['DDR3', '4 GB'], [$core2->nombre, $core2->modelo]);
+        $this->assertSame(['SSD', '480 GB'], [$primera->get(2)->nombre, $primera->get(2)->modelo]);
+        $core2 = Equipo::where('numero_inventario', 'INF-0010')->first()->componentes;
+        $this->assertSame(['DDR3', '4 GB'], [$core2->firstWhere('tipo', 'Memoria RAM')->nombre, $core2->firstWhere('tipo', 'Memoria RAM')->modelo]);
+        $this->assertSame(['HDD', '500 GB'], [$core2->firstWhere('tipo', 'Disco')->nombre, $core2->firstWhere('tipo', 'Disco')->modelo]);
     }
 
     public function test_todas_las_pantallas_responden_con_los_datos_de_ejemplo(): void

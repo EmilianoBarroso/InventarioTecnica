@@ -10,9 +10,6 @@ use App\Support\Texto;
 /** Las PC: sus campos, sus componentes y el envío a reparación (se arreglan en el hospital y siguen de alta). */
 class PcService extends EquipoBase
 {
-    /** Componentes cuya marca puede quedar vacía (ya normalizados con Texto::normalizar). */
-    private const SIN_MARCA_OBLIGATORIA = ['disco'];
-
     public function tipo(): string
     {
         return Equipo::PC;
@@ -47,8 +44,7 @@ class PcService extends EquipoBase
 
     /**
      * Los componentes principales (ver `ComponentesPrincipales`) tienen que estar y con sus campos completos; si hay
-     * más de uno del mismo tipo (dos RAM), todos piden los mismos campos. De los demás solo la marca es obligatoria
-     * (salvo en el disco).
+     * más de uno del mismo tipo (dos RAM), todos piden los mismos campos. De los demás solo la marca es obligatoria.
      */
     protected function erroresPropios(array $d): array
     {
@@ -76,7 +72,7 @@ class PcService extends EquipoBase
                         $errores["componentes.$i.$campo"] = $mensaje;
                     }
                 }
-            } elseif ($c['marca'] === '' && ! in_array(Texto::normalizar($c['tipo']), self::SIN_MARCA_OBLIGATORIA, true)) {
+            } elseif ($c['marca'] === '') {
                 $errores["componentes.$i.marca"] = 'Indicá la marca.';
             }
             foreach (['nombre' => 120, 'marca' => 80, 'modelo' => 80] as $campo => $max) {

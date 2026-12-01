@@ -38,6 +38,19 @@ class DatosDeEjemploSeeder extends Seeder
         return ['tipo' => 'Memoria RAM', 'nombre' => $tipo, 'marca' => '', 'modelo' => $capacidad];
     }
 
+    /** El disco que lleva cada PC de ejemplo según su procesador: tipo en `nombre` y capacidad en `modelo`. */
+    private function discoPara(string $procesador): array
+    {
+        [$tipo, $capacidad] = match (true) {
+            str_contains($procesador, 'Core 2 Duo') => ['HDD', '500 GB'],
+            str_contains($procesador, 'i5-7400') => ['HDD', '1 TB'],
+            str_contains($procesador, 'i3-10100') => ['SSD', '240 GB'],
+            default => ['SSD', '480 GB'],
+        };
+
+        return ['tipo' => 'Disco', 'nombre' => $tipo, 'marca' => '', 'modelo' => $capacidad];
+    }
+
     private function otro(string $tipo, string $marca, string $modelo): array
     {
         return ['tipo' => $tipo, 'nombre' => '', 'marca' => $marca, 'modelo' => $modelo];
@@ -124,8 +137,9 @@ class DatosDeEjemploSeeder extends Seeder
             ['PC de soporte técnico', 'INF-0024', '10.10.9.50', 'Linux', 'Informática', [$this->proc('AMD', 'Ryzen 5 5600G')], 2],
         ];
         foreach ($pcs as [$nombre, $inv, $ip, $sistema, $areaNombre, $componentes, $dias]) {
-            // Los principales primero (procesador y RAM), después los otros.
-            array_splice($componentes, 1, 0, [$this->ramPara($componentes[0]['modelo'])]);
+            // Los principales primero (procesador, RAM y disco), después los otros.
+            $procesador = $componentes[0]['modelo'];
+            array_splice($componentes, 1, 0, [$this->ramPara($procesador), $this->discoPara($procesador)]);
             $agregar([
                 'tipo' => Equipo::PC, 'nombre' => $nombre, 'numero_inventario' => $inv, 'ip' => $ip,
                 'sistema_operativo' => $sistema, 'area' => $areaNombre,

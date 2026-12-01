@@ -38,6 +38,7 @@ abstract class EquipoTestCase extends TestCase
             'componentes' => [
                 ['tipo' => 'Procesador', 'nombre' => '', 'marca' => 'Intel', 'modelo' => 'Core i5-12500'],
                 ['tipo' => 'Memoria RAM', 'nombre' => 'DDR4', 'marca' => '', 'modelo' => '8 GB'],
+                ['tipo' => 'Disco', 'nombre' => 'SSD', 'marca' => '', 'modelo' => '480 GB'],
             ],
         ];
     }

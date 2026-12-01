@@ -225,7 +225,7 @@ function conSugerencias(usados, fijas = []) {
   return [...usados, ...fijas.filter((s) => !vistos.has(normalizar(s)))]
 }
 
-/** Un componente de la lista. `fijo`: es un principal (el procesador, la RAM) y no se puede quitar. */
+/** Un componente de la lista. `fijo`: es un principal (procesador, RAM o disco) y no se puede quitar. */
 function ItemComponente({ componente: c, indice, errores, pcs, fijo = false, onCambiar, onQuitar }) {
   const id = (campo) => `componentes.${indice}.${campo}`
   const usados = (campo) => valoresUsados(pcs, campo, { tipo: c.tipo, marca: c.marca })
@@ -315,8 +315,9 @@ function ItemComponente({ componente: c, indice, errores, pcs, fijo = false, onC
 }
 
 /**
- * Paso 2 (solo PC): arriba los «Componentes principales» (el procesador y la RAM, que no se pueden quitar y tienen sus
- * campos obligatorios) y abajo «Otros componentes», que se agregan con los botones (una RAM agregada pide lo mismo).
+ * Paso 2 (solo PC): arriba los «Componentes principales» (procesador, RAM y disco, que no se pueden quitar y tienen sus
+ * campos obligatorios) y abajo «Otros componentes», que se agregan con los botones (una RAM o un disco agregado pide
+ * lo mismo que el principal).
  */
 export function PasoComponentes({ componentes, errores, pcs = [], onCambiar, onQuitar, onAgregar }) {
   const faltantes = COMPONENTES_SUGERIDOS.filter(
@@ -348,9 +349,10 @@ export function PasoComponentes({ componentes, errores, pcs = [], onCambiar, onQ
     <Card>
       <CardHeader icono="memory" titulo="Componentes" contador={componentes.length} />
       <p className="-mt-1 px-5 pb-4 text-sm text-muted">
-        El <b className="font-semibold text-title">procesador</b> (marca y modelo o descripción) y la{' '}
-        <b className="font-semibold text-title">memoria RAM</b> (tipo y capacidad) son obligatorios. Si la PC tiene más
-        memorias u otros componentes (disco, placa de video…), agregalos abajo.
+        El <b className="font-semibold text-title">procesador</b> (marca y modelo o descripción), la{' '}
+        <b className="font-semibold text-title">memoria RAM</b> y el <b className="font-semibold text-title">disco</b>{' '}
+        (tipo y capacidad) son obligatorios. Si la PC tiene más memorias o discos, u otros componentes (placa de video,
+        fuente…), agregalos abajo.
       </p>
 
       {titulo('Componentes principales')}

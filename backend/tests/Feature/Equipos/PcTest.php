@@ -40,28 +40,61 @@ class PcTest extends EquipoTestCase
     public function test_la_memoria_ram_es_obligatoria_con_tipo_y_capacidad(): void
     {
         $proc = ['tipo' => 'Procesador', 'marca' => 'Intel', 'modelo' => 'Core i5-12500'];
+        $disco = ['tipo' => 'Disco', 'nombre' => 'SSD', 'marca' => '', 'modelo' => '480 GB'];
 
-        $this->post('/equipos', $this->datosPc(['componentes' => [$proc]]))
+        $this->post('/equipos', $this->datosPc(['componentes' => [$proc, $disco]]))
             ->assertSessionHasErrors(['componentes' => 'Falta la memoria RAM.']);
 
         // Una segunda RAM pide lo mismo que la primera; la marca sigue siendo opcional.
         $this->post('/equipos', $this->datosPc(['componentes' => [
             $proc,
+            $disco,
             ['tipo' => 'memoria ram', 'nombre' => '', 'marca' => 'Kingston', 'modelo' => '8 GB'],
             ['tipo' => 'Memoria RAM', 'nombre' => 'DDR4', 'marca' => '', 'modelo' => ''],
         ]]))->assertSessionHasErrors([
-            'componentes.1.nombre' => 'Indicá el tipo de memoria.',
-            'componentes.2.modelo' => 'Indicá la capacidad.',
-        ])->assertSessionDoesntHaveErrors(['componentes.1.marca', 'componentes.2.marca']);
+            'componentes.2.nombre' => 'Indicá el tipo de memoria.',
+            'componentes.3.modelo' => 'Indicá la capacidad.',
+        ])->assertSessionDoesntHaveErrors(['componentes.2.marca', 'componentes.3.marca']);
         $this->assertSame(0, Equipo::count());
 
         // El tipo se escribe: se acepta uno que no está entre las sugerencias.
         $this->post('/equipos', $this->datosPc(['componentes' => [
             $proc,
+            $disco,
             ['tipo' => 'Memoria RAM', 'nombre' => 'LPDDR5', 'marca' => '', 'modelo' => '16 GB'],
             ['tipo' => 'Memoria RAM', 'nombre' => 'DDR4', 'marca' => 'Kingston', 'modelo' => '8 GB'],
         ]]))->assertSessionHasNoErrors();
         $this->assertSame(['LPDDR5', 'DDR4'], Equipo::firstOrFail()->componentes->where('tipo', 'Memoria RAM')->pluck('nombre')->values()->all());
+    }
+
+    public function test_el_disco_es_obligatorio_con_tipo_y_capacidad(): void
+    {
+        $proc = ['tipo' => 'Procesador', 'marca' => 'Intel', 'modelo' => 'Core i5-12500'];
+        $ram = ['tipo' => 'Memoria RAM', 'nombre' => 'DDR4', 'marca' => '', 'modelo' => '8 GB'];
+
+        $this->post('/equipos', $this->datosPc(['componentes' => [$proc, $ram]]))
+            ->assertSessionHasErrors(['componentes' => 'Falta el disco.']);
+
+        // Un segundo disco pide lo mismo que el primero; la marca sigue siendo opcional.
+        $this->post('/equipos', $this->datosPc(['componentes' => [
+            $proc,
+            $ram,
+            ['tipo' => 'disco', 'nombre' => '', 'marca' => 'Kingston', 'modelo' => '480 GB'],
+            ['tipo' => 'Disco', 'nombre' => 'HDD', 'marca' => '', 'modelo' => ''],
+        ]]))->assertSessionHasErrors([
+            'componentes.2.nombre' => 'Indicá el tipo de disco.',
+            'componentes.3.modelo' => 'Indicá la capacidad.',
+        ])->assertSessionDoesntHaveErrors(['componentes.2.marca', 'componentes.3.marca']);
+        $this->assertSame(0, Equipo::count());
+
+        // El tipo se escribe: se acepta uno que no está entre las sugerencias.
+        $this->post('/equipos', $this->datosPc(['componentes' => [
+            $proc,
+            $ram,
+            ['tipo' => 'Disco', 'nombre' => 'SSD M.2 SATA', 'marca' => '', 'modelo' => '1 TB'],
+            ['tipo' => 'Disco', 'nombre' => 'HDD', 'marca' => 'WD', 'modelo' => '2 TB'],
+        ]]))->assertSessionHasNoErrors();
+        $this->assertSame(['SSD M.2 SATA', 'HDD'], Equipo::firstOrFail()->componentes->where('tipo', 'Disco')->pluck('nombre')->values()->all());
     }
 
     public function test_el_procesador_es_obligatorio_con_marca_y_modelo_o_descripcion(): void
@@ -80,7 +113,7 @@ class PcTest extends EquipoTestCase
         $datos = $this->datosPc(['componentes' => [
             ['tipo' => 'Procesador', 'marca' => 'AMD', 'modelo' => 'Ryzen 5 5600G'],
             ['tipo' => 'Memoria RAM', 'nombre' => 'DDR4', 'marca' => '', 'modelo' => '16 GB'],
-            ['tipo' => 'Disco', 'nombre' => 'SSD', 'marca' => '', 'modelo' => ''],
+            ['tipo' => 'Disco', 'nombre' => 'SSD', 'marca' => '', 'modelo' => '480 GB'],
             ['tipo' => 'Placa de video', 'nombre' => '', 'marca' => 'NVIDIA', 'modelo' => ''],
         ]]);
 
@@ -135,6 +168,6 @@ class PcTest extends EquipoTestCase
         $pc->refresh();
         $this->assertSame('Renombrada', $pc->nombre);
         $this->assertSame('reparacion', $pc->estado);
-        $this->assertCount(2, $pc->componentes);
+        $this->assertCount(3, $pc->componentes);
     }
 }
