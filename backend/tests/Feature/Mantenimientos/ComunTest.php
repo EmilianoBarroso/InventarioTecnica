@@ -4,6 +4,7 @@ namespace Tests\Feature\Mantenimientos;
 
 use App\Models\Equipo;
 use App\Models\Mantenimiento;
+use App\Models\User;
 use App\Services\Mantenimientos\ImpresoraMantenimientoService;
 use App\Services\Mantenimientos\MantenimientoBase;
 use App\Services\Mantenimientos\PcMantenimientoService;
@@ -48,14 +49,63 @@ class ComunTest extends MantenimientoTestCase
     {
         $this->post('/mantenimientos', $this->datos())->assertSessionHasNoErrors();
 
-        $this->assertDatabaseHas('mantenimientos', ['equipo_id' => $this->pc->id, 'tecnico' => 'Jorge Pereyra']);
+        $this->assertDatabaseHas('mantenimientos', ['equipo_id' => $this->pc->id, 'tecnico_id' => $this->tecnico->id, 'tecnico' => 'Jorge Pereyra']);
+    }
+
+    public function test_el_tecnico_es_un_usuario_y_se_guarda_con_su_nombre(): void
+    {
+        $this->post('/mantenimientos', $this->datos(['tecnico' => 'Un nombre inventado']))->assertSessionHasNoErrors();
+
+        $mantenimiento = Mantenimiento::first();
+        $this->assertSame($this->tecnico->id, $mantenimiento->tecnico_id);
+        $this->assertSame('Jorge Pereyra', $mantenimiento->tecnico, 'el nombre sale del usuario, no de lo que llegue escrito');
+        $this->assertTrue($mantenimiento->responsable->is($this->tecnico));
+    }
+
+    public function test_el_tecnico_tiene_que_ser_un_usuario_existente(): void
+    {
+        $this->post('/mantenimientos', $this->datos(['tecnico_id' => '']))->assertSessionHasErrors(['tecnico_id' => 'Elegí el técnico.']);
+        $this->post('/mantenimientos', $this->datos(['tecnico_id' => 9999]))->assertSessionHasErrors(['tecnico_id' => 'Elegí el técnico.']);
+        $this->post('/mantenimientos', $this->datos(['tecnico_id' => null, 'tecnico' => 'Jorge Pereyra']))
+            ->assertSessionHasErrors(['tecnico_id' => 'Elegí el técnico.']);
+        $this->assertDatabaseCount('mantenimientos', 0);
+    }
+
+    public function test_cualquier_usuario_puede_ser_tecnico_y_no_hace_falta_ser_quien_tiene_la_sesion(): void
+    {
+        $this->actingAs(User::factory()->administrador()->create());
+
+        $this->post('/mantenimientos', $this->datos())->assertSessionHasNoErrors();
+
+        $this->assertSame('Jorge Pereyra', Mantenimiento::first()->tecnico);
+    }
+
+    public function test_al_editar_se_puede_cambiar_el_tecnico(): void
+    {
+        $otro = User::factory()->create(['name' => 'Ignacio Bustos']);
+        $this->post('/mantenimientos', $this->datos());
+
+        $this->put('/mantenimientos/'.Mantenimiento::first()->id, $this->datos(['tecnico_id' => $otro->id]))->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('mantenimientos', ['tecnico_id' => $otro->id, 'tecnico' => 'Ignacio Bustos']);
+    }
+
+    public function test_eliminar_al_tecnico_conserva_su_nombre_en_el_mantenimiento(): void
+    {
+        $this->post('/mantenimientos', $this->datos());
+
+        $this->tecnico->delete();
+
+        $mantenimiento = Mantenimiento::first();
+        $this->assertNull($mantenimiento->tecnico_id);
+        $this->assertSame('Jorge Pereyra', $mantenimiento->tecnico);
     }
 
     public function test_valida_con_los_mensajes_del_front(): void
     {
         $this->post('/mantenimientos', ['tipo_equipo' => 'pc'])->assertSessionHasErrors([
             'equipo_id' => 'Elegí la PC.', 'fecha' => 'Indicá la fecha del mantenimiento.', 'tipo' => 'Elegí el tipo de mantenimiento.',
-            'descripcion' => 'Contá qué se hizo.', 'tecnico' => 'Indicá quién lo hizo.',
+            'descripcion' => 'Contá qué se hizo.', 'tecnico_id' => 'Elegí el técnico.',
         ]);
         $this->post('/mantenimientos', $this->datos(['fecha' => now()->addDay()->toDateString()]))
             ->assertSessionHasErrors(['fecha' => 'La fecha no puede ser posterior a hoy.']);
@@ -84,14 +134,16 @@ class ComunTest extends MantenimientoTestCase
         $this->assertDatabaseCount('mantenimientos', 0);
     }
 
-    public function test_el_historial_trae_sugerencias_de_tecnicos_y_repuestos(): void
+    public function test_el_historial_trae_los_tecnicos_y_las_sugerencias_de_repuestos(): void
     {
         $this->post('/mantenimientos', $this->datos(['componentes' => [['componente' => 'Disco', 'accion' => 'reemplazado', 'detalle' => 'Kingston']]]));
 
         $this->get('/pc/mantenimientos')->assertInertia(fn ($p) => $p
             ->component('equipos/Mantenimientos')
             ->has('mantenimientos', 1)
-            ->where('sugerencias.tecnicos.0', 'Jorge Pereyra')
+            ->where('mantenimientos.0.tecnico_id', $this->tecnico->id)
+            ->has('sugerencias.tecnicos', 2) // los usuarios, ordenados por nombre: Jorge Pereyra y el de la sesión
+            ->where('sugerencias.tecnicos.0', ['id' => $this->tecnico->id, 'nombre' => 'Jorge Pereyra'])
             ->where('sugerencias.reemplazos.0.componente', 'Disco')
             ->where('sugerencias.reemplazos.0.textos.0', 'Kingston')
             ->etc());

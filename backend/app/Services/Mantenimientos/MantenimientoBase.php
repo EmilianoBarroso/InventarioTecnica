@@ -5,6 +5,7 @@ namespace App\Services\Mantenimientos;
 use App\Models\Equipo;
 use App\Models\Mantenimiento;
 use App\Models\MantenimientoComponente;
+use App\Models\User;
 use App\Services\Concerns\ValidaDatos;
 use App\Support\Texto;
 use App\Support\TiposEquipo;
@@ -12,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Lo que es igual en el mantenimiento de los cuatro equipos: equipo del tipo correcto y no de baja, fecha, tipo,
- * qué se hizo y técnico; alta, edición y eliminación; sugerencias al escribir.
+ * qué se hizo y técnico (un usuario del sistema); alta, edición y eliminación; sugerencias al escribir.
  * Lo propio de cada uno está en su service (`PcMantenimientoService`, `ImpresoraMantenimientoService`…).
  */
 abstract class MantenimientoBase
@@ -20,7 +21,7 @@ abstract class MantenimientoBase
     use ValidaDatos;
 
     /** Columnas de `mantenimientos` que se guardan desde el formulario. */
-    protected const COLUMNAS = ['equipo_id', 'fecha', 'tipo', 'descripcion', 'tecnico', 'proveedor'];
+    protected const COLUMNAS = ['equipo_id', 'fecha', 'tipo', 'descripcion', 'tecnico', 'tecnico_id', 'proveedor'];
 
     /** El tipo de equipo de este service (`Equipo::PC`, `Equipo::IMPRESORA`…). */
     abstract public function tipo(): string;
@@ -39,12 +40,16 @@ abstract class MantenimientoBase
     /** Los datos del formulario, recortados. */
     public function limpiar(array $datos): array
     {
+        // El técnico es un usuario del sistema: se elige por id y se guarda también su nombre.
+        $tecnico = User::find((int) ($datos['tecnico_id'] ?? 0));
+
         $limpio = [
             'equipo_id' => (int) ($datos['equipo_id'] ?? 0) ?: null,
             'fecha' => Texto::limpio($datos['fecha'] ?? null),
             'tipo' => Texto::limpio($datos['tipo'] ?? null),
             'descripcion' => Texto::limpio($datos['descripcion'] ?? null),
-            'tecnico' => Texto::limpio($datos['tecnico'] ?? null),
+            'tecnico_id' => $tecnico?->id,
+            'tecnico' => $tecnico?->name ?? '',
             'proveedor' => null,
             'componentes' => [],
         ];
@@ -83,10 +88,8 @@ abstract class MantenimientoBase
         if ($d['descripcion'] === '') {
             $errores['descripcion'] = $this->mensajeDescripcion();
         }
-        if ($d['tecnico'] === '') {
-            $errores['tecnico'] = 'Indicá quién lo hizo.';
-        } elseif (mb_strlen($d['tecnico']) > 120) {
-            $errores['tecnico'] = 'Es demasiado largo (máximo 120 caracteres).';
+        if ($d['tecnico_id'] === null) {
+            $errores['tecnico_id'] = 'Elegí el técnico.';
         }
 
         return $errores + $this->erroresPropios($d);
@@ -159,7 +162,10 @@ abstract class MantenimientoBase
         $mantenimiento->delete();
     }
 
-    /** Técnicos, descripciones y repuestos ya usados, para sugerir al escribir (los más usados primero). */
+    /**
+     * Los técnicos (los usuarios del sistema, por nombre) para el desplegable, y las descripciones, proveedores y
+     * repuestos ya usados, para sugerir al escribir (los más usados primero).
+     */
     public function sugerencias(): array
     {
         $recientes = Mantenimiento::with(['componentes', 'equipo'])->orderByDesc('fecha')->orderByDesc('id')->get();
@@ -167,7 +173,7 @@ abstract class MantenimientoBase
         $deImpresoras = $recientes->filter(fn ($m) => $m->equipo?->tipo === Equipo::IMPRESORA);
 
         return [
-            'tecnicos' => Texto::masUsados($recientes->pluck('tecnico')),
+            'tecnicos' => User::orderBy('name')->get(['id', 'name'])->map(fn ($u) => ['id' => $u->id, 'nombre' => $u->name])->all(),
             'proveedores' => Texto::masUsados($recientes->pluck('proveedor')),
             // En las impresoras la descripción es el problema; el resto cuenta qué se hizo.
             'descripciones' => Texto::masUsados($recientes->reject(fn ($m) => $deImpresoras->contains($m))->pluck('descripcion')),

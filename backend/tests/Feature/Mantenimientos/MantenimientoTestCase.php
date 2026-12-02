@@ -8,17 +8,21 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Lo que comparten las pruebas de mantenimiento: sesión iniciada, una PC con un disco y una impresora. */
+/** Lo que comparten las pruebas de mantenimiento: sesión iniciada, un técnico (usuario), una PC con un disco y una impresora. */
 abstract class MantenimientoTestCase extends TestCase
 {
     use RefreshDatabase;
 
     protected Equipo $pc;
 
+    /** El técnico que figura en los mantenimientos que se registran (no es quien tiene la sesión). */
+    protected User $tecnico;
+
     protected function setUp(): void
     {
         parent::setUp();
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->create(['name' => 'Sofía Quiroga']));
+        $this->tecnico = User::factory()->create(['name' => 'Jorge Pereyra']);
         $this->pc = Equipo::create([
             'tipo' => Equipo::PC, 'nombre' => 'PC', 'numero_inventario' => 'INF-1', 'ip' => '10.0.0.1', 'sistema_operativo' => 'Windows 11',
             'estado' => Equipo::ALTA, 'area_id' => Area::create(['nombre' => 'Guardia'])->id,
@@ -30,7 +34,7 @@ abstract class MantenimientoTestCase extends TestCase
     {
         return $cambios + [
             'equipo_id' => $this->pc->id, 'tipo_equipo' => 'pc', 'fecha' => now()->toDateString(), 'tipo' => 'correctivo',
-            'descripcion' => 'Se cambió el disco', 'tecnico' => 'Jorge Pereyra',
+            'descripcion' => 'Se cambió el disco', 'tecnico_id' => $this->tecnico->id,
         ];
     }
 
@@ -46,7 +50,7 @@ abstract class MantenimientoTestCase extends TestCase
     {
         $this->post('/mantenimientos', [
             'equipo_id' => $impresora->id, 'tipo_equipo' => 'impresora', 'fecha' => $fecha, 'tipo' => 'preventivo',
-            'descripcion' => 'Se atasca el papel', 'tecnico' => 'Jorge Pereyra', 'proveedor' => 'Servicio Técnico Cuyo',
+            'descripcion' => 'Se atasca el papel', 'tecnico_id' => $this->tecnico->id, 'proveedor' => 'Servicio Técnico Cuyo',
         ])->assertSessionHasNoErrors();
     }
 }

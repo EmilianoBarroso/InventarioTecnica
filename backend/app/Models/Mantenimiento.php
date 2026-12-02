@@ -14,7 +14,8 @@ class Mantenimiento extends Model
 
     public const TIPOS = [self::PREVENTIVO, self::CORRECTIVO];
 
-    protected $fillable = ['equipo_id', 'fecha', 'tipo', 'descripcion', 'tecnico', 'proveedor', 'fecha_regreso', 'resultado'];
+    /** `tecnico` es el nombre del técnico; `tecnico_id`, su usuario (puede faltar en los mantenimientos viejos). */
+    protected $fillable = ['equipo_id', 'fecha', 'tipo', 'descripcion', 'tecnico', 'tecnico_id', 'proveedor', 'fecha_regreso', 'resultado'];
 
     protected function casts(): array
     {
@@ -24,6 +25,12 @@ class Mantenimiento extends Model
     public function equipo(): BelongsTo
     {
         return $this->belongsTo(Equipo::class);
+    }
+
+    /** El usuario que hizo el mantenimiento (no se llama `tecnico` porque así se llama la columna con su nombre). */
+    public function responsable(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'tecnico_id');
     }
 
     public function componentes(): HasMany

@@ -39,6 +39,27 @@ class AuthTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_la_sesion_comparte_el_rol_con_su_etiqueta(): void
+    {
+        $this->actingAs(User::factory()->administrador()->create(['name' => 'Mariana Torres']))->get('/pc')
+            ->assertInertia(fn ($p) => $p->where('auth.user.nombre', 'Mariana Torres')->where('auth.user.rol', 'Administrador')->where('auth.user.administrador', true)->etc());
+
+        $this->actingAs(User::factory()->create())->get('/pc')
+            ->assertInertia(fn ($p) => $p->where('auth.user.rol', 'Usuario')->where('auth.user.administrador', false)->etc());
+    }
+
+    public function test_el_ingreso_muestra_un_usuario_de_prueba_de_cada_rol_solo_en_local(): void
+    {
+        $this->get('/ingresar')->assertInertia(fn ($p) => $p->where('usuariosDePrueba', null)->etc());
+
+        $this->app['env'] = 'local';
+        $this->get('/ingresar')->assertInertia(fn ($p) => $p
+            ->where('usuariosDePrueba.password', 'inventario')
+            ->where('usuariosDePrueba.usuarios.0.rol', 'Administrador')
+            ->where('usuariosDePrueba.usuarios.1.rol', 'Usuario')
+            ->etc());
+    }
+
     public function test_la_pagina_de_ingreso_no_se_ve_con_sesion(): void
     {
         $this->actingAs(User::factory()->create())->get('/ingresar')->assertRedirect('/');

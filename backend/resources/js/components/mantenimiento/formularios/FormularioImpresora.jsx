@@ -27,6 +27,7 @@ export default function FormularioImpresora({ equipo, mantenimiento, equipos, on
   return (
     <FormularioBase formulario={formulario}>
       <CampoEquipo formulario={formulario} tipo="impresora" equipos={equipos} />
+      <CampoTecnico formulario={formulario} tecnicos={sugerencias?.tecnicos} />
       <CampoFecha formulario={formulario} etiqueta="Fecha de envío al proveedor" />
 
       <Field
@@ -54,7 +55,6 @@ export default function FormularioImpresora({ equipo, mantenimiento, equipos, on
         etiqueta="Qué problema tiene"
         ayuda="Por ejemplo: «Se atasca el papel» o «Imprime con manchas»."
       />
-      <CampoTecnico formulario={formulario} tecnicos={sugerencias?.tecnicos} />
       <Botones formulario={formulario} mantenimiento={mantenimiento} onCerrar={onCerrar} texto="Enviar a reparación" />
     </FormularioBase>
   )

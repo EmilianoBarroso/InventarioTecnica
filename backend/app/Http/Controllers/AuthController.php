@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\IngresarRequest;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,8 +17,15 @@ class AuthController extends Controller
     public function formulario(): Response
     {
         return Inertia::render('Ingreso', [
-            'usuarioDePrueba' => app()->isLocal()
-                ? ['email' => 'soporte@hospital.uncu.edu.ar', 'password' => 'inventario']
+            // Solo en local: un usuario de cada rol, para probar lo que puede cada uno.
+            'usuariosDePrueba' => app()->isLocal()
+                ? [
+                    'password' => 'inventario',
+                    'usuarios' => [
+                        ['email' => 'soporte@hospital.uncu.edu.ar', 'rol' => User::ROLES[User::ADMINISTRADOR]],
+                        ['email' => 'jorge.pereyra@hospital.uncu.edu.ar', 'rol' => User::ROLES[User::USUARIO]],
+                    ],
+                ]
                 : null,
         ]);
     }

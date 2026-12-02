@@ -7,6 +7,7 @@ use App\Models\Equipo;
 use App\Models\Mantenimiento;
 use App\Models\MantenimientoComponente;
 use App\Models\Toner;
+use App\Models\User;
 use App\Support\SectoresDeEjemplo;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
@@ -66,6 +67,9 @@ class DatosDeEjemploSeeder extends Seeder
         // Los ids de los equipos se asignan en orden (PC 1–24, impresoras 25–32, teléfonos 33–42, routers 43–47),
         // porque las bajas, las reparaciones y los mantenimientos de abajo los usan.
         $this->vaciar();
+
+        // Los técnicos de los mantenimientos son usuarios del sistema: se cargan acá para que «Restablecer» siempre los tenga.
+        $this->call(UsuarioSeeder::class);
 
         $toner = collect([
             ['HP', 'CF258A', 4, 2],
@@ -244,11 +248,12 @@ class DatosDeEjemploSeeder extends Seeder
             [44, 'correctivo', 'Reinicios por sobrecalentamiento: se limpió y se cambió de lugar.', 'Ignacio Bustos', 22],
             [46, 'preventivo', 'Revisión de la configuración y copia de seguridad.', 'Jorge Pereyra', 8],
         ];
+        $usuarios = User::pluck('id', 'name');
         foreach ($mantenimientos as $m) {
             [$equipoId, $tipo, $descripcion, $tecnico, $dias] = $m;
             $mantenimiento = Mantenimiento::create([
                 'equipo_id' => $equipoId, 'tipo' => $tipo, 'descripcion' => $descripcion,
-                'tecnico' => $tecnico, 'fecha' => $this->dia($dias),
+                'tecnico' => $tecnico, 'tecnico_id' => $usuarios[$tecnico], 'fecha' => $this->dia($dias),
                 'proveedor' => $m[6] ?? null, // solo las impresoras: se mandan a un proveedor externo
                 'fecha_regreso' => isset($m[7]) ? $this->dia($m[7]) : null, 'resultado' => $m[8] ?? null,
             ]);

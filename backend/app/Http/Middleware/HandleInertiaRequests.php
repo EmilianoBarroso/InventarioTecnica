@@ -37,10 +37,17 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
-            // La sesión, para el menú de usuario (nombre, rol y correo).
+            // La sesión, para el menú de usuario (nombre, rol y correo). `rol` es la etiqueta («Administrador») y
+            // `administrador` dice si puede lo que solo el administrador puede.
             'auth' => [
                 'user' => $request->user()
-                    ? ['id' => $request->user()->id, 'nombre' => $request->user()->name, 'rol' => $request->user()->rol, 'email' => $request->user()->email]
+                    ? [
+                        'id' => $request->user()->id,
+                        'nombre' => $request->user()->name,
+                        'rol' => $request->user()->etiquetaRol(),
+                        'administrador' => $request->user()->esAdministrador(),
+                        'email' => $request->user()->email,
+                    ]
                     : null,
             ],
         ];

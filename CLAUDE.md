@@ -22,11 +22,11 @@ php artisan test --filter=nombreDelTest            # una sola prueba
 php artisan test tests/Feature/Mantenimientos/ImpresoraTest.php   # pruebas de un equipo (Equipos/ y Mantenimientos/, un archivo por tipo + ComunTest)
 vendor/bin/pint                   # estilo del código PHP
 php artisan migrate
-php artisan db:seed               # usuario de prueba + DatosDeEjemploSeeder
+php artisan db:seed               # usuarios de prueba + DatosDeEjemploSeeder
 ```
 
 - **Si no hay `public/hot` (Vite apagado), los cambios en JSX no se ven hasta correr `npm run build`.** Después de tocar el front: `npm run lint` y `npm run build`.
-- Usuario de prueba: `soporte@hospital.uncu.edu.ar` / `inventario`.
+- Usuarios de prueba (contraseña `inventario`): `soporte@hospital.uncu.edu.ar` (administrador) y `jorge.pereyra@hospital.uncu.edu.ar` (usuario); también existe `ignacio.bustos@hospital.uncu.edu.ar`.
 - Vite 6 y `laravel-vite-plugin` 1.x a propósito (Node 22.11; Vite 7 pide 22.12+). No actualizar.
 - No commitear `backend/.phpunit.result.cache`.
 
@@ -65,6 +65,7 @@ php artisan db:seed               # usuario de prueba + DatosDeEjemploSeeder
 - N.º de inventario e IP únicos entre **todos** los equipos de cualquier tipo; el nombre puede repetirse; el interno solo es único entre teléfonos. Una baja libera IP e interno, no el N.º de inventario.
 - Estados: alta / baja (nunca se elimina un equipo en uso, se da de baja y conserva su historial) y «en reparación», que **sigue contando como de alta** (el filtro «De alta» la incluye).
 - **Impresoras:** no se reparan en el hospital, se envían a un proveedor externo. Un mantenimiento de impresora es un «envío» (siempre correctivo, con `proveedor`), y al volver se cierra con `fecha_regreso` y `resultado` vía «Marcar como reparada» (`DELETE /equipos/{id}/reparacion`). Mientras está en el proveedor no se registran otros envíos y la interfaz muestra la etiqueta «En reparación» en lugar del botón de nuevo mantenimiento.
+- Usuarios y roles: `users.rol` es `administrador` o `usuario` (constantes y etiquetas en `User`; el pasante queda para más adelante). Los usuarios son también los técnicos: en un mantenimiento el técnico se elige de la lista (`mantenimientos.tecnico_id`, FK a `users` con `nullOnDelete`) y la columna `tecnico` guarda su nombre, que el servidor toma del usuario y no de lo que llegue. Un mantenimiento viejo cuyo técnico no coincide con ningún usuario queda sin vincular y pide elegirlo al editarlo. La sesión comparte `rol` (la etiqueta) y `administrador` con el front.
 - PC: un mantenimiento puede registrar componentes cambiados; al crearlo se actualiza la ficha de la PC y se guarda el valor anterior. Editar o eliminar el mantenimiento no toca la PC.
 - No se puede eliminar un tóner asignado a una impresora.
 - Áreas y sectores se eliminan desde la tarjeta «Ubicación» del alta (`DELETE /areas/{id}` y `/sectores/{id}`). Si tienen equipos (contando los de baja), hay que mandar `destino_area` y `destino_sector`: todos sus equipos pasan ahí (se crean si no existen) y recién después se elimina, todo en una transacción. El destino no puede ser lo que se elimina. Eliminar un área elimina también sus sectores.

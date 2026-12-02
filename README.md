@@ -21,7 +21,7 @@ El menú lateral tiene **Tablero, PC, Impresoras, Tóner, Routers y Teléfonos**
 - **Filtro por fechas en el historial:** los cuatro historiales de mantenimiento tienen los campos «Desde» y «Hasta» (se puede completar uno solo; ambos incluyen el día elegido), que se combinan con el buscador y con los desplegables Tipo y Estado. Las fechas quedan en la dirección (`?desde=…&hasta=…`) y, si «Hasta» queda antes que «Desde», se avisa.
 - **Sugerencias al escribir:** los buscadores de las listas y del historial muestran, mientras se escribe, los equipos que ya están cargados (con teclado: flechas, Enter y Esc). El selector de PC de la ventana de mantenimiento funciona igual.
 - **Nombre con sugerencias en el alta:** al escribir el nombre de una PC, impresora o router nuevo se ofrecen los nombres ya cargados de ese tipo (sin repetidos), para escribir más rápido y mantener el mismo estilo. El nombre sigue pudiendo repetirse.
-- **Listas con lo ya cargado:** al escribir la marca y el modelo de un componente se ofrece lo que ya usan otras PC (el modelo se limita a la marca escrita; lo más usado va primero). En la ventana de mantenimiento, «Técnico» ofrece los técnicos ya cargados y «Qué se hizo» muestra como botones las frases usadas antes.
+- **Listas con lo ya cargado:** al escribir la marca y el modelo de un componente se ofrece lo que ya usan otras PC (el modelo se limita a la marca escrita; lo más usado va primero). En la ventana de mantenimiento, «Técnico» es un desplegable con los usuarios del sistema (viene elegido quien tiene la sesión; no se escribe un nombre) y «Qué se hizo» muestra como botones las frases usadas antes.
 - **Anti-duplicados en el alta (todos los tipos):** si el N.º de inventario (en teléfonos, también el N.º de interno) es igual o se parece a un equipo ya cargado del mismo tipo, aparece un aviso con «Ver…» y «Registrar mantenimiento». El idéntico no deja avanzar; si solo se parece («INV-0012» y «12»), en el resumen hay que confirmar «Sí, es otro/a…» para guardar. El nombre no se compara: puede repetirse.
 - **Sistema operativo (PC):** se elige de una lista cerrada (Windows 7, Windows 10, Windows 11 o Linux), sin texto libre. Las listas, la ficha y el tablero lo muestran con un color según su soporte: Windows 11 en verde, Windows 10 en amarillo (ya sin soporte), Windows 7 en rojo y Linux en azul. Las PC cargadas antes con «Versión de Windows» se convirtieron solas («Windows 11 Pro» → «Windows 11»).
 - **Tóner:** stock con mínimo, entradas y salidas. Avisa cuando queda por debajo del mínimo, también en el tablero.
@@ -50,11 +50,11 @@ cd backend
 composer install
 npm install
 php artisan migrate
-php artisan db:seed      # usuario de prueba y datos de ejemplo
+php artisan db:seed      # usuarios de prueba y datos de ejemplo
 npm run build            # arma la interfaz (public/build)
 ```
 
-Usuario de prueba: `soporte@hospital.uncu.edu.ar` · contraseña `inventario` (se muestra en el ingreso solo en entorno local).
+Usuarios de prueba, con contraseña `inventario` (se muestran en el ingreso solo en entorno local): `soporte@hospital.uncu.edu.ar` (administrador), `jorge.pereyra@hospital.uncu.edu.ar` e `ignacio.bustos@hospital.uncu.edu.ar` (usuarios). Los usuarios son también los técnicos que se eligen al registrar un mantenimiento.
 
 Los datos de ejemplo son ficticios. «Restablecer datos de ejemplo» (pie del menú, solo en entorno local) borra lo cargado y los vuelve a poner.
 

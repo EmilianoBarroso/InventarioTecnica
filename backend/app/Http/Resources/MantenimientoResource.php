@@ -20,6 +20,7 @@ class MantenimientoResource extends JsonResource
             'tipo' => $m->tipo,
             'descripcion' => $m->descripcion,
             'tecnico' => $m->tecnico,
+            'tecnico_id' => $m->tecnico_id,
             'proveedor' => $m->proveedor,
             'fecha_regreso' => $m->fecha_regreso?->toDateString(),
             'resultado' => $m->resultado,

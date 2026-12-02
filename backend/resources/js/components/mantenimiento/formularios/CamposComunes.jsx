@@ -27,7 +27,9 @@ export function useFormularioMantenimiento({ tipo, equipo, mantenimiento, onGuar
     fecha: mantenimiento?.fecha ?? hoyISO(),
     tipo: mantenimiento?.tipo ?? 'preventivo',
     descripcion: mantenimiento?.descripcion ?? '',
-    tecnico: mantenimiento?.tecnico ?? usuario.nombre,
+    // El técnico es un usuario del sistema: un registro nuevo arranca con quien tiene la sesión. Un mantenimiento
+    // viejo cuyo técnico no es ningún usuario arranca sin elegir.
+    tecnico_id: String(mantenimiento ? (mantenimiento.tecnico_id ?? '') : usuario.id),
     ...extra,
   })
 
@@ -37,7 +39,10 @@ export function useFormularioMantenimiento({ tipo, equipo, mantenimiento, onGuar
     onGuardado()
   }
 
-  return { ...formulario, fijo, onSubmit: formulario.enviar(guardar) }
+  // El nombre con el que se cargó un mantenimiento viejo que no coincide con ningún usuario (hay que elegir el técnico).
+  const tecnicoSinVincular = mantenimiento && !mantenimiento.tecnico_id ? mantenimiento.tecnico : ''
+
+  return { ...formulario, fijo, tecnicoSinVincular, onSubmit: formulario.enviar(guardar) }
 }
 
 /** El `<form>` con el aviso general arriba. */
@@ -134,13 +139,21 @@ export function CampoTipo({ formulario }) {
   )
 }
 
-/** Fecha y tipo en una fila (los equipos que se arreglan en el hospital). */
-export function FechaYTipo({ formulario }) {
+/**
+ * Arriba del formulario de los equipos que se arreglan en el hospital: el técnico y el tipo en una fila, y debajo la
+ * fecha (a la mitad del ancho, alineada con la primera columna).
+ */
+export function TecnicoTipoYFecha({ formulario, tecnicos }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      <CampoFecha formulario={formulario} />
-      <CampoTipo formulario={formulario} />
-    </div>
+    <>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <CampoTecnico formulario={formulario} tecnicos={tecnicos} />
+        <CampoTipo formulario={formulario} />
+      </div>
+      <div className="sm:w-[calc(50%-0.5rem)]">
+        <CampoFecha formulario={formulario} />
+      </div>
+    </>
   )
 }
 
@@ -187,15 +200,27 @@ export function CampoDescripcion({
   )
 }
 
+/** El técnico se elige de la lista de usuarios del sistema (`tecnicos`: [{ id, nombre }]); no se escribe un nombre. */
 export function CampoTecnico({ formulario, tecnicos }) {
+  const opciones = (tecnicos ?? []).map((t) => ({ valor: String(t.id), etiqueta: t.nombre }))
+  const sinElegir = formulario.valores.tecnico_id === ''
   return (
-    <Field id="tecnico" etiqueta="Técnico" requerido error={formulario.errores.tecnico}>
-      <Input {...formulario.campo('tecnico')} maxLength={80} autoComplete="off" list="tecnico-lista" />
-      <datalist id="tecnico-lista">
-        {(tecnicos ?? []).map((t) => (
-          <option key={t} value={t} />
-        ))}
-      </datalist>
+    <Field
+      id="tecnico_id"
+      etiqueta="Técnico"
+      requerido
+      error={formulario.errores.tecnico_id}
+      ayuda={
+        formulario.tecnicoSinVincular
+          ? `Se cargó con el nombre «${formulario.tecnicoSinVincular}», que no es de ningún usuario: elegí el técnico de la lista.`
+          : undefined
+      }
+    >
+      <Select
+        {...formulario.campo('tecnico_id', { ayuda: Boolean(formulario.tecnicoSinVincular) })}
+        opciones={opciones}
+        placeholder={sinElegir ? 'Elegí el técnico' : undefined}
+      />
     </Field>
   )
 }

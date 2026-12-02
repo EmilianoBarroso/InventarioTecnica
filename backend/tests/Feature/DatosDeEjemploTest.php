@@ -3,10 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\Equipo;
+use App\Models\Mantenimiento;
 use App\Models\User;
 use App\Support\ComponentesPrincipales;
 use App\Support\SistemasOperativos;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\DatosDeEjemploSeeder;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -24,9 +26,34 @@ class DatosDeEjemploTest extends TestCase
         $this->assertDatabaseCount('toner', 6);
         $this->assertDatabaseCount('mantenimientos', 19);
         $this->assertDatabaseCount('areas', 14);
-        $this->assertDatabaseCount('users', 1);
+        $this->assertDatabaseCount('users', 3);
         $this->assertSame(3, Equipo::deBaja()->count());
         $this->assertSame(3, Equipo::where('estado', Equipo::REPARACION)->count());
+    }
+
+    public function test_los_usuarios_de_ejemplo_son_un_administrador_y_dos_usuarios_y_son_los_tecnicos(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $this->assertSame(
+            ['Mariana Torres' => 'administrador', 'Jorge Pereyra' => 'usuario', 'Ignacio Bustos' => 'usuario'],
+            User::orderBy('id')->pluck('rol', 'name')->all(),
+        );
+        $this->assertSame(0, Mantenimiento::whereNull('tecnico_id')->count(), 'todos los mantenimientos tienen su técnico vinculado');
+        foreach (Mantenimiento::with('responsable')->get() as $m) {
+            $this->assertSame($m->tecnico, $m->responsable->name);
+        }
+    }
+
+    public function test_restablecer_vuelve_a_cargar_los_usuarios_que_faltan(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        User::where('name', 'Jorge Pereyra')->delete();
+
+        $this->seed(DatosDeEjemploSeeder::class);
+
+        $this->assertDatabaseCount('users', 3);
+        $this->assertSame(0, Mantenimiento::whereNull('tecnico_id')->count());
     }
 
     public function test_cada_equipo_de_ejemplo_tiene_un_sector_de_su_misma_area(): void

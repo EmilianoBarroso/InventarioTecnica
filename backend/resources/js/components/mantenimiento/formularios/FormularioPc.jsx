@@ -17,8 +17,7 @@ import {
   Botones,
   CampoDescripcion,
   CampoEquipo,
-  CampoTecnico,
-  FechaYTipo,
+  TecnicoTipoYFecha,
   FormularioBase,
   useFormularioMantenimiento,
 } from './CamposComunes'
@@ -173,7 +172,7 @@ function ComponentesCambiados({ filas, errores, pc, pcs, reemplazos, edicion, on
   )
 }
 
-/** Mantenimiento de una PC: fecha, tipo, componentes cambiados, qué se hizo y técnico. */
+/** Mantenimiento de una PC: técnico, tipo, fecha, componentes cambiados y qué se hizo. */
 export default function FormularioPc({ equipo, mantenimiento, equipos, onCerrar, onGuardado }) {
   // Las sugerencias (técnicos, frases, repuestos) y las PC cargadas llegan con la página que abre este modal.
   const { sugerencias, pcs: listaPcs, equipos: listaEquipos } = usePage().props
@@ -209,7 +208,7 @@ export default function FormularioPc({ equipo, mantenimiento, equipos, onCerrar,
   return (
     <FormularioBase formulario={formulario}>
       <CampoEquipo formulario={formulario} tipo="pc" equipos={equipos} />
-      <FechaYTipo formulario={formulario} />
+      <TecnicoTipoYFecha formulario={formulario} tecnicos={sugerencias?.tecnicos} />
       <ComponentesCambiados
         filas={valores.componentes}
         errores={errores}
@@ -222,7 +221,6 @@ export default function FormularioPc({ equipo, mantenimiento, equipos, onCerrar,
         onAgregar={agregarFila}
       />
       <CampoDescripcion formulario={formulario} frases={sugerencias?.descripciones} />
-      <CampoTecnico formulario={formulario} tecnicos={sugerencias?.tecnicos} />
       <Botones formulario={formulario} mantenimiento={mantenimiento} onCerrar={onCerrar} />
     </FormularioBase>
   )
