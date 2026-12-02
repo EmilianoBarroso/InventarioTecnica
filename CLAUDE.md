@@ -4,13 +4,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Proyecto
 
-Inventario de equipos informáticos del Hospital Universitario. Todo el sistema vive en `backend/`: Laravel 12 + Inertia + React 19 + Tailwind 4, MySQL `inventario` (Laragon). No hay API aparte. La carpeta `frontend/` es la versión anterior con datos simulados: no se usa ni se modifica.
+Inventario de equipos informáticos del Hospital Universitario. Un solo sistema: Laravel 12 + Inertia + React 19 + Tailwind 4, MySQL `inventario` (Laragon). No hay API aparte ni carpetas separadas.
 
 Todo (código, comentarios, mensajes de error, textos de la interfaz, commits) está en **español rioplatense** («Indicá», «Revisá», «Elegí»). Mantener ese estilo.
 
 La interfaz sigue la *Plantilla de interfaz HU* y el *Manual de Marca HU* (Montserrat, azul `#003764`, dorado `#C7A36E`, modo claro y oscuro).
 
-## Comandos (desde `backend/`)
+## Comandos
 
 ```bash
 php artisan serve                 # http://127.0.0.1:8000 (usar el PHP de Laragon, no el de XAMPP del PATH)

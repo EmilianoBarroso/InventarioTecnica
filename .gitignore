@@ -1,16 +1,17 @@
-# Backend
-/backend/node_modules/
-/backend/vendor/
-/backend/.env
-/backend/.env.local
-/backend/.env.*.local
-/backend/storage/
-/backend/bootstrap/cache/
-/backend/public/build/
-/backend/public/hot/
-/backend/public/storage/
-/backend/.phpunit.cache/
-/backend/.phpactor.json
+# Laravel
+/node_modules/
+/vendor/
+/.env
+/.env.local
+/.env.*.local
+/storage/
+/bootstrap/cache/
+/public/build/
+/public/hot/
+/public/storage/
+/.phpunit.cache/
+/.phpactor.json
+/phpstan.neon
 
 # IDE
 .vscode/

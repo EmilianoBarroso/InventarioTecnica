@@ -2,9 +2,7 @@
 
 Sistema del Hospital Universitario para inventariar equipos informáticos.
 
-Es **un solo sistema**: Laravel 12 (PHP 8.3 o más) con Inertia y React 19 + Tailwind 4, todo en la carpeta `backend/`. Laravel entrega las pantallas y guarda los datos en MySQL (base `inventario`, en Laragon). No hay un front aparte ni una API aparte.
-
-> La carpeta `frontend/` es la versión anterior (React con datos simulados en el navegador). Quedó como referencia y ya no se usa.
+Es **un solo sistema**: Laravel 12 (PHP 8.3 o más) con Inertia y React 19 + Tailwind 4. Laravel entrega las pantallas y guarda los datos en MySQL (base `inventario`, en Laragon). No hay un front aparte ni una API aparte.
 
 La interfaz sigue la *Plantilla de interfaz HU* y el *Manual de Marca HU* (Montserrat, azul `#003764`, dorado `#C7A36E`, modo claro y oscuro). Los logos y el favicon vienen de <https://github.com/developershu/proyectimages>.
 
@@ -38,7 +36,6 @@ Reglas: el N.º de inventario y la IP no se repiten entre ningún equipo, sea de
 Necesita Laragon con **MySQL** iniciado y la base `inventario` creada.
 
 ```bash
-cd backend
 php artisan serve        # http://127.0.0.1:8000
 ```
 
@@ -47,7 +44,6 @@ Usá el PHP de Laragon (8.3 o 8.5), no el de XAMPP del PATH. En el `.env`: `DB_C
 La primera vez, o para empezar de cero:
 
 ```bash
-cd backend
 composer install
 npm install
 php artisan migrate
@@ -83,5 +79,4 @@ Las listas llegan completas con la página y el buscador, los filtros y la pagin
 ## Pendiente
 
 - Ilustraciones de Storyset (estilo «Pana», celeste) para los estados vacíos: `Vacio` ya acepta la prop `ilustracion`.
-- Borrar la carpeta `frontend/` (versión anterior) cuando se confirme que ya no hace falta.
 - Los celulares no están contemplados: «Teléfonos» son solo fijos con número de interno.
