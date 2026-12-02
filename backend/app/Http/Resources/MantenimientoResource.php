@@ -19,6 +19,13 @@ class MantenimientoResource extends JsonResource
             'fecha' => $m->fecha->toDateString(),
             // Cuándo se registró (fecha y hora, en hora local): no cambia aunque se edite el mantenimiento.
             'registrado' => $m->created_at?->format('Y-m-d H:i'),
+            // Los cambios de fecha que hizo un administrador, del más viejo al más nuevo.
+            'cambios_fecha' => $m->cambiosFecha->map(fn ($c) => [
+                'fecha_anterior' => $c->fecha_anterior->toDateString(),
+                'fecha_nueva' => $c->fecha_nueva->toDateString(),
+                'cuando' => $c->created_at?->format('Y-m-d H:i'),
+                'usuario' => $c->usuario,
+            ])->values(),
             'tipo' => $m->tipo,
             'descripcion' => $m->descripcion,
             'tecnico' => $m->tecnico,

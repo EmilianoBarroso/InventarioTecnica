@@ -37,4 +37,10 @@ class Mantenimiento extends Model
     {
         return $this->hasMany(MantenimientoComponente::class)->orderBy('orden');
     }
+
+    /** Las veces que un administrador le cambió la fecha, de la más vieja a la más nueva. */
+    public function cambiosFecha(): HasMany
+    {
+        return $this->hasMany(MantenimientoCambioFecha::class)->orderBy('id');
+    }
 }

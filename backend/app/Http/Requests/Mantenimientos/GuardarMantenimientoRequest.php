@@ -59,6 +59,6 @@ abstract class GuardarMantenimientoRequest extends FormRequest
     {
         $actual = $this->route('mantenimiento');
 
-        return $this->servicio()->limpiar($this->all(), $actual instanceof Mantenimiento ? $actual : null);
+        return $this->servicio()->limpiar($this->all(), $actual instanceof Mantenimiento ? $actual : null, $this->user());
     }
 }

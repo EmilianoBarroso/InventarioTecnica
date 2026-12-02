@@ -136,6 +136,121 @@ class ComunTest extends MantenimientoTestCase
         $this->assertSame('2026-11-27 10:00', $mantenimiento->created_at->format('Y-m-d H:i'));
     }
 
+    /** Registra un mantenimiento el 27/11 y vuelve al 2/12 (a las 15:00) con la sesión de un administrador. */
+    private function registradoElDia27ConAdministrador(): Mantenimiento
+    {
+        $this->travelTo(Carbon::parse('2026-11-27 10:00'));
+        $this->post('/mantenimientos', $this->datos())->assertSessionHasNoErrors();
+        $this->travelTo(Carbon::parse('2026-12-02 15:00'));
+        $this->actingAs(User::factory()->administrador()->create(['name' => 'Mariana Torres']));
+
+        return Mantenimiento::firstOrFail();
+    }
+
+    public function test_el_administrador_puede_cambiar_la_fecha_y_queda_registrado(): void
+    {
+        $mantenimiento = $this->registradoElDia27ConAdministrador();
+
+        $this->put("/mantenimientos/{$mantenimiento->id}", $this->datos(['fecha' => '2026-11-25', 'descripcion' => 'Corregido']))
+            ->assertSessionHasNoErrors();
+
+        $mantenimiento->refresh();
+        $this->assertSame('2026-11-25', $mantenimiento->fecha->toDateString());
+        $this->assertSame('2026-11-27 10:00', $mantenimiento->created_at->format('Y-m-d H:i'), 'la hora de registro no cambia nunca');
+        $this->assertCount(1, $mantenimiento->cambiosFecha);
+        $cambio = $mantenimiento->cambiosFecha->first();
+        $this->assertSame('2026-11-27', $cambio->fecha_anterior->toDateString());
+        $this->assertSame('2026-11-25', $cambio->fecha_nueva->toDateString());
+        $this->assertSame('Mariana Torres', $cambio->usuario);
+        $this->assertSame(auth()->id(), $cambio->user_id);
+        $this->assertSame('2026-12-02 15:00', $cambio->created_at->format('Y-m-d H:i'));
+        $this->assertSame('Se cambió el disco', $cambio->descripcion, 'guarda la descripción de antes de la edición');
+    }
+
+    public function test_si_el_administrador_no_cambia_la_fecha_no_queda_registro(): void
+    {
+        $mantenimiento = $this->registradoElDia27ConAdministrador();
+
+        $this->put("/mantenimientos/{$mantenimiento->id}", $this->datos(['fecha' => '2026-11-27']))->assertSessionHasNoErrors();
+        $this->put("/mantenimientos/{$mantenimiento->id}", $this->datos(['descripcion' => 'Otra']))->assertSessionHasNoErrors();
+
+        $this->assertSame('2026-11-27', $mantenimiento->refresh()->fecha->toDateString());
+        $this->assertDatabaseCount('mantenimiento_cambios_fecha', 0);
+    }
+
+    public function test_el_usuario_comun_no_cambia_la_fecha_ni_deja_registro(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-27 10:00'));
+        $this->post('/mantenimientos', $this->datos());
+        $this->travelTo(Carbon::parse('2026-12-02 15:00'));
+        $mantenimiento = Mantenimiento::first();
+
+        $this->put("/mantenimientos/{$mantenimiento->id}", $this->datos(['fecha' => '2026-11-20']))->assertSessionHasNoErrors();
+
+        $this->assertSame('2026-11-27', $mantenimiento->refresh()->fecha->toDateString());
+        $this->assertDatabaseCount('mantenimiento_cambios_fecha', 0);
+    }
+
+    public function test_la_fecha_que_cambia_el_administrador_se_valida(): void
+    {
+        $mantenimiento = $this->registradoElDia27ConAdministrador();
+
+        $this->put("/mantenimientos/{$mantenimiento->id}", $this->datos(['fecha' => '2026-12-03']))
+            ->assertSessionHasErrors(['fecha' => 'La fecha no puede ser posterior a hoy.']);
+        foreach (['mañana', '2026-02-30', '27/11/2026'] as $invalida) {
+            $this->put("/mantenimientos/{$mantenimiento->id}", $this->datos(['fecha' => $invalida]))
+                ->assertSessionHasErrors(['fecha' => 'Indicá una fecha válida.']);
+        }
+
+        $this->assertSame('2026-11-27', $mantenimiento->refresh()->fecha->toDateString());
+        $this->assertDatabaseCount('mantenimiento_cambios_fecha', 0);
+    }
+
+    public function test_el_administrador_no_puede_fijar_la_fecha_al_registrar(): void
+    {
+        $this->actingAs(User::factory()->administrador()->create());
+        $this->travelTo(Carbon::parse('2026-12-02 09:00'));
+
+        $this->post('/mantenimientos', $this->datos(['fecha' => '2026-11-01']))->assertSessionHasNoErrors();
+
+        $this->assertSame('2026-12-02', Mantenimiento::first()->fecha->toDateString());
+    }
+
+    public function test_el_historial_trae_los_cambios_de_fecha(): void
+    {
+        $mantenimiento = $this->registradoElDia27ConAdministrador();
+        $this->put("/mantenimientos/{$mantenimiento->id}", $this->datos(['fecha' => '2026-11-25']));
+        $this->put("/mantenimientos/{$mantenimiento->id}", $this->datos(['fecha' => '2026-11-24']));
+
+        $this->get('/pc/mantenimientos')->assertInertia(fn ($p) => $p
+            ->where('mantenimientos.0.fecha', '2026-11-24')
+            ->where('mantenimientos.0.cambios_fecha.0', ['fecha_anterior' => '2026-11-27', 'fecha_nueva' => '2026-11-25', 'cuando' => '2026-12-02 15:00', 'usuario' => 'Mariana Torres'])
+            ->where('mantenimientos.0.cambios_fecha.1.fecha_anterior', '2026-11-25')
+            ->etc());
+    }
+
+    public function test_eliminar_el_mantenimiento_elimina_sus_cambios_de_fecha(): void
+    {
+        $mantenimiento = $this->registradoElDia27ConAdministrador();
+        $this->put("/mantenimientos/{$mantenimiento->id}", $this->datos(['fecha' => '2026-11-25']));
+
+        $this->delete("/mantenimientos/{$mantenimiento->id}")->assertSessionHasNoErrors();
+
+        $this->assertDatabaseCount('mantenimiento_cambios_fecha', 0);
+    }
+
+    public function test_eliminar_al_administrador_conserva_su_nombre_en_el_cambio(): void
+    {
+        $mantenimiento = $this->registradoElDia27ConAdministrador();
+        $this->put("/mantenimientos/{$mantenimiento->id}", $this->datos(['fecha' => '2026-11-25']));
+
+        User::where('name', 'Mariana Torres')->delete();
+
+        $cambio = $mantenimiento->cambiosFecha()->first();
+        $this->assertNull($cambio->user_id);
+        $this->assertSame('Mariana Torres', $cambio->usuario);
+    }
+
     public function test_el_historial_trae_cuando_se_registro_cada_mantenimiento(): void
     {
         $this->travelTo(Carbon::parse('2026-11-30 10:32'));

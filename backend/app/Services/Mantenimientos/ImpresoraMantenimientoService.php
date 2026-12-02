@@ -40,14 +40,17 @@ class ImpresoraMantenimientoService extends MantenimientoBase
 
     protected function erroresPropios(array $d): array
     {
-        if ($d['proveedor'] === '') {
-            return ['proveedor' => 'Indicá a qué proveedor se envió.'];
+        $errores = [];
+        if ($d['fecha_regreso'] && $this->esFechaValida($d['fecha']) && $d['fecha'] > $d['fecha_regreso']) {
+            $errores['fecha'] = 'La fecha de envío no puede ser posterior al regreso.';
         }
-        if (mb_strlen($d['proveedor']) > 120) {
-            return ['proveedor' => 'Es demasiado largo (máximo 120 caracteres).'];
+        if ($d['proveedor'] === '') {
+            $errores['proveedor'] = 'Indicá a qué proveedor se envió.';
+        } elseif (mb_strlen($d['proveedor']) > 120) {
+            $errores['proveedor'] = 'Es demasiado largo (máximo 120 caracteres).';
         }
 
-        return [];
+        return $errores;
     }
 
     /**

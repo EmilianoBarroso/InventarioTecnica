@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import Alert from '@/components/ui/Alert'
 import Button from '@/components/ui/Button'
-import { Buscador, Field, Select, Textarea } from '@/components/ui/Campos'
+import { Buscador, Field, Input, Select, Textarea } from '@/components/ui/Campos'
 import Icon from '@/components/ui/Icon'
 import { useAuth } from '@/hooks/contexto'
 import { useFormulario } from '@/hooks/useFormulario'
@@ -30,6 +30,8 @@ export function useFormularioMantenimiento({ tipo, equipo, mantenimiento, onGuar
     // El técnico es un usuario del sistema: un registro nuevo arranca con quien tiene la sesión. Un mantenimiento
     // viejo cuyo técnico no es ningún usuario arranca sin elegir.
     tecnico_id: String(mantenimiento ? (mantenimiento.tecnico_id ?? '') : usuario.id),
+    // Solo la usa el administrador al editar: para los demás el servidor ignora la fecha que llegue.
+    fecha: mantenimiento?.fecha ?? '',
     ...extra,
   })
 
@@ -42,8 +44,9 @@ export function useFormularioMantenimiento({ tipo, equipo, mantenimiento, onGuar
   // El nombre con el que se cargó un mantenimiento viejo que no coincide con ningún usuario (hay que elegir el técnico).
   const tecnicoSinVincular = mantenimiento && !mantenimiento.tecnico_id ? mantenimiento.tecnico : ''
 
-  // La fecha no es un campo: la pone el sistema (ver AvisoFecha).
-  return { ...formulario, fijo, mantenimiento, tecnicoSinVincular, onSubmit: formulario.enviar(guardar) }
+  // La fecha la pone el sistema al registrar; al editar, solo un administrador puede cambiarla (ver AvisoFecha).
+  const puedeCambiarFecha = Boolean(mantenimiento) && usuario.administrador
+  return { ...formulario, fijo, mantenimiento, tecnicoSinVincular, puedeCambiarFecha, onSubmit: formulario.enviar(guardar) }
 }
 
 /** El `<form>` con el aviso general arriba. */
@@ -125,22 +128,67 @@ export function CampoEquipo({ formulario, tipo, equipos }) {
 
 const Negrita = ({ children }) => <b className="font-semibold text-title">{children}</b>
 
+/** Los cambios de fecha de un mantenimiento: «28/11/2026 → 25/11/2026», y debajo cuándo y quién. */
+function CambiosDeFecha({ cambios }) {
+  return (
+    <div>
+      <p className="font-semibold text-title">Cambios de fecha</p>
+      <ul className="mt-1.5 flex flex-col gap-2">
+        {cambios.map((c) => (
+          <li key={`${c.cuando}-${c.fecha_nueva}`} className="flex items-start gap-2">
+            <Icon name="edit_calendar" size={16} className="mt-px" />
+            <div>
+              <div className="font-semibold text-title">
+                {fechaCorta(c.fecha_anterior)} → {fechaCorta(c.fecha_nueva)}
+              </div>
+              <div>
+                el {fechaYHora(c.cuando)} · {c.usuario || 'Usuario eliminado'}
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/** La fecha editable, solo para el administrador al editar. `envio`: es el envío de una impresora al proveedor. */
+function CampoFecha({ formulario, envio }) {
+  return (
+    <Field
+      id="fecha"
+      etiqueta={envio ? 'Fecha de envío al proveedor' : 'Fecha del mantenimiento'}
+      requerido
+      error={formulario.errores.fecha}
+      ayuda="Si la cambiás, queda registrado quién la cambió y cuándo."
+    >
+      <Input {...formulario.campo('fecha', { ayuda: true })} type="date" max={hoyISO()} />
+    </Field>
+  )
+}
+
 /**
  * La fecha del mantenimiento no se pide: la pone el sistema, con el día y la hora en que se registra. Este aviso lo
- * cuenta y, al editar, muestra cuándo se registró y la fecha que quedó. `envio`: es el envío de una impresora al proveedor.
+ * cuenta y, al editar, muestra cuándo se registró, la fecha que quedó y los cambios de fecha, si los hubo. Un
+ * administrador, al editar, ve además la fecha como campo para corregirla. `envio`: es el envío de una impresora al proveedor.
  */
 export function AvisoFecha({ formulario, envio = false }) {
   const m = formulario.mantenimiento
+  const cambios = m?.cambios_fecha ?? []
   const lineas = m
     ? [
         ['schedule', <>Registrado el <Negrita>{fechaYHora(m.registrado)}</Negrita></>],
-        [
-          'event',
-          <>
-            {envio ? 'Fecha de envío' : 'Fecha del mantenimiento'}: <Negrita>{fechaCorta(m.fecha)}</Negrita>. Solo un administrador puede
-            cambiarla.
-          </>,
-        ],
+        ...(formulario.puedeCambiarFecha
+          ? []
+          : [
+              [
+                'event',
+                <>
+                  {envio ? 'Fecha de envío' : 'Fecha del mantenimiento'}: <Negrita>{fechaCorta(m.fecha)}</Negrita>. Solo un
+                  administrador puede cambiarla.
+                </>,
+              ],
+            ]),
       ]
     : [
         [
@@ -157,17 +205,21 @@ export function AvisoFecha({ formulario, envio = false }) {
         ],
       ]
   return (
-    <div
-      role="note"
-      className="flex flex-col gap-3 rounded-xl border border-line-soft bg-primary-faint px-4 py-3 text-[13px] text-muted dark:bg-white/5"
-    >
-      {lineas.map(([icono, texto]) => (
-        <p key={icono} className="flex items-start gap-2">
-          <Icon name={icono} size={16} className="mt-px" />
-          <span>{texto}</span>
-        </p>
-      ))}
-    </div>
+    <>
+      {formulario.puedeCambiarFecha && <CampoFecha formulario={formulario} envio={envio} />}
+      <div
+        role="note"
+        className="flex flex-col gap-3 rounded-xl border border-line-soft bg-primary-faint px-4 py-3 text-[13px] text-muted dark:bg-white/5"
+      >
+        {lineas.map(([icono, texto]) => (
+          <p key={icono} className="flex items-start gap-2">
+            <Icon name={icono} size={16} className="mt-px" />
+            <span>{texto}</span>
+          </p>
+        ))}
+        {cambios.length > 0 && <CambiosDeFecha cambios={cambios} />}
+      </div>
+    </>
   )
 }
 

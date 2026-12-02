@@ -4,6 +4,7 @@ namespace Tests\Feature\Mantenimientos;
 
 use App\Models\Equipo;
 use App\Models\Mantenimiento;
+use App\Models\User;
 
 /** Impresoras: envíos al proveedor y regreso (`ImpresoraMantenimientoService` y `ImpresoraService::marcarReparada`). */
 class ImpresoraTest extends MantenimientoTestCase
@@ -69,6 +70,42 @@ class ImpresoraTest extends MantenimientoTestCase
             ->assertSessionHasErrors(['fecha' => 'La fecha no puede ser posterior a hoy.']);
         $this->assertSame(Equipo::REPARACION, $impresora->fresh()->estado);
         $this->assertNull(Mantenimiento::first()->fecha_regreso);
+    }
+
+    public function test_el_administrador_corrige_la_fecha_de_envio_pero_no_despues_del_regreso(): void
+    {
+        $impresora = $this->impresora();
+        $this->enviarImpresora($impresora, now()->subDays(5)->toDateString());
+        $this->delete("/equipos/{$impresora->id}/reparacion", ['fecha' => now()->subDay()->toDateString(), 'resultado' => 'Cambio de rodillos']);
+        $envio = Mantenimiento::first();
+        $this->actingAs(User::factory()->administrador()->create());
+        $datos = fn (string $fecha) => [
+            'equipo_id' => $impresora->id, 'tipo_equipo' => 'impresora', 'descripcion' => 'Se atasca el papel',
+            'tecnico_id' => $this->tecnico->id, 'proveedor' => 'Servicio Técnico Cuyo', 'fecha' => $fecha,
+        ];
+
+        $this->put("/mantenimientos/{$envio->id}", $datos(now()->toDateString()))
+            ->assertSessionHasErrors(['fecha' => 'La fecha de envío no puede ser posterior al regreso.']);
+        $this->assertSame(now()->subDays(5)->toDateString(), $envio->refresh()->fecha->toDateString());
+
+        $this->put("/mantenimientos/{$envio->id}", $datos(now()->subDays(6)->toDateString()))->assertSessionHasNoErrors();
+        $this->assertSame(now()->subDays(6)->toDateString(), $envio->refresh()->fecha->toDateString());
+        $this->assertCount(1, $envio->cambiosFecha);
+    }
+
+    public function test_cambiar_la_fecha_del_envio_en_curso_actualiza_la_de_reparacion_de_la_impresora(): void
+    {
+        $impresora = $this->impresora();
+        $this->enviarImpresora($impresora, now()->subDays(2)->toDateString());
+        $envio = Mantenimiento::first();
+        $this->actingAs(User::factory()->administrador()->create());
+
+        $this->put("/mantenimientos/{$envio->id}", [
+            'equipo_id' => $impresora->id, 'tipo_equipo' => 'impresora', 'descripcion' => 'Se atasca el papel',
+            'tecnico_id' => $this->tecnico->id, 'proveedor' => 'Servicio Técnico Cuyo', 'fecha' => now()->subDays(4)->toDateString(),
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(now()->subDays(4)->toDateString(), $impresora->fresh()->fecha_reparacion->toDateString());
     }
 
     public function test_no_se_envia_dos_veces_una_impresora_que_esta_en_el_proveedor(): void

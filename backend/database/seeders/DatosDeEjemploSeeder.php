@@ -252,14 +252,17 @@ class DatosDeEjemploSeeder extends Seeder
             [46, 'preventivo', 'Revisión de la configuración y copia de seguridad.', 'Jorge Pereyra', 8],
         ];
         $usuarios = User::pluck('id', 'name');
-        foreach ($mantenimientos as $m) {
+        foreach ($mantenimientos as $indice => $m) {
             [$equipoId, $tipo, $descripcion, $tecnico, $dias] = $m;
-            $mantenimiento = Mantenimiento::create([
+            $mantenimiento = new Mantenimiento([
                 'equipo_id' => $equipoId, 'tipo' => $tipo, 'descripcion' => $descripcion,
                 'tecnico' => $tecnico, 'tecnico_id' => $usuarios[$tecnico], 'fecha' => $this->dia($dias),
                 'proveedor' => $m[6] ?? null, // solo las impresoras: se mandan a un proveedor externo
                 'fecha_regreso' => isset($m[7]) ? $this->dia($m[7]) : null, 'resultado' => $m[8] ?? null,
             ]);
+            // Se registraron el día de su fecha, en horario de trabajo.
+            $mantenimiento->created_at = $mantenimiento->updated_at = $this->dia($dias)->setTime(8 + $indice % 9, ($indice * 13) % 60);
+            $mantenimiento->save();
             foreach ($m[5] ?? [] as $orden => [$componente, $accion, $nuevo]) {
                 $campos = ['nombre' => '', 'marca' => '', 'modelo' => ''];
                 $anterior = '';
@@ -276,13 +279,33 @@ class DatosDeEjemploSeeder extends Seeder
                 ] + $campos);
             }
         }
+        $this->conCambioDeFecha();
+    }
+
+    /**
+     * Un mantenimiento al que un administrador le corrigió la fecha: se registró un día y, al día siguiente, el
+     * administrador la pasó a dos días antes (era cuando de verdad se hizo).
+     */
+    private function conCambioDeFecha(): void
+    {
+        $mantenimiento = Mantenimiento::where('equipo_id', 13)->firstOrFail();
+        $registrada = $mantenimiento->fecha->copy();
+        $administrador = User::where('rol', User::ADMINISTRADOR)->orderBy('id')->firstOrFail();
+
+        $mantenimiento->update(['fecha' => $registrada->copy()->subDays(2)]);
+        $cambio = $mantenimiento->cambiosFecha()->make([
+            'fecha_anterior' => $registrada, 'fecha_nueva' => $registrada->copy()->subDays(2),
+            'user_id' => $administrador->id, 'usuario' => $administrador->name, 'descripcion' => $mantenimiento->descripcion,
+        ]);
+        $cambio->created_at = $registrada->copy()->addDay()->setTime(11, 5);
+        $cambio->save();
     }
 
     /** Deja las tablas vacías para poder repetir el seeder («Restablecer datos de ejemplo»). */
     private function vaciar(): void
     {
         Schema::disableForeignKeyConstraints();
-        foreach (['mantenimiento_componentes', 'mantenimientos', 'componentes', 'equipos', 'toner', 'sectores', 'areas'] as $tabla) {
+        foreach (['mantenimiento_cambios_fecha', 'mantenimiento_componentes', 'mantenimientos', 'componentes', 'equipos', 'toner', 'sectores', 'areas'] as $tabla) {
             DB::table($tabla)->truncate();
         }
         Schema::enableForeignKeyConstraints();

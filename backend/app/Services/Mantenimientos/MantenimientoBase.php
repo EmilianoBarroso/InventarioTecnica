@@ -38,17 +38,25 @@ abstract class MantenimientoBase
     }
 
     /**
-     * Los datos del formulario, recortados. La fecha no viene del formulario: la pone el sistema. Un mantenimiento
-     * nuevo lleva la de hoy; al editar (`$actual`) se conserva la que ya tiene, llegue lo que llegue.
+     * Los datos del formulario, recortados. La fecha no se pide al registrar: la pone el sistema (la de hoy). Al editar
+     * (`$actual`) se conserva la que ya tiene, llegue lo que llegue, salvo que `$usuario` sea administrador: él puede
+     * corregirla (y queda registrado, ver `actualizar`).
      */
-    public function limpiar(array $datos, ?Mantenimiento $actual = null): array
+    public function limpiar(array $datos, ?Mantenimiento $actual = null, ?User $usuario = null): array
     {
         // El técnico es un usuario del sistema: se elige por id y se guarda también su nombre.
         $tecnico = User::find((int) ($datos['tecnico_id'] ?? 0));
 
+        $fecha = $actual ? $actual->fecha->toDateString() : $this->hoy();
+        if ($actual && $usuario?->esAdministrador() && filled($datos['fecha'] ?? null)) {
+            $fecha = trim((string) $datos['fecha']);
+        }
+
         $limpio = [
             'equipo_id' => (int) ($datos['equipo_id'] ?? 0) ?: null,
-            'fecha' => $actual ? $actual->fecha->toDateString() : $this->hoy(),
+            'fecha' => $fecha,
+            // Cuándo volvió una impresora: la fecha de envío no puede quedar después (no se guarda desde acá).
+            'fecha_regreso' => $actual?->fecha_regreso?->toDateString(),
             'tipo' => Texto::limpio($datos['tipo'] ?? null),
             'descripcion' => Texto::limpio($datos['descripcion'] ?? null),
             'tecnico_id' => $tecnico?->id,
@@ -82,6 +90,12 @@ abstract class MantenimientoBase
             $errores['equipo_id'] = $aviso;
         }
 
+        if (! $this->esFechaValida($d['fecha'])) {
+            $errores['fecha'] = 'Indicá una fecha válida.';
+        } elseif ($d['fecha'] > $this->hoy()) {
+            $errores['fecha'] = 'La fecha no puede ser posterior a hoy.';
+        }
+
         if (! in_array($d['tipo'], Mantenimiento::TIPOS, true)) {
             $errores['tipo'] = 'Elegí el tipo de mantenimiento.';
         }
@@ -93,6 +107,14 @@ abstract class MantenimientoBase
         }
 
         return $errores + $this->erroresPropios($d);
+    }
+
+    /** Una fecha `AAAA-MM-DD` que existe en el calendario. */
+    protected function esFechaValida(string $fecha): bool
+    {
+        $f = \DateTimeImmutable::createFromFormat('!Y-m-d', $fecha);
+
+        return $f !== false && $f->format('Y-m-d') === $fecha;
     }
 
     /** Si el equipo (de alta) no admite un mantenimiento nuevo, el aviso; si lo admite, null. */
@@ -124,11 +146,21 @@ abstract class MantenimientoBase
         });
     }
 
-    public function actualizar(Mantenimiento $mantenimiento, array $d): Mantenimiento
+    /** `$usuario`: quien edita; si cambia la fecha, queda registrado en `cambiosFecha`. */
+    public function actualizar(Mantenimiento $mantenimiento, array $d, ?User $usuario = null): Mantenimiento
     {
-        return DB::transaction(function () use ($mantenimiento, $d) {
+        return DB::transaction(function () use ($mantenimiento, $d, $usuario) {
             $d = $this->antesDeActualizar($mantenimiento, $d);
+            $fechaAnterior = $mantenimiento->fecha->toDateString();
+            $descripcionAnterior = $mantenimiento->descripcion;
             $mantenimiento->update(collect($d)->only(self::COLUMNAS)->all());
+            if ($d['fecha'] !== $fechaAnterior) {
+                // La descripción es la de antes de guardar: si en la misma edición se cambió, la original queda acá.
+                $mantenimiento->cambiosFecha()->create([
+                    'fecha_anterior' => $fechaAnterior, 'fecha_nueva' => $d['fecha'],
+                    'user_id' => $usuario?->id, 'usuario' => $usuario?->name ?? '', 'descripcion' => $descripcionAnterior,
+                ]);
+            }
             $mantenimiento->componentes()->delete();
             $this->guardarComponentes($mantenimiento, $d['componentes']);
             $this->despuesDeGuardar($mantenimiento, false);

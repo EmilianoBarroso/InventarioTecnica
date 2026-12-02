@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Equipo;
 use App\Models\Mantenimiento;
+use App\Models\MantenimientoCambioFecha;
 use App\Models\MantenimientoComponente;
 use App\Models\User;
 use App\Support\ComponentesPrincipales;
@@ -44,6 +45,25 @@ class DatosDeEjemploTest extends TestCase
         foreach (Mantenimiento::with('responsable')->get() as $m) {
             $this->assertSame($m->tecnico, $m->responsable->name);
         }
+    }
+
+    public function test_los_mantenimientos_de_ejemplo_se_registraron_en_su_fecha_y_uno_tiene_un_cambio_de_fecha(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        foreach (Mantenimiento::with('cambiosFecha')->get() as $m) {
+            if ($m->cambiosFecha->isEmpty()) {
+                $this->assertSame($m->fecha->toDateString(), $m->created_at->toDateString());
+            }
+            $this->assertGreaterThanOrEqual(8, $m->created_at->hour);
+            $this->assertLessThan(17, $m->created_at->hour);
+        }
+        $this->assertDatabaseCount('mantenimiento_cambios_fecha', 1);
+        $cambio = MantenimientoCambioFecha::with('mantenimiento')->first();
+        $this->assertSame('Mariana Torres', $cambio->usuario);
+        $this->assertTrue($cambio->fecha_nueva->lt($cambio->fecha_anterior));
+        $this->assertSame($cambio->fecha_nueva->toDateString(), $cambio->mantenimiento->fecha->toDateString());
+        $this->assertSame($cambio->fecha_anterior->toDateString(), $cambio->mantenimiento->created_at->toDateString());
     }
 
     public function test_restablecer_vuelve_a_cargar_los_usuarios_que_faltan(): void

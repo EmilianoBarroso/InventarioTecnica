@@ -25,7 +25,7 @@ class MantenimientoController extends Controller
             'tipo' => $tipo,
             'mantenimientos' => MantenimientoResource::collection(
                 Mantenimiento::whereHas('equipo', fn ($q) => $q->where('tipo', $tipo))
-                    ->with(['componentes', 'equipo.area', 'equipo.sector'])
+                    ->with(['componentes', 'cambiosFecha', 'equipo.area', 'equipo.sector'])
                     ->orderByDesc('fecha')->orderByDesc('id')->get(),
             ),
             'equipos' => EquipoResource::collection(
@@ -48,7 +48,7 @@ class MantenimientoController extends Controller
     {
         $tipo = $this->tipoDe($request) ?? $mantenimiento->equipo?->tipo;
         $datos = GuardarMantenimientoRequest::para($tipo)->datos();
-        MantenimientoBase::para($tipo)->actualizar($mantenimiento->load('componentes'), $datos);
+        MantenimientoBase::para($tipo)->actualizar($mantenimiento->load('componentes'), $datos, $request->user());
 
         return back();
     }

@@ -3,12 +3,13 @@ import { Link } from '@/lib/navegacion'
 import Badge from '@/components/ui/Badge'
 import Button from '@/components/ui/Button'
 import ModalReparada from '@/components/equipos/ModalReparada'
+import Icon from '@/components/ui/Icon'
 import { MenuFila } from '@/components/ui/Menu'
 import { Confirmar } from '@/components/ui/Modal'
 import { Fila, Principal, Tabla, Td, Th } from '@/components/ui/Tabla'
 import { useToast } from '@/hooks/contexto'
 import { estaDeBaja, ubicacion } from '@/lib/equipo'
-import { fechaMedia } from '@/lib/fechas'
+import { fechaCorta, fechaMedia } from '@/lib/fechas'
 import { TIPOS } from '@/lib/tipos'
 import { equiposApi } from '@/services/equipos'
 import { mantenimientosApi } from '@/services/mantenimientos'
@@ -86,7 +87,17 @@ export default function TablaMantenimientos({ items, tipo = 'pc', sinPc = false,
         <tbody>
           {items.map((m) => (
             <Fila key={m.id}>
-              <Td className="min-w-24">{fechaMedia(m.fecha)}</Td>
+              <Td className="min-w-24">
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                  {fechaMedia(m.fecha)}
+                  {m.cambios_fecha?.length > 0 && (
+                    <span title={`Se cambió la fecha: antes era ${fechaCorta(m.cambios_fecha[0].fecha_anterior)}`} className="inline-flex">
+                      <Icon name="edit_calendar" size={16} />
+                      <span className="sr-only">Se cambió la fecha: antes era {fechaCorta(m.cambios_fecha[0].fecha_anterior)}</span>
+                    </span>
+                  )}
+                </span>
+              </Td>
               {!sinPc && (
                 <Td>
                   {m.equipo ? (
