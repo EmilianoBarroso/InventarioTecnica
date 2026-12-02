@@ -10,6 +10,7 @@ use App\Services\Mantenimientos\MantenimientoBase;
 use App\Services\Mantenimientos\PcMantenimientoService;
 use App\Services\Mantenimientos\RouterMantenimientoService;
 use App\Services\Mantenimientos\TelefonoMantenimientoService;
+use Illuminate\Support\Carbon;
 
 /** Reglas comunes del mantenimiento de los cuatro equipos (`MantenimientoBase`). */
 class ComunTest extends MantenimientoTestCase
@@ -104,11 +105,47 @@ class ComunTest extends MantenimientoTestCase
     public function test_valida_con_los_mensajes_del_front(): void
     {
         $this->post('/mantenimientos', ['tipo_equipo' => 'pc'])->assertSessionHasErrors([
-            'equipo_id' => 'Elegí la PC.', 'fecha' => 'Indicá la fecha del mantenimiento.', 'tipo' => 'Elegí el tipo de mantenimiento.',
+            'equipo_id' => 'Elegí la PC.', 'tipo' => 'Elegí el tipo de mantenimiento.',
             'descripcion' => 'Contá qué se hizo.', 'tecnico_id' => 'Elegí el técnico.',
-        ]);
-        $this->post('/mantenimientos', $this->datos(['fecha' => now()->addDay()->toDateString()]))
-            ->assertSessionHasErrors(['fecha' => 'La fecha no puede ser posterior a hoy.']);
+        ])->assertSessionDoesntHaveErrors('fecha'); // la fecha no se pide: la pone el sistema
+    }
+
+    public function test_la_fecha_la_pone_el_sistema_y_no_la_que_llegue(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-02 09:30'));
+
+        $this->post('/mantenimientos', $this->datos(['fecha' => '2020-01-15']))->assertSessionHasNoErrors();
+        $this->post('/mantenimientos', $this->datos(['fecha' => now()->addDays(3)->toDateString()]))->assertSessionHasNoErrors();
+
+        $this->assertSame(['2026-12-02', '2026-12-02'], Mantenimiento::orderBy('id')->get()->map(fn ($m) => $m->fecha->toDateString())->all());
+        $this->assertSame('2026-12-02 09:30', Mantenimiento::first()->created_at->format('Y-m-d H:i'));
+    }
+
+    public function test_al_editar_se_conserva_la_fecha_aunque_llegue_otra(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-27 10:00'));
+        $this->post('/mantenimientos', $this->datos());
+        $this->travelTo(Carbon::parse('2026-12-02 15:00'));
+        $mantenimiento = Mantenimiento::first();
+
+        $this->put("/mantenimientos/{$mantenimiento->id}", $this->datos(['descripcion' => 'Corregido', 'fecha' => '2026-12-01']))->assertSessionHasNoErrors();
+
+        $mantenimiento->refresh();
+        $this->assertSame('Corregido', $mantenimiento->descripcion);
+        $this->assertSame('2026-11-27', $mantenimiento->fecha->toDateString());
+        $this->assertSame('2026-11-27 10:00', $mantenimiento->created_at->format('Y-m-d H:i'));
+    }
+
+    public function test_el_historial_trae_cuando_se_registro_cada_mantenimiento(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-30 10:32'));
+        $this->post('/mantenimientos', $this->datos());
+        $this->travelBack();
+
+        $this->get('/pc/mantenimientos')->assertInertia(fn ($p) => $p
+            ->where('mantenimientos.0.fecha', '2026-11-30')
+            ->where('mantenimientos.0.registrado', '2026-11-30 10:32')
+            ->etc());
     }
 
     public function test_no_mezcla_tipos_de_equipo(): void

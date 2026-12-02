@@ -33,6 +33,7 @@ const largo = new Intl.DateTimeFormat('es-AR', {
   year: 'numeric',
 })
 const medio = new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'short', year: 'numeric' })
+const corta = new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })
 const mesCorto = new Intl.DateTimeFormat('es-AR', { month: 'short' })
 const mesLargo = new Intl.DateTimeFormat('es-AR', { month: 'long', year: 'numeric' })
 
@@ -46,6 +47,19 @@ export function fechaLarga(iso) {
 export function fechaMedia(iso) {
   const f = aFecha(iso)
   return f ? medio.format(f).replace('.', '') : '—'
+}
+
+/** «30/11/2026» */
+export function fechaCorta(iso) {
+  const f = aFecha(iso)
+  return f ? corta.format(f) : '—'
+}
+
+/** «30/11/2026 a las 10:32», desde un texto 'AAAA-MM-DD HH:MM'. */
+export function fechaYHora(texto) {
+  if (!texto) return '—'
+  const [dia, hora] = String(texto).split(' ')
+  return hora ? `${fechaCorta(dia)} a las ${hora}` : fechaCorta(dia)
 }
 
 /** «oct» */

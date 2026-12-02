@@ -13,7 +13,7 @@ class ImpresoraTest extends MantenimientoTestCase
         $impresora = $this->impresora();
 
         $this->post('/mantenimientos', [
-            'equipo_id' => $impresora->id, 'tipo_equipo' => 'impresora', 'fecha' => now()->toDateString(), 'tipo' => 'correctivo',
+            'equipo_id' => $impresora->id, 'tipo_equipo' => 'impresora', 'tipo' => 'correctivo',
             'descripcion' => '', 'tecnico_id' => $this->tecnico->id, 'proveedor' => '',
         ])->assertSessionHasErrors([
             'descripcion' => 'Contá qué problema tiene la impresora.', 'proveedor' => 'Indicá a qué proveedor se envió.',
@@ -25,10 +25,7 @@ class ImpresoraTest extends MantenimientoTestCase
         $impresora = $this->impresora();
         $fecha = now()->subDays(2)->toDateString();
 
-        $this->post('/mantenimientos', [
-            'equipo_id' => $impresora->id, 'tipo_equipo' => 'impresora', 'fecha' => $fecha, 'tipo' => 'correctivo',
-            'descripcion' => 'Se atasca el papel', 'tecnico_id' => $this->tecnico->id, 'proveedor' => 'Servicio Técnico Cuyo',
-        ])->assertSessionHasNoErrors();
+        $this->enviarImpresora($impresora, $fecha);
 
         $impresora->refresh();
         $this->assertSame(Equipo::REPARACION, $impresora->estado);
@@ -80,7 +77,7 @@ class ImpresoraTest extends MantenimientoTestCase
         $this->enviarImpresora($impresora, now()->subDays(2)->toDateString());
 
         $this->post('/mantenimientos', [
-            'equipo_id' => $impresora->id, 'tipo_equipo' => 'impresora', 'fecha' => now()->toDateString(), 'tipo' => 'correctivo',
+            'equipo_id' => $impresora->id, 'tipo_equipo' => 'impresora', 'tipo' => 'correctivo',
             'descripcion' => 'Otra vez', 'tecnico_id' => $this->tecnico->id, 'proveedor' => 'Servicio Técnico Cuyo',
         ])->assertSessionHasErrors(['equipo_id' => 'Esa impresora ya está en el proveedor: marcala como reparada cuando vuelva.']);
     }

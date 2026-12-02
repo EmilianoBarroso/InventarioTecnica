@@ -1,18 +1,19 @@
 import { useMemo, useState } from 'react'
 import Alert from '@/components/ui/Alert'
 import Button from '@/components/ui/Button'
-import { Buscador, Field, Input, Select, Textarea } from '@/components/ui/Campos'
+import { Buscador, Field, Select, Textarea } from '@/components/ui/Campos'
+import Icon from '@/components/ui/Icon'
 import { useAuth } from '@/hooks/contexto'
 import { useFormulario } from '@/hooks/useFormulario'
 import { ubicacion } from '@/lib/equipo'
-import { hoyISO } from '@/lib/fechas'
+import { fechaCorta, fechaYHora, hoyISO } from '@/lib/fechas'
 import { OPCIONES_MANTENIMIENTO, TIPOS } from '@/lib/tipos'
 import { coincide, normalizar, sugerir } from '@/lib/utils'
 import { mantenimientosApi } from '@/services/mantenimientos'
 
 /*
  * Las piezas que comparten los formularios de mantenimiento de cada equipo (FormularioPc, FormularioImpresora…):
- * el estado del formulario, elegir el equipo, fecha, tipo, descripción, técnico y los botones.
+ * el estado del formulario, elegir el equipo, técnico, tipo, el aviso de la fecha, descripción y los botones.
  */
 
 /**
@@ -24,7 +25,6 @@ export function useFormularioMantenimiento({ tipo, equipo, mantenimiento, onGuar
   const fijo = equipo ?? mantenimiento?.equipo ?? null
   const formulario = useFormulario({
     equipo_id: fijo?.id ?? mantenimiento?.equipo_id ?? '',
-    fecha: mantenimiento?.fecha ?? hoyISO(),
     tipo: mantenimiento?.tipo ?? 'preventivo',
     descripcion: mantenimiento?.descripcion ?? '',
     // El técnico es un usuario del sistema: un registro nuevo arranca con quien tiene la sesión. Un mantenimiento
@@ -42,7 +42,8 @@ export function useFormularioMantenimiento({ tipo, equipo, mantenimiento, onGuar
   // El nombre con el que se cargó un mantenimiento viejo que no coincide con ningún usuario (hay que elegir el técnico).
   const tecnicoSinVincular = mantenimiento && !mantenimiento.tecnico_id ? mantenimiento.tecnico : ''
 
-  return { ...formulario, fijo, tecnicoSinVincular, onSubmit: formulario.enviar(guardar) }
+  // La fecha no es un campo: la pone el sistema (ver AvisoFecha).
+  return { ...formulario, fijo, mantenimiento, tecnicoSinVincular, onSubmit: formulario.enviar(guardar) }
 }
 
 /** El `<form>` con el aviso general arriba. */
@@ -122,11 +123,51 @@ export function CampoEquipo({ formulario, tipo, equipos }) {
   )
 }
 
-export function CampoFecha({ formulario, etiqueta = 'Fecha' }) {
+const Negrita = ({ children }) => <b className="font-semibold text-title">{children}</b>
+
+/**
+ * La fecha del mantenimiento no se pide: la pone el sistema, con el día y la hora en que se registra. Este aviso lo
+ * cuenta y, al editar, muestra cuándo se registró y la fecha que quedó. `envio`: es el envío de una impresora al proveedor.
+ */
+export function AvisoFecha({ formulario, envio = false }) {
+  const m = formulario.mantenimiento
+  const lineas = m
+    ? [
+        ['schedule', <>Registrado el <Negrita>{fechaYHora(m.registrado)}</Negrita></>],
+        [
+          'event',
+          <>
+            {envio ? 'Fecha de envío' : 'Fecha del mantenimiento'}: <Negrita>{fechaCorta(m.fecha)}</Negrita>. Solo un administrador puede
+            cambiarla.
+          </>,
+        ],
+      ]
+    : [
+        [
+          'schedule',
+          envio ? (
+            <>
+              La <Negrita>fecha y la hora de envío</Negrita> al proveedor se registran solas (hoy, {fechaCorta(hoyISO())}).
+            </>
+          ) : (
+            <>
+              Se registra solo, con la <Negrita>fecha y la hora de hoy</Negrita> ({fechaCorta(hoyISO())}).
+            </>
+          ),
+        ],
+      ]
   return (
-    <Field id="fecha" etiqueta={etiqueta} requerido error={formulario.errores.fecha}>
-      <Input {...formulario.campo('fecha')} type="date" max={hoyISO()} />
-    </Field>
+    <div
+      role="note"
+      className="flex flex-col gap-3 rounded-xl border border-line-soft bg-primary-faint px-4 py-3 text-[13px] text-muted dark:bg-white/5"
+    >
+      {lineas.map(([icono, texto]) => (
+        <p key={icono} className="flex items-start gap-2">
+          <Icon name={icono} size={16} className="mt-px" />
+          <span>{texto}</span>
+        </p>
+      ))}
+    </div>
   )
 }
 
@@ -140,8 +181,8 @@ export function CampoTipo({ formulario }) {
 }
 
 /**
- * Arriba del formulario de los equipos que se arreglan en el hospital: el técnico y el tipo en una fila, y debajo la
- * fecha (a la mitad del ancho, alineada con la primera columna).
+ * Arriba del formulario de los equipos que se arreglan en el hospital: el técnico y el tipo en una fila, y debajo el
+ * aviso de la fecha.
  */
 export function TecnicoTipoYFecha({ formulario, tecnicos }) {
   return (
@@ -150,9 +191,7 @@ export function TecnicoTipoYFecha({ formulario, tecnicos }) {
         <CampoTecnico formulario={formulario} tecnicos={tecnicos} />
         <CampoTipo formulario={formulario} />
       </div>
-      <div className="sm:w-[calc(50%-0.5rem)]">
-        <CampoFecha formulario={formulario} />
-      </div>
+      <AvisoFecha formulario={formulario} />
     </>
   )
 }

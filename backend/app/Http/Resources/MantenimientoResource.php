@@ -17,6 +17,8 @@ class MantenimientoResource extends JsonResource
             'id' => $m->id,
             'equipo_id' => $m->equipo_id,
             'fecha' => $m->fecha->toDateString(),
+            // Cuándo se registró (fecha y hora, en hora local): no cambia aunque se edite el mantenimiento.
+            'registrado' => $m->created_at?->format('Y-m-d H:i'),
             'tipo' => $m->tipo,
             'descripcion' => $m->descripcion,
             'tecnico' => $m->tecnico,

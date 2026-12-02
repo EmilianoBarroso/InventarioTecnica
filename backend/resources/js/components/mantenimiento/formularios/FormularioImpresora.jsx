@@ -1,10 +1,10 @@
 import { usePage } from '@inertiajs/react'
 import { Field, Input } from '@/components/ui/Campos'
 import {
+  AvisoFecha,
   Botones,
   CampoDescripcion,
   CampoEquipo,
-  CampoFecha,
   CampoTecnico,
   FormularioBase,
   useFormularioMantenimiento,
@@ -28,7 +28,7 @@ export default function FormularioImpresora({ equipo, mantenimiento, equipos, on
     <FormularioBase formulario={formulario}>
       <CampoEquipo formulario={formulario} tipo="impresora" equipos={equipos} />
       <CampoTecnico formulario={formulario} tecnicos={sugerencias?.tecnicos} />
-      <CampoFecha formulario={formulario} etiqueta="Fecha de envío al proveedor" />
+      <AvisoFecha formulario={formulario} envio />
 
       <Field
         id="proveedor"

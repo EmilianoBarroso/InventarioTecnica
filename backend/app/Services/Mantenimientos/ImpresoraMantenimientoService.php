@@ -33,11 +33,6 @@ class ImpresoraMantenimientoService extends MantenimientoBase
         return $equipo->estaEnReparacion() ? 'Esa impresora ya está en el proveedor: marcala como reparada cuando vuelva.' : null;
     }
 
-    protected function mensajeFecha(): string
-    {
-        return 'Indicá la fecha en que se envió al proveedor.';
-    }
-
     protected function mensajeDescripcion(): string
     {
         return 'Contá qué problema tiene la impresora.';

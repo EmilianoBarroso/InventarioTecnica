@@ -6,6 +6,7 @@ use App\Models\Area;
 use App\Models\Equipo;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 /** Lo que comparten las pruebas de mantenimiento: sesión iniciada, un técnico (usuario), una PC con un disco y una impresora. */
@@ -33,7 +34,7 @@ abstract class MantenimientoTestCase extends TestCase
     protected function datos(array $cambios = []): array
     {
         return $cambios + [
-            'equipo_id' => $this->pc->id, 'tipo_equipo' => 'pc', 'fecha' => now()->toDateString(), 'tipo' => 'correctivo',
+            'equipo_id' => $this->pc->id, 'tipo_equipo' => 'pc', 'tipo' => 'correctivo',
             'descripcion' => 'Se cambió el disco', 'tecnico_id' => $this->tecnico->id,
         ];
     }
@@ -46,11 +47,14 @@ abstract class MantenimientoTestCase extends TestCase
         ]);
     }
 
+    /** La fecha la pone el sistema, así que para registrar un envío «de hace unos días» hay que viajar a ese día. */
     protected function enviarImpresora(Equipo $impresora, string $fecha): void
     {
+        $this->travelTo(Carbon::parse($fecha)->setTime(10, 0));
         $this->post('/mantenimientos', [
-            'equipo_id' => $impresora->id, 'tipo_equipo' => 'impresora', 'fecha' => $fecha, 'tipo' => 'preventivo',
+            'equipo_id' => $impresora->id, 'tipo_equipo' => 'impresora', 'tipo' => 'preventivo',
             'descripcion' => 'Se atasca el papel', 'tecnico_id' => $this->tecnico->id, 'proveedor' => 'Servicio Técnico Cuyo',
         ])->assertSessionHasNoErrors();
+        $this->travelBack();
     }
 }

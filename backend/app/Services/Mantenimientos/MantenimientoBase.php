@@ -12,8 +12,8 @@ use App\Support\TiposEquipo;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Lo que es igual en el mantenimiento de los cuatro equipos: equipo del tipo correcto y no de baja, fecha, tipo,
- * qué se hizo y técnico (un usuario del sistema); alta, edición y eliminación; sugerencias al escribir.
+ * Lo que es igual en el mantenimiento de los cuatro equipos: equipo del tipo correcto y no de baja, tipo,
+ * qué se hizo y técnico (un usuario del sistema); la fecha la pone el sistema; alta, edición y eliminación; sugerencias al escribir.
  * Lo propio de cada uno está en su service (`PcMantenimientoService`, `ImpresoraMantenimientoService`…).
  */
 abstract class MantenimientoBase
@@ -37,15 +37,18 @@ abstract class MantenimientoBase
         });
     }
 
-    /** Los datos del formulario, recortados. */
-    public function limpiar(array $datos): array
+    /**
+     * Los datos del formulario, recortados. La fecha no viene del formulario: la pone el sistema. Un mantenimiento
+     * nuevo lleva la de hoy; al editar (`$actual`) se conserva la que ya tiene, llegue lo que llegue.
+     */
+    public function limpiar(array $datos, ?Mantenimiento $actual = null): array
     {
         // El técnico es un usuario del sistema: se elige por id y se guarda también su nombre.
         $tecnico = User::find((int) ($datos['tecnico_id'] ?? 0));
 
         $limpio = [
             'equipo_id' => (int) ($datos['equipo_id'] ?? 0) ?: null,
-            'fecha' => Texto::limpio($datos['fecha'] ?? null),
+            'fecha' => $actual ? $actual->fecha->toDateString() : $this->hoy(),
             'tipo' => Texto::limpio($datos['tipo'] ?? null),
             'descripcion' => Texto::limpio($datos['descripcion'] ?? null),
             'tecnico_id' => $tecnico?->id,
@@ -77,11 +80,6 @@ abstract class MantenimientoBase
             $errores['equipo_id'] = $aviso;
         }
 
-        if ($d['fecha'] === '' || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $d['fecha'])) {
-            $errores['fecha'] = $this->mensajeFecha();
-        } elseif ($d['fecha'] > $this->hoy()) {
-            $errores['fecha'] = 'La fecha no puede ser posterior a hoy.';
-        }
         if (! in_array($d['tipo'], Mantenimiento::TIPOS, true)) {
             $errores['tipo'] = 'Elegí el tipo de mantenimiento.';
         }
@@ -99,11 +97,6 @@ abstract class MantenimientoBase
     protected function noAdmiteNuevos(Equipo $equipo): ?string
     {
         return null;
-    }
-
-    protected function mensajeFecha(): string
-    {
-        return 'Indicá la fecha del mantenimiento.';
     }
 
     protected function mensajeDescripcion(): string
