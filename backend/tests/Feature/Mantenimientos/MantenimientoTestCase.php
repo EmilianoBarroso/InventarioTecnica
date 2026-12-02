@@ -9,7 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
-/** Lo que comparten las pruebas de mantenimiento: sesión iniciada, un técnico (usuario), una PC con un disco y una impresora. */
+/** Lo que comparten las pruebas de mantenimiento: sesión iniciada, un técnico (usuario), una PC con sus tres componentes principales y una impresora. */
 abstract class MantenimientoTestCase extends TestCase
 {
     use RefreshDatabase;
@@ -28,7 +28,10 @@ abstract class MantenimientoTestCase extends TestCase
             'tipo' => Equipo::PC, 'nombre' => 'PC', 'numero_inventario' => 'INF-1', 'ip' => '10.0.0.1', 'sistema_operativo' => 'Windows 11',
             'estado' => Equipo::ALTA, 'area_id' => Area::create(['nombre' => 'Guardia'])->id,
         ]);
-        $this->pc->componentes()->create(['tipo' => 'Disco', 'nombre' => 'WD Blue', 'marca' => 'WD', 'modelo' => '500', 'orden' => 0]);
+        // Los tres componentes principales, como en el alta: procesador (marca y modelo), RAM y disco (tipo en nombre, capacidad en modelo).
+        $this->pc->componentes()->create(['tipo' => 'Procesador', 'nombre' => '', 'marca' => 'Intel', 'modelo' => 'Core i5-7400', 'orden' => 0]);
+        $this->pc->componentes()->create(['tipo' => 'Memoria RAM', 'nombre' => 'DDR4', 'marca' => '', 'modelo' => '8 GB', 'orden' => 1]);
+        $this->pc->componentes()->create(['tipo' => 'Disco', 'nombre' => 'HDD', 'marca' => 'WD', 'modelo' => '500 GB', 'orden' => 2]);
     }
 
     protected function datos(array $cambios = []): array

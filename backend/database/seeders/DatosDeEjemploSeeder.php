@@ -8,6 +8,7 @@ use App\Models\Mantenimiento;
 use App\Models\MantenimientoComponente;
 use App\Models\Toner;
 use App\Models\User;
+use App\Support\ComponentesPrincipales;
 use App\Support\SectoresDeEjemplo;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
@@ -226,15 +227,17 @@ class DatosDeEjemploSeeder extends Seeder
         }
 
         // [equipo (id), tipo, qué se hizo, técnico, días atrás, componentes cambiados (opcional, solo PC)]
+        // Un componente cambiado es [componente, acción, por cuál]: para el procesador, la RAM y el disco son sus campos
+        // (nombre = tipo, modelo = capacidad, marca) y la ficha de la PC queda con lo reemplazado; para el resto, un texto.
         $mantenimientos = [
             [3, 'preventivo', 'Limpieza interna y cambio de pasta térmica.', 'Jorge Pereyra', 240],
-            [10, 'correctivo', 'Reemplazo del disco rígido por falla; se restauró la imagen.', 'Ignacio Bustos', 180, [['Disco', 'reemplazado', 'Kingston A400 480 GB']]],
+            [10, 'correctivo', 'Reemplazo del disco rígido por falla; se restauró la imagen.', 'Ignacio Bustos', 180, [['Disco', 'reemplazado', ['nombre' => 'SSD', 'modelo' => '480 GB', 'marca' => 'Kingston']]]],
             [1, 'preventivo', 'Limpieza interna y actualización de controladores.', 'Jorge Pereyra', 150],
             [5, 'correctivo', 'No encendía: se reemplazó la fuente de alimentación.', 'Ignacio Bustos', 120, [['Fuente', 'reemplazado', 'Fuente 500 W']]],
             [13, 'preventivo', 'Limpieza interna y revisión del disco.', 'Jorge Pereyra', 95],
             [7, 'correctivo', 'Reinstalación de Windows y de los programas del consultorio.', 'Ignacio Bustos', 70],
             [16, 'preventivo', 'Cambio de pasta térmica y limpieza.', 'Jorge Pereyra', 48],
-            [3, 'correctivo', 'Falla de la memoria RAM: se reemplazó el módulo.', 'Ignacio Bustos', 30, [['Memoria RAM', 'reemplazado', 'Kingston DDR4 8 GB']]],
+            [3, 'correctivo', 'Falla de la memoria RAM: se reemplazó el módulo.', 'Ignacio Bustos', 30, [['Memoria RAM', 'reemplazado', ['nombre' => 'DDR4', 'modelo' => '8 GB', 'marca' => 'Kingston']]]],
             [20, 'preventivo', 'Limpieza interna y chequeo del disco.', 'Jorge Pereyra', 12],
             [10, 'preventivo', 'Revisión de la conexión serial con el analizador.', 'Ignacio Bustos', 4],
             // Impresoras: en vez de qué se hizo, el problema por el que se mandaron al proveedor.
@@ -257,11 +260,20 @@ class DatosDeEjemploSeeder extends Seeder
                 'proveedor' => $m[6] ?? null, // solo las impresoras: se mandan a un proveedor externo
                 'fecha_regreso' => isset($m[7]) ? $this->dia($m[7]) : null, 'resultado' => $m[8] ?? null,
             ]);
-            foreach ($m[5] ?? [] as $orden => [$componente, $accion, $detalle]) {
+            foreach ($m[5] ?? [] as $orden => [$componente, $accion, $nuevo]) {
+                $campos = ['nombre' => '', 'marca' => '', 'modelo' => ''];
+                $anterior = '';
+                if (is_array($nuevo)) {
+                    $campos = $nuevo + $campos;
+                    $nuevo = ComponentesPrincipales::texto($componente, $campos);
+                    $ficha = $equipos[$equipoId - 1]->componentes()->where('tipo', $componente)->first();
+                    $anterior = ComponentesPrincipales::texto($componente, $ficha->only(['nombre', 'marca', 'modelo']));
+                    $ficha->update($campos);
+                }
                 MantenimientoComponente::create([
-                    'mantenimiento_id' => $mantenimiento->id, 'componente' => $componente,
-                    'accion' => $accion, 'detalle' => $detalle, 'anterior' => '', 'orden' => $orden,
-                ]);
+                    'mantenimiento_id' => $mantenimiento->id, 'componente' => $componente, 'accion' => $accion,
+                    'detalle' => $nuevo, 'anterior' => $anterior, 'orden' => $orden,
+                ] + $campos);
             }
         }
     }

@@ -5,14 +5,22 @@ namespace App\Services\Mantenimientos;
 use App\Models\Equipo;
 use App\Models\Mantenimiento;
 use App\Models\MantenimientoComponente;
+use App\Support\ComponentesPrincipales;
 use App\Support\Texto;
 
 /**
  * Mantenimiento de las PC: además de lo común, los «Componentes cambiados». Al registrar, lo reemplazado queda en
  * la ficha de la PC y en cada fila se guarda qué había antes. Editar o eliminar no toca la PC.
+ *
+ * Si se reemplaza el procesador, la memoria RAM o el disco (ver `ComponentesPrincipales`), se cargan los mismos campos
+ * que en el alta de la PC (con los mismos mensajes) y la ficha queda completa. `detalle` (por cuál se reemplazó) se arma
+ * con esos campos para el historial y el buscador. Los otros componentes siguen con un texto libre en `detalle`.
  */
 class PcMantenimientoService extends MantenimientoBase
 {
+    /** Largo máximo de cada campo del componente reemplazado (así `detalle`, que los junta, entra en 200 caracteres). */
+    private const MAXIMO_CAMPO = 60;
+
     public function tipo(): string
     {
         return Equipo::PC;
@@ -22,13 +30,33 @@ class PcMantenimientoService extends MantenimientoBase
     {
         foreach ($datos['componentes'] ?? [] as $c) {
             $c = is_array($c) ? $c : [];
-            $reparado = ($c['accion'] ?? '') === MantenimientoComponente::REPARADO;
-            $limpio['componentes'][] = [
-                'componente' => Texto::limpio($c['componente'] ?? null),
-                'accion' => $reparado ? MantenimientoComponente::REPARADO : MantenimientoComponente::REEMPLAZADO,
-                'detalle' => $reparado ? '' : Texto::limpio($c['detalle'] ?? null),
+            $componente = Texto::limpio($c['componente'] ?? null);
+            $principal = ComponentesPrincipales::nombre($componente);
+            $fila = [
+                'componente' => $principal ?? $componente,
+                'accion' => ($c['accion'] ?? '') === MantenimientoComponente::REPARADO ? MantenimientoComponente::REPARADO : MantenimientoComponente::REEMPLAZADO,
+                'detalle' => '',
+                'nombre' => '',
+                'marca' => '',
+                'modelo' => '',
                 'anterior' => '',
             ];
+
+            if ($fila['accion'] === MantenimientoComponente::REEMPLAZADO) {
+                $fila['detalle'] = Texto::limpio($c['detalle'] ?? null);
+                if ($principal) {
+                    foreach (ComponentesPrincipales::ORDEN[$principal] as $campo) {
+                        $fila[$campo] = Texto::limpio($c[$campo] ?? null);
+                    }
+                    // Con los campos cargados, el texto se arma con ellos. Sin ninguno, queda el texto libre de un
+                    // mantenimiento viejo al editarlo; al registrar uno nuevo, `erroresPropios` pide los campos.
+                    $conCampos = collect(ComponentesPrincipales::ORDEN[$principal])->contains(fn ($campo) => $fila[$campo] !== '');
+                    if ($conCampos || $limpio['nuevo']) {
+                        $fila['detalle'] = ComponentesPrincipales::texto($principal, $fila);
+                    }
+                }
+            }
+            $limpio['componentes'][] = $fila;
         }
 
         return $limpio;
@@ -39,11 +67,36 @@ class PcMantenimientoService extends MantenimientoBase
         $errores = [];
         foreach ($d['componentes'] as $i => $c) {
             if ($c['componente'] === '') {
-                $errores["componentes.$i.componente"] = 'Indicá qué componente es.';
-            } elseif ($c['accion'] === MantenimientoComponente::REEMPLAZADO && $c['detalle'] === '') {
-                $errores["componentes.$i.detalle"] = 'Indicá por cuál se reemplazó.';
-            } elseif (mb_strlen($c['componente']) > 80 || mb_strlen($c['detalle']) > 200) {
+                $errores["componentes.$i.componente"] = 'Elegí el componente.';
+
+                continue;
+            }
+            if (mb_strlen($c['componente']) > 80) {
                 $errores["componentes.$i.componente"] = 'Es demasiado largo.';
+
+                continue;
+            }
+            if ($c['accion'] !== MantenimientoComponente::REEMPLAZADO) {
+                continue;
+            }
+
+            $config = ComponentesPrincipales::de($c['componente']);
+            $deMantenimientoViejo = $c['detalle'] !== '' && $c['nombre'] === '' && $c['marca'] === '' && $c['modelo'] === '';
+            if ($config && ! $deMantenimientoViejo) {
+                foreach ($config['campos'] as $campo => $mensaje) {
+                    if ($c[$campo] === '') {
+                        $errores["componentes.$i.$campo"] = $mensaje;
+                    }
+                }
+                foreach (ComponentesPrincipales::ORDEN[ComponentesPrincipales::nombre($c['componente'])] as $campo) {
+                    if (mb_strlen($c[$campo]) > self::MAXIMO_CAMPO && ! isset($errores["componentes.$i.$campo"])) {
+                        $errores["componentes.$i.$campo"] = 'Es demasiado largo (máximo '.self::MAXIMO_CAMPO.' caracteres).';
+                    }
+                }
+            } elseif ($c['detalle'] === '') {
+                $errores["componentes.$i.detalle"] = 'Indicá por cuál se reemplazó.';
+            } elseif (mb_strlen($c['detalle']) > 200) {
+                $errores["componentes.$i.detalle"] = 'Es demasiado largo.';
             }
         }
 
@@ -65,15 +118,16 @@ class PcMantenimientoService extends MantenimientoBase
                 continue;
             }
             $actual = $pc->componentes->first(fn ($c) => Texto::normalizar($c->tipo) === Texto::normalizar($fila['componente']));
-            $fila['anterior'] = $actual ? $this->texto($actual) : '';
-            // El texto libre queda en «nombre» del componente; marca y modelo se vacían porque ya no corresponden al anterior.
+            $fila['anterior'] = $actual ? ComponentesPrincipales::texto($actual->tipo, $actual->only(['nombre', 'marca', 'modelo'])) : '';
+            // El procesador, la RAM y el disco pasan a la ficha con sus campos (el procesador no tiene «nombre»). El texto
+            // libre de los otros queda en «nombre» del componente y se vacían marca y modelo, que ya no corresponden.
+            $nuevos = ComponentesPrincipales::nombre($fila['componente'])
+                ? ['nombre' => $fila['nombre'], 'marca' => $fila['marca'], 'modelo' => $fila['modelo']]
+                : ['nombre' => $fila['detalle'], 'marca' => '', 'modelo' => ''];
             if ($actual) {
-                $actual->update(['nombre' => $fila['detalle'], 'marca' => '', 'modelo' => '']);
+                $actual->update($nuevos);
             } else {
-                $pc->componentes()->create([
-                    'tipo' => $fila['componente'], 'nombre' => $fila['detalle'], 'marca' => '', 'modelo' => '',
-                    'orden' => $pc->componentes->count(),
-                ]);
+                $pc->componentes()->create(['tipo' => $fila['componente'], 'orden' => $pc->componentes->count()] + $nuevos);
             }
         }
         unset($fila);
@@ -93,12 +147,5 @@ class PcMantenimientoService extends MantenimientoBase
         unset($fila);
 
         return $d;
-    }
-
-    /** «Core i5-12400 Intel»: el componente en una sola línea (nombre, marca y modelo). */
-    private function texto($componente): string
-    {
-        return collect([$componente->nombre, $componente->marca, $componente->modelo])
-            ->map(fn ($t) => trim((string) $t))->filter()->implode(' ');
     }
 }

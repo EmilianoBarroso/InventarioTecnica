@@ -55,6 +55,8 @@ abstract class MantenimientoBase
             'tecnico' => $tecnico?->name ?? '',
             'proveedor' => null,
             'componentes' => [],
+            // Si es un alta (no una edición): hay reglas que solo valen al registrar (ver `PcMantenimientoService`).
+            'nuevo' => $actual === null,
         ];
 
         return $this->limpiarPropio($limpio, $datos);

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Equipo;
 use App\Models\Mantenimiento;
+use App\Models\MantenimientoComponente;
 use App\Models\User;
 use App\Support\ComponentesPrincipales;
 use App\Support\SistemasOperativos;
@@ -96,7 +97,23 @@ class DatosDeEjemploTest extends TestCase
         $this->assertSame(['SSD', '480 GB'], [$primera->get(2)->nombre, $primera->get(2)->modelo]);
         $core2 = Equipo::where('numero_inventario', 'INF-0010')->first()->componentes;
         $this->assertSame(['DDR3', '4 GB'], [$core2->firstWhere('tipo', 'Memoria RAM')->nombre, $core2->firstWhere('tipo', 'Memoria RAM')->modelo]);
-        $this->assertSame(['HDD', '500 GB'], [$core2->firstWhere('tipo', 'Disco')->nombre, $core2->firstWhere('tipo', 'Disco')->modelo]);
+        // El disco de esa PC se reemplazó en un mantenimiento de ejemplo (era un HDD de 500 GB): la ficha quedó con el nuevo.
+        $this->assertSame(['SSD', '480 GB', 'Kingston'], [$core2->firstWhere('tipo', 'Disco')->nombre, $core2->firstWhere('tipo', 'Disco')->modelo, $core2->firstWhere('tipo', 'Disco')->marca]);
+    }
+
+    public function test_los_mantenimientos_de_ejemplo_que_reemplazan_la_ram_o_el_disco_tienen_sus_campos_y_la_ficha_al_dia(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $disco = MantenimientoComponente::where('componente', 'Disco')->firstOrFail();
+        $this->assertSame(['SSD', '480 GB', 'Kingston', 'SSD 480 GB Kingston', 'HDD 500 GB'], [$disco->nombre, $disco->modelo, $disco->marca, $disco->detalle, $disco->anterior]);
+
+        $ram = MantenimientoComponente::where('componente', 'Memoria RAM')->firstOrFail();
+        $this->assertSame(['DDR4', '8 GB', 'Kingston', 'DDR4 8 GB Kingston', 'DDR4 8 GB'], [$ram->nombre, $ram->modelo, $ram->marca, $ram->detalle, $ram->anterior]);
+        $this->assertSame('Kingston', Equipo::where('numero_inventario', 'INF-0003')->first()->componentes->firstWhere('tipo', 'Memoria RAM')->marca);
+
+        $fuente = MantenimientoComponente::where('componente', 'Fuente')->firstOrFail();
+        $this->assertSame(['Fuente 500 W', '', ''], [$fuente->detalle, $fuente->nombre, $fuente->modelo], 'los otros componentes siguen con texto libre');
     }
 
     public function test_todas_las_pantallas_responden_con_los_datos_de_ejemplo(): void

@@ -27,15 +27,41 @@ class ComponentesPrincipales
         ],
     ];
 
+    /**
+     * El orden en que se arma el componente en una sola línea («AMD Ryzen 7 5700X», «SSD NVMe 1 TB Kingston»): el de
+     * los campos del formulario. Los demás componentes: nombre, marca y modelo.
+     */
+    public const ORDEN = [
+        'Procesador' => ['marca', 'modelo'],
+        'Memoria RAM' => ['nombre', 'modelo', 'marca'],
+        'Disco' => ['nombre', 'modelo', 'marca'],
+    ];
+
     /** La configuración del principal de ese tipo («procesador», «Procesador»…), o null si no es principal. */
     public static function de(string $tipo): ?array
     {
-        foreach (self::PRINCIPALES as $nombre => $config) {
+        $nombre = self::nombre($tipo);
+
+        return $nombre ? self::PRINCIPALES[$nombre] : null;
+    }
+
+    /** El nombre canónico del principal («disco» → «Disco»), o null si no es un principal. */
+    public static function nombre(string $tipo): ?string
+    {
+        foreach (array_keys(self::PRINCIPALES) as $nombre) {
             if (Texto::normalizar($nombre) === Texto::normalizar($tipo)) {
-                return $config;
+                return $nombre;
             }
         }
 
         return null;
+    }
+
+    /** El componente en una sola línea, según su tipo: «Intel Core i5-12500» (procesador), «SSD NVMe 1 TB Kingston» (disco). */
+    public static function texto(string $tipo, array $campos): string
+    {
+        $orden = self::ORDEN[self::nombre($tipo)] ?? ['nombre', 'marca', 'modelo'];
+
+        return collect($orden)->map(fn ($campo) => trim((string) ($campos[$campo] ?? '')))->filter()->implode(' ');
     }
 }

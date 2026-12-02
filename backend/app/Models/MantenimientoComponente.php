@@ -13,7 +13,8 @@ class MantenimientoComponente extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['mantenimiento_id', 'componente', 'accion', 'detalle', 'anterior', 'orden'];
+    /** `nombre`, `marca` y `modelo`: por cuál se reemplazó el procesador, la RAM o el disco (vacíos en el resto y en los viejos). */
+    protected $fillable = ['mantenimiento_id', 'componente', 'accion', 'detalle', 'nombre', 'marca', 'modelo', 'anterior', 'orden'];
 
     public function mantenimiento(): BelongsTo
     {

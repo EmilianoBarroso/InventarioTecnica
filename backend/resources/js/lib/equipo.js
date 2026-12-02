@@ -61,13 +61,24 @@ export const COMPONENTES_SUGERIDOS = [
     inicial: true,
     icono: 'memory',
     campos: [
-      { campo: 'marca', etiqueta: 'Marca', ejemplo: 'Ej.: Intel', requerido: true, error: 'Indicá la marca.' },
+      {
+        campo: 'marca',
+        etiqueta: 'Marca',
+        ejemplo: 'Ej.: Intel',
+        requerido: true,
+        error: 'Indicá la marca.',
+        opciones: ['Intel', 'AMD'],
+      },
       {
         campo: 'modelo',
         etiqueta: 'Modelo o descripción',
         ejemplo: 'Ej.: Core i5-12500',
         requerido: true,
         error: 'Indicá el modelo o la descripción.',
+        porMarca: {
+          Intel: ['Core i3-10100', 'Core i3-12100', 'Core i5-10400', 'Core i5-12400', 'Core i5-12500', 'Core i7-12700'],
+          AMD: ['Ryzen 3 3200G', 'Ryzen 5 5600G', 'Ryzen 5 5600', 'Ryzen 7 5700X'],
+        },
       },
     ],
   },
@@ -95,7 +106,12 @@ export const COMPONENTES_SUGERIDOS = [
         error: 'Indicá la capacidad.',
         sugerencias: ['4 GB', '8 GB', '16 GB', '32 GB'],
       },
-      { campo: 'marca', etiqueta: 'Marca', ejemplo: 'Ej.: Kingston' },
+      {
+        campo: 'marca',
+        etiqueta: 'Marca',
+        ejemplo: 'Ej.: Kingston',
+        opciones: ['Kingston', 'Crucial', 'Corsair', 'HyperX', 'Samsung', 'ADATA'],
+      },
     ],
   },
   {
@@ -121,31 +137,29 @@ export const COMPONENTES_SUGERIDOS = [
         error: 'Indicá la capacidad.',
         sugerencias: ['240 GB', '480 GB', '500 GB', '1 TB', '2 TB'],
       },
-      { campo: 'marca', etiqueta: 'Marca', ejemplo: 'Ej.: Kingston' },
+      {
+        campo: 'marca',
+        etiqueta: 'Marca',
+        ejemplo: 'Ej.: Kingston',
+        opciones: ['Kingston', 'Crucial', 'WD', 'Seagate', 'Samsung', 'ADATA', 'Toshiba'],
+      },
     ],
   },
 ]
 
-/** Componentes que se sugieren al registrar un mantenimiento de PC (se puede escribir otro). */
-export const COMPONENTES_MANTENIMIENTO = [
-  'Disco',
-  'Memoria RAM',
-  'Fuente',
-  'Procesador',
-  'Placa madre',
-  'Placa de video',
-  'Cooler',
-  'Lectora',
-  'Placa de red',
-]
+/**
+ * Los otros componentes que se ofrecen al registrar un mantenimiento de PC, además de los principales (el procesador, la
+ * RAM y el disco, de `PRINCIPALES`). «Otro componente…» permite escribir uno que no esté en la lista.
+ */
+export const OTROS_COMPONENTES = ['Fuente', 'Placa madre', 'Placa de video', 'Cooler', 'Lectora', 'Placa de red']
 
-// Repuestos habituales de cada componente: se ofrecen siempre en «Por cuál se reemplazó»,
-// aunque todavía no haya nada cargado, y se suman a lo que ya se escribió antes.
+/** El valor de «Otro componente…» en el desplegable (no es un componente: pide escribir cuál es). */
+export const OTRO_COMPONENTE = '__otro__'
+
+// Repuestos habituales de cada «otro» componente: se ofrecen siempre en «Por cuál se reemplazó», aunque todavía no haya
+// nada cargado, y se suman a lo que ya se escribió antes. (El procesador, la RAM y el disco piden sus campos.)
 export const REPUESTOS_FRECUENTES = {
-  Disco: ['Kingston A400 240 GB', 'Kingston A400 480 GB', 'Kingston A400 960 GB', 'Crucial MX500 500 GB', 'WD Blue 1 TB', 'Seagate Barracuda 1 TB'],
-  'Memoria RAM': ['Kingston DDR4 4 GB', 'Kingston DDR4 8 GB', 'Kingston DDR4 16 GB', 'Kingston DDR3 4 GB', 'Kingston DDR3 8 GB', 'Crucial DDR4 8 GB'],
   Fuente: ['Fuente 500 W', 'Fuente 550 W', 'Fuente 600 W', 'Fuente 650 W', 'Fuente 750 W'],
-  Procesador: ['Intel Core i3-10100', 'Intel Core i5-12500', 'Intel Core i5-7400', 'AMD Ryzen 5 5600G'],
   'Placa madre': ['Gigabyte H510M', 'ASUS Prime H610M', 'MSI B450M', 'ASRock B450M'],
   'Placa de video': ['NVIDIA GT 710', 'NVIDIA GT 1030', 'NVIDIA GTX 1650'],
   Cooler: ['Cooler Intel original', 'Cooler AMD original', 'Cooler Cooler Master Hyper 212'],
@@ -158,10 +172,13 @@ export const ACCIONES_COMPONENTE = [
   { valor: 'reparado', etiqueta: 'Reparado' },
 ]
 
-/** «Core i5-12400 Intel 12.ª gen»: el componente en una sola línea (nombre, marca y modelo). */
+/**
+ * El componente en una sola línea. Procesador, RAM y disco, en el orden de su formulario («Intel Core i5-12500»,
+ * «SSD NVMe 1 TB Kingston»; equivale a `ComponentesPrincipales::texto`); el resto: nombre, marca y modelo.
+ */
 export const textoComponente = (c) =>
-  [c?.nombre, c?.marca, c?.modelo]
-    .map((t) => String(t ?? '').trim())
+  (sugerido(c?.tipo)?.campos.map((x) => x.campo) ?? ['nombre', 'marca', 'modelo'])
+    .map((campo) => String(c?.[campo] ?? '').trim())
     .filter(Boolean)
     .join(' ')
 
@@ -192,6 +209,36 @@ export function sugerido(tipo) {
 /** Los componentes que siempre tiene una PC (el procesador, la memoria RAM y el disco). */
 export const PRINCIPALES = COMPONENTES_SUGERIDOS.filter((s) => s.principal)
 
+/**
+ * Las opciones del desplegable «Componente» de un mantenimiento: los principales y los otros (más los demás tipos que
+ * ya tiene esa PC, `propios`) y, al final, «Otro componente…».
+ */
+export function opcionesComponente(propios = []) {
+  const vistos = new Set([...PRINCIPALES.map((p) => p.tipo), ...OTROS_COMPONENTES].map(normalizar))
+  const deLaPc = []
+  for (const tipo of propios) {
+    if (tipo && !vistos.has(normalizar(tipo))) {
+      vistos.add(normalizar(tipo))
+      deLaPc.push(tipo)
+    }
+  }
+  const opcion = (t) => ({ valor: t, etiqueta: t })
+  return [
+    { grupo: 'Componentes principales', opciones: PRINCIPALES.map((p) => opcion(p.tipo)) },
+    {
+      grupo: 'Otros componentes',
+      opciones: [...OTROS_COMPONENTES, ...deLaPc].map(opcion).concat({ valor: OTRO_COMPONENTE, etiqueta: 'Otro componente…' }),
+    },
+  ]
+}
+
+/** La opción del desplegable que es ese componente («disco» → «Disco»), o null si no está en la lista. */
+export function valorDeLista(tipo, opciones) {
+  const buscado = normalizar(tipo)
+  if (!buscado) return null
+  return opciones.flatMap((g) => g.opciones).find((o) => o.valor !== OTRO_COMPONENTE && normalizar(o.valor) === buscado)?.valor ?? null
+}
+
 /** Índices de los componentes principales (el primero de cada tipo), en el orden de `PRINCIPALES`. */
 export function indicesPrincipales(componentes) {
   return PRINCIPALES.map((p) => componentes.findIndex((c) => normalizar(c.tipo) === normalizar(p.tipo))).filter((i) => i >= 0)
@@ -217,13 +264,14 @@ export function componenteVacio(tipo = '') {
  * Valores ya usados en los componentes de las PC cargadas, para sugerir al escribir (los más usados primero).
  * `campo`: 'tipo', 'nombre', 'marca' o 'modelo'. `tipo`: el componente (por ejemplo «Procesador»); sin él no hay sugerencias.
  * `marca`: si se escribió una y hay coincidencias, se sugiere solo lo de esa marca (modelos de Intel, no de AMD).
+ * `soloMarca`: con marca, nunca se sugiere lo de otra (aunque no haya coincidencias).
  */
-export function valoresUsados(pcs, campo, { tipo = '', marca = '' } = {}) {
+export function valoresUsados(pcs, campo, { tipo = '', marca = '', soloMarca = false } = {}) {
   const todos = pcs.flatMap((p) => p.componentes ?? [])
   let candidatos = campo === 'tipo' ? todos : tipo.trim() ? todos.filter((c) => normalizar(c.tipo) === normalizar(tipo)) : []
   if (campo !== 'tipo' && campo !== 'marca' && marca.trim()) {
     const deLaMarca = candidatos.filter((c) => normalizar(c.marca) === normalizar(marca))
-    if (deLaMarca.length) candidatos = deLaMarca
+    if (deLaMarca.length || soloMarca) candidatos = deLaMarca
   }
 
   const cuenta = new Map()
@@ -236,6 +284,30 @@ export function valoresUsados(pcs, campo, { tipo = '', marca = '' } = {}) {
     cuenta.set(clave, actual)
   }
   return [...cuenta.values()].sort((a, b) => b.veces - a.veces || a.valor.localeCompare(b.valor, 'es')).map((x) => x.valor)
+}
+
+/**
+ * Las opciones del desplegable de un campo de procesador, RAM o disco en un mantenimiento: las fijas del campo y, a
+ * continuación, lo que ya tienen cargado las PC (sin repetir, sin importar mayúsculas ni tildes). El modelo del
+ * procesador muestra solo los de la `marca` elegida (todos si no hay marca).
+ */
+export function opcionesDeCampo(pcs, tipo, campo, marca = '') {
+  const def = sugerido(tipo)?.campos.find((c) => c.campo === campo)
+  if (!def) return []
+  let fijas = def.opciones ?? def.sugerencias ?? []
+  if (def.porMarca) {
+    const entradas = Object.entries(def.porMarca)
+    fijas = marca.trim()
+      ? (entradas.find(([m]) => normalizar(m) === normalizar(marca))?.[1] ?? [])
+      : entradas.flatMap(([, modelos]) => modelos)
+  }
+  const vistos = new Set()
+  return [...fijas, ...valoresUsados(pcs, campo, { tipo, marca, soloMarca: Boolean(def.porMarca) })].filter((v) => {
+    const clave = normalizar(v)
+    if (vistos.has(clave)) return false
+    vistos.add(clave)
+    return true
+  })
 }
 
 /** Nombres ya cargados (sin repetidos, sin importar mayúsculas ni tildes), en el orden en que vienen los equipos. */

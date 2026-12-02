@@ -173,7 +173,7 @@ class ComunTest extends MantenimientoTestCase
 
     public function test_el_historial_trae_los_tecnicos_y_las_sugerencias_de_repuestos(): void
     {
-        $this->post('/mantenimientos', $this->datos(['componentes' => [['componente' => 'Disco', 'accion' => 'reemplazado', 'detalle' => 'Kingston']]]));
+        $this->post('/mantenimientos', $this->datos(['componentes' => [['componente' => 'Disco', 'accion' => 'reemplazado', 'nombre' => 'SSD', 'modelo' => '480 GB', 'marca' => 'Kingston']]]));
 
         $this->get('/pc/mantenimientos')->assertInertia(fn ($p) => $p
             ->component('equipos/Mantenimientos')
@@ -182,7 +182,7 @@ class ComunTest extends MantenimientoTestCase
             ->has('sugerencias.tecnicos', 2) // los usuarios, ordenados por nombre: Jorge Pereyra y el de la sesión
             ->where('sugerencias.tecnicos.0', ['id' => $this->tecnico->id, 'nombre' => 'Jorge Pereyra'])
             ->where('sugerencias.reemplazos.0.componente', 'Disco')
-            ->where('sugerencias.reemplazos.0.textos.0', 'Kingston')
+            ->where('sugerencias.reemplazos.0.textos.0', 'SSD 480 GB Kingston')
             ->etc());
     }
 }

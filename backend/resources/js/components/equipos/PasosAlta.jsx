@@ -220,7 +220,7 @@ export function Sugerencias({ id, valores }) {
 }
 
 /** Lo ya cargado en otras PC (lo más usado primero) y después las sugerencias fijas que falten («DDR4», «8 GB»). */
-function conSugerencias(usados, fijas = []) {
+export function conSugerencias(usados, fijas = []) {
   const vistos = new Set(usados.map(normalizar))
   return [...usados, ...fijas.filter((s) => !vistos.has(normalizar(s)))]
 }
