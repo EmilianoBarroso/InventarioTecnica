@@ -2,6 +2,7 @@ import { useState } from 'react'
 import ModalBaja from '@/components/equipos/ModalBaja'
 import ModalReparada from '@/components/equipos/ModalReparada'
 import ModalReparacion from '@/components/equipos/ModalReparacion'
+import MovimientosDeposito from '@/components/equipos/MovimientosDeposito'
 import ResumenEquipo from '@/components/equipos/ResumenEquipo'
 import Alert from '@/components/ui/Alert'
 import ModalMantenimiento from '@/components/mantenimiento/ModalMantenimiento'
@@ -70,6 +71,13 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
   const g = generoDe(tipo)
   const deBaja = estaDeBaja(equipo)
   const enReparacion = estaEnReparacion(equipo)
+  // Las bajas viejas tienen además un motivo.
+  const observacionesBaja = [
+    equipo.motivo_baja && `Motivo: ${equipo.motivo_baja}`,
+    equipo.observacion_baja && `Observaciones: ${equipo.observacion_baja}`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-5">
@@ -114,10 +122,12 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
             </Button>
           }
         >
-          <TextoLargo>
-            Motivo: {equipo.motivo_baja || '—'}
-            {equipo.observacion_baja ? ` · ${equipo.observacion_baja.replace(/[.\s]+$/, '')}` : ''}.
-          </TextoLargo>
+          <p className="wrap-break-word">
+            Ubicación: <strong className="font-semibold">{equipo.ubicacion_deposito || 'sin indicar'}</strong>
+            {' · '}
+            {equipo.responsable_baja ? `${g.dada} de baja por ${equipo.responsable_baja}` : 'Sin registrar quién hizo la baja'}
+          </p>
+          {observacionesBaja && <TextoLargo className="mt-0.5">{observacionesBaja}</TextoLargo>}
           <p className="mt-0.5">Conserva su historial, pero no se le pueden registrar mantenimientos.</p>
         </Alert>
       )}
@@ -165,6 +175,8 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
           />
         )}
       </Card>
+
+      {equipo.movimientos_total > 0 && <MovimientosDeposito movimientos={equipo.movimientos} total={equipo.movimientos_total} />}
 
       <Confirmar
         abierto={confirmando}

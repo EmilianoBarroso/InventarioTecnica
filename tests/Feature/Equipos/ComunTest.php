@@ -162,7 +162,7 @@ class ComunTest extends EquipoTestCase
     public function test_dar_de_baja_libera_la_ip_pero_no_el_numero_de_inventario(): void
     {
         $pc = $this->equipo();
-        $this->post("/equipos/{$pc->id}/baja", ['fecha' => now()->toDateString(), 'motivo' => 'Obsolescencia'])->assertSessionHasNoErrors();
+        $this->post("/equipos/{$pc->id}/baja", ['ubicacion' => 'Estante 1'])->assertSessionHasNoErrors();
         $this->assertTrue($pc->fresh()->estaDeBaja());
 
         $this->post('/equipos', $this->datosPc(['numero_inventario' => 'INF-0002', 'ip' => '10.0.0.1']))->assertSessionHasNoErrors();
@@ -170,22 +170,10 @@ class ComunTest extends EquipoTestCase
             ->assertSessionHasErrors(['numero_inventario']);
     }
 
-    public function test_la_baja_pide_motivo_y_una_fecha_valida(): void
-    {
-        $pc = $this->equipo();
-
-        $this->post("/equipos/{$pc->id}/baja", ['fecha' => now()->toDateString(), 'motivo' => ''])
-            ->assertSessionHasErrors(['motivo' => 'Indicá el motivo de la baja.']);
-        $this->post("/equipos/{$pc->id}/baja", ['fecha' => now()->addDay()->toDateString(), 'motivo' => 'X'])
-            ->assertSessionHasErrors(['fecha' => 'La fecha no puede ser posterior a hoy.']);
-        $this->post("/equipos/{$pc->id}/baja", ['fecha' => now()->subYear()->toDateString(), 'motivo' => 'X'])
-            ->assertSessionHasErrors(['fecha' => 'La fecha no puede ser anterior al alta del equipo.']);
-    }
-
     public function test_no_se_vuelve_a_dar_de_alta_si_otro_equipo_ya_usa_su_ip(): void
     {
         $viejo = $this->equipo();
-        $this->post("/equipos/{$viejo->id}/baja", ['fecha' => now()->toDateString(), 'motivo' => 'X']);
+        $this->post("/equipos/{$viejo->id}/baja", ['ubicacion' => 'Estante 1']);
         $this->equipo(['numero_inventario' => 'INF-0002', 'nombre' => 'Otra', 'ip' => '10.0.0.1']);
 
         $this->post("/equipos/{$viejo->id}/alta")->assertSessionHasErrors('general');
@@ -197,12 +185,14 @@ class ComunTest extends EquipoTestCase
         $pc = $this->equipo();
         $pc->componentes()->create(['tipo' => 'Disco', 'marca' => 'WD']);
         $pc->mantenimientos()->create(['fecha' => now(), 'tipo' => 'preventivo', 'descripcion' => 'Limpieza', 'tecnico' => 'Ana']);
+        $this->post("/equipos/{$pc->id}/baja", ['ubicacion' => 'Estante 1']);
 
         $this->delete("/equipos/{$pc->id}")->assertRedirect('/pc');
 
         $this->assertDatabaseCount('equipos', 0);
         $this->assertDatabaseCount('componentes', 0);
         $this->assertDatabaseCount('mantenimientos', 0);
+        $this->assertDatabaseCount('equipo_movimientos', 0);
     }
 
     public function test_la_ficha_solo_existe_en_la_seccion_de_su_tipo(): void

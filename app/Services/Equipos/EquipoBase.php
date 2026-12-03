@@ -3,6 +3,8 @@
 namespace App\Services\Equipos;
 
 use App\Models\Equipo;
+use App\Models\EquipoMovimiento;
+use App\Models\User;
 use App\Services\Concerns\ValidaDatos;
 use App\Support\Texto;
 use Illuminate\Support\Facades\DB;
@@ -198,37 +200,51 @@ abstract class EquipoBase
     /** Lo que cada equipo guarda aparte de sus columnas (por ejemplo, los componentes de la PC). */
     protected function despuesDeGuardar(Equipo $equipo, array $d, bool $nuevo): void {}
 
-    /** Da de baja un equipo sin borrar nada: conserva sus datos y su historial. Libera su IP y su interno. */
-    public function darDeBaja(Equipo $equipo, array $datos): Equipo
+    /**
+     * Da de baja un equipo sin borrar nada: pasa al Depósito con sus datos y su historial, y libera su IP y su interno.
+     * La fecha es la de hoy, llegue lo que llegue, y la baja queda como un movimiento a nombre de `$usuario`.
+     */
+    public function darDeBaja(Equipo $equipo, array $datos, ?User $usuario = null): Equipo
     {
-        $fecha = Texto::limpio($datos['fecha'] ?? null);
-        $motivo = Texto::limpio($datos['motivo'] ?? null);
+        if ($equipo->estaDeBaja()) {
+            $this->lanzar(['general' => 'Ese equipo ya está en el Depósito.']);
+        }
+
+        $ubicacion = Texto::limpio($datos['ubicacion'] ?? null);
+        $observaciones = Texto::limpio($datos['observaciones'] ?? null);
         $errores = [];
 
-        if ($equipo->estaDeBaja()) {
-            $errores['fecha'] = 'Ese equipo ya está de baja.';
-        } elseif ($fecha === '') {
-            $errores['fecha'] = 'Indicá la fecha de la baja.';
-        } elseif ($fecha > $this->hoy()) {
-            $errores['fecha'] = 'La fecha no puede ser posterior a hoy.';
-        } elseif ($fecha < $equipo->created_at->toDateString()) {
-            $errores['fecha'] = 'La fecha no puede ser anterior al alta del equipo.';
+        if ($ubicacion === '') {
+            $errores['ubicacion'] = 'Indicá la ubicación física dentro del Depósito.';
+        } elseif (mb_strlen($ubicacion) > 120) {
+            $errores['ubicacion'] = 'Es demasiado largo (máximo 120 caracteres).';
         }
-        if ($motivo === '') {
-            $errores['motivo'] = 'Indicá el motivo de la baja.';
+        if (mb_strlen($observaciones) > 300) {
+            $errores['observaciones'] = 'Es demasiado largo (máximo 300 caracteres).';
         }
         $this->lanzar($errores);
 
-        $equipo->update([
-            'estado' => Equipo::BAJA,
-            'fecha_baja' => $fecha,
-            'motivo_baja' => $motivo,
-            'observacion_baja' => Texto::limpio($datos['observacion'] ?? null) ?: null,
-            'fecha_reparacion' => null,
-            'motivo_reparacion' => null,
-        ]);
+        return DB::transaction(function () use ($equipo, $ubicacion, $observaciones, $usuario) {
+            $equipo->update([
+                'estado' => Equipo::BAJA,
+                'fecha_baja' => $this->hoy(),
+                'motivo_baja' => null,
+                'observacion_baja' => $observaciones ?: null,
+                'ubicacion_deposito' => $ubicacion,
+                'fecha_reparacion' => null,
+                'motivo_reparacion' => null,
+            ]);
+            $equipo->movimientos()->create([
+                'tipo' => EquipoMovimiento::BAJA,
+                'fecha' => $this->hoy(),
+                'ubicacion' => $ubicacion,
+                'observaciones' => $observaciones ?: null,
+                'user_id' => $usuario?->id,
+                'usuario' => $usuario->name ?? EquipoMovimiento::SIN_REGISTRAR,
+            ]);
 
-        return $equipo;
+            return $equipo;
+        });
     }
 
     /** Vuelve a dar de alta un equipo. Si su IP o su interno ya los usa otro equipo, hay que editarlos antes. */
@@ -242,7 +258,7 @@ abstract class EquipoBase
 
         $equipo->update([
             'estado' => Equipo::ALTA,
-            'fecha_baja' => null, 'motivo_baja' => null, 'observacion_baja' => null,
+            'fecha_baja' => null, 'motivo_baja' => null, 'observacion_baja' => null, 'ubicacion_deposito' => null,
             'fecha_reparacion' => null, 'motivo_reparacion' => null,
         ]);
 
@@ -278,7 +294,7 @@ abstract class EquipoBase
         $equipo->update(['estado' => Equipo::ALTA, 'fecha_reparacion' => null, 'motivo_reparacion' => null]);
     }
 
-    /** Al eliminar un equipo también se eliminan sus componentes y mantenimientos (borrado en cascada). */
+    /** Al eliminar un equipo también se eliminan sus componentes, mantenimientos y movimientos (borrado en cascada). */
     public function eliminar(Equipo $equipo): void
     {
         $equipo->delete();

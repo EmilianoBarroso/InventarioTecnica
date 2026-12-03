@@ -1,20 +1,20 @@
-import { Sugerencias } from '@/components/equipos/PasosAlta'
 import Alert from '@/components/ui/Alert'
 import Button from '@/components/ui/Button'
 import { Field, Input, Textarea } from '@/components/ui/Campos'
+import Icon from '@/components/ui/Icon'
 import Modal from '@/components/ui/Modal'
+import { useAuth } from '@/hooks/contexto'
 import { useFormulario } from '@/hooks/useFormulario'
-import { MOTIVOS_BAJA } from '@/lib/equipo'
-import { hoyISO } from '@/lib/fechas'
+import { fechaCorta, hoyISO } from '@/lib/fechas'
 import { generoDe } from '@/lib/tipos'
 import { equiposApi } from '@/services/equipos'
 
 function Formulario({ equipo, onCerrar, onGuardado }) {
   const g = generoDe(equipo.tipo)
+  const { usuario } = useAuth()
   const { campo, errores, errorGeneral, enviando, enviar } = useFormulario({
-    fecha: hoyISO(),
-    motivo: '',
-    observacion: '',
+    ubicacion: '',
+    observaciones: '',
   })
 
   const guardar = async (valores) => {
@@ -27,22 +27,25 @@ function Formulario({ equipo, onCerrar, onGuardado }) {
       {errorGeneral && <Alert tono="error">{errorGeneral}</Alert>}
 
       <p className="text-sm text-muted">
-        {g.este} {g.config.singular} sigue en el inventario con todo su historial, pero deja de aparecer en la lista y no se le
-        pueden registrar mantenimientos. Su IP{equipo.tipo === 'telefono' ? ' y su interno quedan libres' : ' queda libre'} para otro equipo.
+        {g.este} {g.config.singular} sale del inventario activo y pasa a la sección Depósito, con todos sus datos y su
+        historial. Su IP{equipo.tipo === 'telefono' ? ' y su interno quedan libres' : ' queda libre'} para otro equipo.
       </p>
 
-      <Field id="fecha" etiqueta="Fecha de la baja" requerido error={errores.fecha}>
-        <Input {...campo('fecha')} type="date" max={hoyISO()} />
+      <Field id="ubicacion" etiqueta="Ubicación física" requerido error={errores.ubicacion} ayuda="Por ahora se escribe a mano.">
+        <Input {...campo('ubicacion', { ayuda: true })} maxLength={120} autoComplete="off" placeholder="Ej.: Estante 3, caja 2" />
       </Field>
 
-      <Field id="motivo" etiqueta="Motivo" requerido error={errores.motivo} ayuda="Elegí uno de la lista o escribí otro.">
-        <Input {...campo('motivo', { ayuda: true })} maxLength={80} autoComplete="off" list="motivo-baja-lista" placeholder="Ej.: Sin reparación" />
-        <Sugerencias id="motivo-baja-lista" valores={MOTIVOS_BAJA} />
+      <Field id="observaciones" etiqueta="Observaciones" error={errores.observaciones} ayuda="Opcional.">
+        <Textarea {...campo('observaciones', { ayuda: true })} rows={2} maxLength={300} />
       </Field>
 
-      <Field id="observacion" etiqueta="Observación" ayuda="Opcional. Por ejemplo, qué se hizo con el equipo.">
-        <Textarea {...campo('observacion', { ayuda: true })} maxLength={300} />
-      </Field>
+      <div role="note" className="flex items-start gap-2 rounded-xl border border-line-soft bg-primary-faint px-4 py-3 text-[13px] text-muted dark:bg-white/5">
+        <Icon name="schedule" size={16} className="mt-px" />
+        <span>
+          Se registra con la <strong className="font-semibold text-title">fecha de hoy</strong> ({fechaCorta(hoyISO())}) y a
+          nombre de <strong className="font-semibold text-title">{usuario.nombre}</strong>.
+        </span>
+      </div>
 
       <div className="flex flex-wrap justify-end gap-2 pt-1 pb-1">
         <Button variante="fantasma" onClick={onCerrar} disabled={enviando}>
@@ -56,7 +59,7 @@ function Formulario({ equipo, onCerrar, onGuardado }) {
   )
 }
 
-/** Ventana para dar de baja un equipo (fecha, motivo y observación). */
+/** Ventana para dar de baja un equipo: dónde queda en el Depósito y observaciones. La fecha y el usuario van solos. */
 export default function ModalBaja({ abierto, onCerrar, equipo, onGuardado }) {
   return (
     <Modal

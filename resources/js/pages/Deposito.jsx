@@ -28,6 +28,15 @@ const ficha = (e) => `${TIPOS[e.tipo].ruta}/${e.id}`
 
 const buscable = (e) => [e.nombre, e.numero_inventario, e.ip, e.interno, e.marca, e.modelo]
 
+/** Una celda con un dato que puede faltar (en las bajas viejas): «Sin indicar», «Sin registrar». */
+function Dato({ valor, falta }) {
+  return (
+    <div className="truncate" title={valor || falta}>
+      {valor || <span className="text-muted italic">{falta}</span>}
+    </div>
+  )
+}
+
 /** En las bajas con motivo: «Motivo: …» y, debajo, la observación. */
 function Observaciones({ equipo }) {
   const renglones = [equipo.motivo_baja && `Motivo: ${equipo.motivo_baja}`, equipo.observacion_baja].filter(Boolean)
@@ -57,7 +66,8 @@ export default function Deposito() {
     () =>
       equipos.filter(
         (e) =>
-          (tipo === 'todos' || e.tipo === tipo) && coincide(f.q, ...buscable(e), e.motivo_baja, e.observacion_baja),
+          (tipo === 'todos' || e.tipo === tipo) &&
+          coincide(f.q, ...buscable(e), e.ubicacion_deposito, e.motivo_baja, e.observacion_baja),
       ),
     [equipos, tipo, f.q],
   )
@@ -109,11 +119,11 @@ export default function Deposito() {
             <Buscador
               value={f.q}
               onChange={(e) => setFiltro('q', e.target.value)}
-              placeholder="Nombre, N.º o motivo…"
+              placeholder="Equipo, N.º, ubicación u observaciones…"
               aria-label="Buscar en el Depósito"
               sugerencias={sugerencias}
               onElegir={(s) => navigate(s.ruta)}
-              className="min-w-56 flex-1 basis-64 md:min-w-0 md:basis-32 lg:max-w-xs"
+              className="min-w-56 flex-1 basis-64 md:min-w-0 md:basis-32 lg:max-w-sm"
             />
             <Segmented
               etiqueta="Tipo de equipo"
@@ -148,8 +158,10 @@ export default function Deposito() {
               <thead>
                 <tr>
                   <Th>Equipo</Th>
+                  <Th>Ubicación</Th>
                   <Th>Observaciones</Th>
                   <Th>Fecha de baja</Th>
+                  <Th>Responsable</Th>
                   <Th>
                     <span className="sr-only">Acciones</span>
                   </Th>
@@ -158,15 +170,21 @@ export default function Deposito() {
               <tbody>
                 {items.map((e) => (
                   <Fila key={e.id}>
-                    <Td className="w-[32%] max-w-0">
+                    <Td className="w-[25%] max-w-0">
                       <Link to={ficha(e)} className="block rounded-md hover:underline" title={e.nombre}>
                         <Principal titulo={e.nombre} detalle={detalle(e)} truncar />
                       </Link>
                     </Td>
-                    <Td className="w-[48%] max-w-0">
+                    <Td className="w-[16%] max-w-0">
+                      <Dato valor={e.ubicacion_deposito} falta="Sin indicar" />
+                    </Td>
+                    <Td className="w-[26%] max-w-0">
                       <Observaciones equipo={e} />
                     </Td>
                     <Td className="whitespace-nowrap tabular-nums">{fechaCorta(e.fecha_baja)}</Td>
+                    <Td className="w-[15%] max-w-0">
+                      <Dato valor={e.responsable_baja} falta="Sin registrar" />
+                    </Td>
                     <Td className="w-px whitespace-nowrap">
                       <div className="flex justify-end">
                         <Button

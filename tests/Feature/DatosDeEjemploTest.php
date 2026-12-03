@@ -33,6 +33,20 @@ class DatosDeEjemploTest extends TestCase
         $this->assertSame(3, Equipo::where('estado', Equipo::REPARACION)->count());
     }
 
+    public function test_cada_equipo_de_ejemplo_del_deposito_tiene_su_ubicacion_y_su_baja_registrada(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $this->seed(DatabaseSeeder::class);
+
+        $this->assertDatabaseCount('equipo_movimientos', 3);
+        foreach (Equipo::deBaja()->with('ultimaBaja')->get() as $equipo) {
+            $this->assertNotNull($equipo->ubicacion_deposito);
+            $this->assertSame($equipo->ubicacion_deposito, $equipo->ultimaBaja->ubicacion);
+            $this->assertSame($equipo->fecha_baja->toDateString(), $equipo->ultimaBaja->fecha->toDateString());
+            $this->assertNotNull($equipo->ultimaBaja->user_id);
+        }
+    }
+
     public function test_los_usuarios_de_ejemplo_son_un_administrador_y_dos_usuarios_y_son_los_tecnicos(): void
     {
         $this->seed(DatabaseSeeder::class);

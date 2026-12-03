@@ -4,6 +4,8 @@ namespace Tests\Feature\Equipos;
 
 use App\Models\Area;
 use App\Models\Equipo;
+use App\Models\EquipoMovimiento;
+use App\Models\User;
 use Inertia\Testing\AssertableInertia as Pagina;
 
 /** El Depósito: los equipos de baja salen de la lista de su tipo y se ven todos juntos en `/deposito`. */
@@ -74,5 +76,117 @@ class DepositoTest extends EquipoTestCase
 
         $this->get('/deposito')->assertInertia(fn (Pagina $pagina) => $pagina->has('equipos', 0));
         $this->get('/pc')->assertInertia(fn (Pagina $pagina) => $pagina->has('equipos', 1)->where('enDeposito', 0));
+    }
+
+    public function test_la_baja_pide_la_ubicacion_y_limita_el_largo_de_los_textos(): void
+    {
+        $equipo = $this->equipo();
+
+        $this->post("/equipos/{$equipo->id}/baja", ['ubicacion' => '  '])
+            ->assertSessionHasErrors(['ubicacion' => 'Indicá la ubicación física dentro del Depósito.']);
+        $this->post("/equipos/{$equipo->id}/baja", ['ubicacion' => str_repeat('a', 121), 'observaciones' => str_repeat('a', 301)])
+            ->assertSessionHasErrors([
+                'ubicacion' => 'Es demasiado largo (máximo 120 caracteres).',
+                'observaciones' => 'Es demasiado largo (máximo 300 caracteres).',
+            ]);
+
+        $this->assertFalse($equipo->fresh()->estaDeBaja());
+        $this->assertDatabaseCount('equipo_movimientos', 0);
+    }
+
+    public function test_la_baja_registra_sola_la_fecha_y_el_usuario_y_queda_como_movimiento(): void
+    {
+        $usuario = User::factory()->create(['name' => 'Jorge Pereyra']);
+        $equipo = $this->equipo([
+            'estado' => Equipo::REPARACION, 'fecha_reparacion' => '2026-11-01', 'motivo_reparacion' => 'No enciende',
+        ]);
+
+        $this->actingAs($usuario)->post("/equipos/{$equipo->id}/baja", [
+            'ubicacion' => ' Estante 3, caja 2 ', 'observaciones' => 'Quedó sin soporte.',
+            'fecha' => '2020-01-01', 'motivo' => 'Se ignora',
+        ])->assertSessionHasNoErrors();
+
+        $equipo->refresh();
+        $this->assertTrue($equipo->estaDeBaja());
+        $this->assertSame(now()->toDateString(), $equipo->fecha_baja->toDateString());
+        $this->assertSame('Estante 3, caja 2', $equipo->ubicacion_deposito);
+        $this->assertSame('Quedó sin soporte.', $equipo->observacion_baja);
+        $this->assertNull($equipo->motivo_baja);
+        $this->assertNull($equipo->fecha_reparacion);
+
+        $movimiento = $equipo->movimientos()->sole();
+        $this->assertSame(
+            [EquipoMovimiento::BAJA, now()->toDateString(), 'Estante 3, caja 2', 'Quedó sin soporte.', $usuario->id, 'Jorge Pereyra'],
+            [
+                $movimiento->tipo, $movimiento->fecha->toDateString(), $movimiento->ubicacion, $movimiento->observaciones,
+                $movimiento->user_id, $movimiento->usuario,
+            ],
+        );
+
+        // Si el usuario se elimina, su nombre se conserva.
+        $this->actingAs(User::factory()->create());
+        $usuario->delete();
+        $this->assertSame([null, 'Jorge Pereyra'], [$movimiento->fresh()->user_id, $movimiento->fresh()->usuario]);
+    }
+
+    public function test_un_equipo_del_deposito_no_se_da_de_baja_otra_vez(): void
+    {
+        $equipo = $this->equipo();
+        $this->post("/equipos/{$equipo->id}/baja", ['ubicacion' => 'Estante 1']);
+
+        $this->post("/equipos/{$equipo->id}/baja", ['ubicacion' => 'Estante 2'])
+            ->assertSessionHasErrors(['general' => 'Ese equipo ya está en el Depósito.']);
+
+        $this->assertSame('Estante 1', $equipo->fresh()->ubicacion_deposito);
+        $this->assertDatabaseCount('equipo_movimientos', 1);
+    }
+
+    public function test_el_deposito_dice_donde_esta_cada_equipo_y_quien_lo_dio_de_baja(): void
+    {
+        $this->actingAs(User::factory()->create(['name' => 'Jorge Pereyra']));
+        // Una baja vieja: sin ubicación ni usuario.
+        $viejo = $this->enDeposito(['numero_inventario' => 'INF-0009', 'ip' => null, 'fecha_baja' => '2020-01-01']);
+        $viejo->movimientos()->create(['tipo' => EquipoMovimiento::BAJA, 'fecha' => '2020-01-01', 'usuario' => 'Sin registrar']);
+        $nuevo = $this->equipo();
+        $this->post("/equipos/{$nuevo->id}/baja", ['ubicacion' => 'Armario 1']);
+
+        $this->get('/deposito')->assertInertia(fn (Pagina $pagina) => $pagina
+            ->where('equipos.0.ubicacion_deposito', 'Armario 1')
+            ->where('equipos.0.responsable_baja', 'Jorge Pereyra')
+            ->where('equipos.1.ubicacion_deposito', '')
+            ->where('equipos.1.responsable_baja', '')
+        );
+    }
+
+    public function test_la_ficha_muestra_los_ultimos_cinco_movimientos_y_cuantos_hay(): void
+    {
+        $equipo = $this->enDeposito(['ip' => null, 'ubicacion_deposito' => 'Estante 7']);
+        foreach (range(1, 7) as $n) {
+            $equipo->movimientos()->create([
+                'tipo' => $n === 1 ? EquipoMovimiento::BAJA : EquipoMovimiento::UBICACION,
+                'fecha' => "2026-11-0$n", 'ubicacion' => "Estante $n", 'usuario' => $n === 1 ? 'Ignacio Bustos' : 'Jorge Pereyra',
+            ]);
+        }
+
+        $this->get("/pc/{$equipo->id}")->assertInertia(fn (Pagina $pagina) => $pagina
+            ->has('equipo.movimientos', 5)
+            ->where('equipo.movimientos_total', 7)
+            ->where('equipo.movimientos.0.ubicacion', 'Estante 7')
+            ->where('equipo.movimientos.0.fecha', '2026-11-07')
+            ->where('equipo.movimientos.4.ubicacion', 'Estante 3')
+            // Quién dio de baja, aunque después haya otros movimientos.
+            ->where('equipo.responsable_baja', 'Ignacio Bustos')
+        );
+    }
+
+    public function test_al_volver_a_dar_de_alta_se_vacia_la_ubicacion_y_los_movimientos_se_conservan(): void
+    {
+        $equipo = $this->equipo();
+        $this->post("/equipos/{$equipo->id}/baja", ['ubicacion' => 'Estante 1']);
+
+        $this->post("/equipos/{$equipo->id}/alta")->assertSessionHasNoErrors();
+
+        $this->assertNull($equipo->fresh()->ubicacion_deposito);
+        $this->assertDatabaseCount('equipo_movimientos', 1);
     }
 }

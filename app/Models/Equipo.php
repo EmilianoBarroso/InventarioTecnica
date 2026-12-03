@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Cualquier equipo del inventario: PC, impresora, teléfono o router (columna `tipo`).
@@ -31,7 +32,7 @@ class Equipo extends Model
     protected $fillable = [
         'tipo', 'nombre', 'numero_inventario', 'ip', 'marca', 'modelo',
         'sistema_operativo', 'tipo_telefono', 'interno', 'area_id', 'sector_id', 'toner_id',
-        'estado', 'fecha_baja', 'motivo_baja', 'observacion_baja',
+        'estado', 'fecha_baja', 'motivo_baja', 'observacion_baja', 'ubicacion_deposito',
         'fecha_reparacion', 'motivo_reparacion',
     ];
 
@@ -63,6 +64,21 @@ class Equipo extends Model
     public function mantenimientos(): HasMany
     {
         return $this->hasMany(Mantenimiento::class);
+    }
+
+    /** Sus movimientos en el Depósito, del más reciente al más viejo. */
+    public function movimientos(): HasMany
+    {
+        return $this->hasMany(EquipoMovimiento::class)->orderByDesc('fecha')->orderByDesc('id');
+    }
+
+    /** La última vez que se lo dio de baja: dice quién lo mandó al Depósito. */
+    public function ultimaBaja(): HasOne
+    {
+        return $this->hasOne(EquipoMovimiento::class)->ofMany(
+            ['id' => 'max'],
+            fn (Builder $consulta) => $consulta->where('tipo', EquipoMovimiento::BAJA),
+        );
     }
 
     public function scopeDeTipo(Builder $consulta, string $tipo): Builder

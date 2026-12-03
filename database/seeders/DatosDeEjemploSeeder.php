@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Area;
 use App\Models\Equipo;
+use App\Models\EquipoMovimiento;
 use App\Models\Mantenimiento;
 use App\Models\MantenimientoComponente;
 use App\Models\Toner;
@@ -206,16 +207,24 @@ class DatosDeEjemploSeeder extends Seeder
             ], $dias);
         }
 
-        // Equipos de baja: [equipo (id), días atrás, motivo, observación]. Siguen en el inventario con su historial.
+        // Equipos en el Depósito: [equipo (id), días atrás, ubicación, quién lo dio de baja, observaciones]. Conservan su
+        // historial.
         foreach ([
-            [10, 2, 'Obsolescencia', 'Quedó sin soporte: el analizador pasó a una PC nueva.'],
-            [28, 20, 'Sin reparación', null],
-            [36, 45, 'Devolución al proveedor', 'Se cambió por un teléfono IP.'],
-        ] as [$id, $dias, $motivo, $observacion]) {
-            $equipos[$id - 1]->forceFill([
-                'estado' => Equipo::BAJA, 'fecha_baja' => $this->dia($dias),
-                'motivo_baja' => $motivo, 'observacion_baja' => $observacion, 'updated_at' => $this->dia($dias),
+            [10, 2, 'Estante 3, caja 2', 'Jorge Pereyra', 'Quedó sin soporte: el analizador pasó a una PC nueva.'],
+            [28, 20, 'Armario 1', 'Ignacio Bustos', 'Sin reparación: el proveedor la devolvió sin arreglo.'],
+            [36, 45, 'Estante 5', 'Jorge Pereyra', 'Se cambió por un teléfono IP.'],
+        ] as [$id, $dias, $ubicacionDeposito, $quien, $observaciones]) {
+            $equipo = $equipos[$id - 1];
+            $equipo->forceFill([
+                'estado' => Equipo::BAJA, 'fecha_baja' => $this->dia($dias), 'ubicacion_deposito' => $ubicacionDeposito,
+                'observacion_baja' => $observaciones, 'updated_at' => $this->dia($dias),
             ])->save();
+            $movimiento = $equipo->movimientos()->make([
+                'tipo' => EquipoMovimiento::BAJA, 'fecha' => $this->dia($dias), 'ubicacion' => $ubicacionDeposito,
+                'observaciones' => $observaciones, 'user_id' => User::where('name', $quien)->value('id'), 'usuario' => $quien,
+            ]);
+            $movimiento->created_at = $this->dia($dias)->setTime(10, 30);
+            $movimiento->save();
         }
 
         // En reparación: [equipo (id), días atrás, qué le pasa]. Siguen de alta; la impresora 31 está en el proveedor.
@@ -305,7 +314,10 @@ class DatosDeEjemploSeeder extends Seeder
     private function vaciar(): void
     {
         Schema::disableForeignKeyConstraints();
-        foreach (['mantenimiento_cambios_fecha', 'mantenimiento_componentes', 'mantenimientos', 'componentes', 'equipos', 'toner', 'sectores', 'areas'] as $tabla) {
+        foreach ([
+            'mantenimiento_cambios_fecha', 'mantenimiento_componentes', 'mantenimientos', 'equipo_movimientos', 'componentes',
+            'equipos', 'toner', 'sectores', 'areas',
+        ] as $tabla) {
             DB::table($tabla)->truncate();
         }
         Schema::enableForeignKeyConstraints();

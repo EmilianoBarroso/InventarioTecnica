@@ -32,6 +32,7 @@ export function generoDe(tipo) {
     un: f ? 'una' : 'un',
     otra: f ? 'otra' : 'otro',
     cargada: f ? 'cargada' : 'cargado',
+    dada: f ? 'Dada' : 'Dado',
     misma: f ? 'la misma' : 'el mismo',
     nombre: `${config.articulo} ${config.singular}`,
   }

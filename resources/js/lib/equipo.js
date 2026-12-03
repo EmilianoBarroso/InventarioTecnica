@@ -16,14 +16,12 @@ export const SISTEMAS_OPERATIVOS = [
 
 export const sistemaOperativo = (valor) => SISTEMAS_OPERATIVOS.find((s) => s.valor === valor)
 
-/** Motivos habituales para dar de baja un equipo (se puede escribir otro). */
-export const MOTIVOS_BAJA = [
-  'Sin reparación',
-  'Obsolescencia',
-  'Robo o extravío',
-  'Donación',
-  'Devolución al proveedor',
-]
+/** Los movimientos de un equipo en el Depósito (las claves equivalen a las constantes de `EquipoMovimiento`). */
+export const MOVIMIENTOS_DEPOSITO = {
+  baja: { etiqueta: 'Baja', tono: 'peligro' },
+  ubicacion: { etiqueta: 'Cambio de ubicación', tono: 'info' },
+  alta: { etiqueta: 'Alta', tono: 'exito' },
+}
 
 /** Lo que suele pasarle a una PC que va a reparación (se puede escribir otro). */
 export const MOTIVOS_REPARACION = [

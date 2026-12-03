@@ -14,7 +14,10 @@ class DepositoController extends Controller
     {
         return Inertia::render('Deposito', [
             'equipos' => EquipoResource::collection(
-                Equipo::deBaja()->with(['area', 'sector', 'toner', 'componentes'])->orderByDesc('fecha_baja')->orderByDesc('id')->get(),
+                Equipo::deBaja()
+                    ->with(['area', 'sector', 'toner', 'componentes', 'ultimaBaja'])
+                    ->orderByDesc('fecha_baja')->orderByDesc('id')
+                    ->get(),
             ),
         ]);
     }

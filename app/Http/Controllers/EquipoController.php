@@ -23,6 +23,8 @@ use Inertia\Response;
  */
 class EquipoController extends Controller
 {
+    private const MOVIMIENTOS_EN_FICHA = 5;
+
     /** Los equipos de un tipo, los más recientes primero. Incluye los de baja, salvo que se pidan solo los activos. */
     private function deTipo(string $tipo, bool $soloActivos = false)
     {
@@ -71,6 +73,9 @@ class EquipoController extends Controller
     public function show(Equipo $equipo, string $tipo): Response
     {
         $equipo = $this->delTipo($tipo, $equipo);
+        // La ficha muestra solo los últimos movimientos en el Depósito, y cuántos hay en total.
+        $equipo->load(['ultimaBaja', 'movimientos' => fn ($consulta) => $consulta->limit(self::MOVIMIENTOS_EN_FICHA)])
+            ->loadCount('movimientos');
 
         return Inertia::render('equipos/FichaEquipo', [
             'tipo' => $tipo,
@@ -120,7 +125,7 @@ class EquipoController extends Controller
 
     public function baja(Request $request, Equipo $equipo): RedirectResponse
     {
-        EquipoBase::para($equipo->tipo)->darDeBaja($equipo, $request->all());
+        EquipoBase::para($equipo->tipo)->darDeBaja($equipo, $request->all(), $request->user());
 
         return back();
     }

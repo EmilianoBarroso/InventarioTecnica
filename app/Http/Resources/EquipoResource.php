@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Equipo;
+use App\Models\EquipoMovimiento;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -18,6 +19,8 @@ class EquipoResource extends JsonResource
     {
         $e = $this->resource;
         $fecha = fn ($f) => $f?->toDateString() ?? '';
+        // Vacío cuando no se sabe quién fue (las bajas anteriores al registro de movimientos).
+        $quien = fn (?EquipoMovimiento $m) => ! $m || $m->usuario === EquipoMovimiento::SIN_REGISTRAR ? '' : $m->usuario;
 
         return [
             'id' => $e->id,
@@ -43,6 +46,21 @@ class EquipoResource extends JsonResource
             'fecha_baja' => $fecha($e->fecha_baja),
             'motivo_baja' => $e->motivo_baja ?? '',
             'observacion_baja' => $e->observacion_baja ?? '',
+            'ubicacion_deposito' => $e->ubicacion_deposito ?? '',
+            // Solo en el Depósito y en la ficha.
+            'responsable_baja' => $this->when($e->relationLoaded('ultimaBaja'), fn () => $quien($e->ultimaBaja)),
+            // Solo en la ficha: los últimos movimientos y cuántos hay en total.
+            'movimientos' => $this->whenLoaded('movimientos', fn () => $e->movimientos->map(fn ($m) => [
+                'id' => $m->id,
+                'tipo' => $m->tipo,
+                'fecha' => $fecha($m->fecha),
+                'ubicacion' => $m->ubicacion ?? '',
+                'area' => $m->area ?? '',
+                'sector' => $m->sector ?? '',
+                'observaciones' => $m->observaciones ?? '',
+                'usuario' => $quien($m),
+            ])->values()),
+            'movimientos_total' => $this->whenCounted('movimientos'),
             'fecha_reparacion' => $fecha($e->fecha_reparacion),
             'motivo_reparacion' => $e->motivo_reparacion ?? '',
             'created_at' => $fecha($e->created_at),
