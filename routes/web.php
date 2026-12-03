@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DatosDeEjemploController;
+use App\Http\Controllers\DepositoController;
 use App\Http\Controllers\EquipoController;
 use App\Http\Controllers\MantenimientoController;
 use App\Http\Controllers\TableroController;
@@ -23,6 +24,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/', TableroController::class);
     Route::redirect('/equipos', '/pc');
+    Route::get('/deposito', DepositoController::class);
 
     // PC, impresoras, teléfonos y routers comparten controladores: el tipo sale de la ruta.
     foreach (TiposEquipo::RUTAS as $tipo => $ruta) {

@@ -1,0 +1,21 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Resources\EquipoResource;
+use App\Models\Equipo;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/** El Depósito: los equipos dados de baja de los cuatro tipos, la baja más reciente primero. */
+class DepositoController extends Controller
+{
+    public function __invoke(): Response
+    {
+        return Inertia::render('Deposito', [
+            'equipos' => EquipoResource::collection(
+                Equipo::deBaja()->with(['area', 'sector', 'toner', 'componentes'])->orderByDesc('fecha_baja')->orderByDesc('id')->get(),
+            ),
+        ]);
+    }
+}

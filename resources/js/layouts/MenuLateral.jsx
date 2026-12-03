@@ -18,6 +18,7 @@ const SECCIONES = [
       { a: '/toner', etiqueta: 'Tóner', icono: 'inventory_2' },
       { a: '/routers', etiqueta: 'Routers', icono: 'router' },
       { a: '/telefonos', etiqueta: 'Teléfonos', icono: 'call' },
+      { a: '/deposito', etiqueta: 'Depósito', icono: 'warehouse' },
     ],
   },
 ]

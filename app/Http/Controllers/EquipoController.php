@@ -23,11 +23,15 @@ use Inertia\Response;
  */
 class EquipoController extends Controller
 {
-    /** Los equipos de un tipo, los más recientes primero. */
-    private function deTipo(string $tipo)
+    /** Los equipos de un tipo, los más recientes primero. Incluye los de baja, salvo que se pidan solo los activos. */
+    private function deTipo(string $tipo, bool $soloActivos = false)
     {
         return EquipoResource::collection(
-            Equipo::deTipo($tipo)->with(['area', 'sector', 'toner', 'componentes'])->orderByRaw('DATE(created_at) DESC, id DESC')->get(),
+            Equipo::deTipo($tipo)
+                ->when($soloActivos, fn ($consulta) => $consulta->sinBaja())
+                ->with(['area', 'sector', 'toner', 'componentes'])
+                ->orderByRaw('DATE(created_at) DESC, id DESC')
+                ->get(),
         );
     }
 
@@ -43,8 +47,12 @@ class EquipoController extends Controller
     {
         return Inertia::render('equipos/ListadoEquipos', [
             'tipo' => $tipo,
-            'equipos' => $this->deTipo($tipo),
+            // La lista muestra solo los activos; los de baja están en el Depósito.
+            'equipos' => $this->deTipo($tipo, soloActivos: true),
+            'enDeposito' => Equipo::deTipo($tipo)->deBaja()->count(),
             'sugerencias' => MantenimientoBase::para($tipo)->sugerencias(),
+            // La ventana de mantenimiento sugiere componentes de todas las PC cargadas, también las del Depósito.
+            'pcs' => $tipo === Equipo::PC ? $this->deTipo($tipo) : [],
         ]);
     }
 

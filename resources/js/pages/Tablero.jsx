@@ -74,8 +74,8 @@ function TarjetaTipo({ tipo, cantidad, deBaja, activa, onElegir }) {
       </div>
       <p className="mt-3 text-sm font-semibold text-title">{tipo.plural}</p>
       <p className="mt-0.5 text-xs text-muted">
-        {activa ? 'Mostrando el detalle' : 'En uso'}
-        {deBaja > 0 && ` · ${deBaja} de baja`}
+        {activa ? 'Viendo el detalle' : 'En uso'}
+        {deBaja > 0 && ` · ${deBaja} en Depósito`}
       </p>
     </button>
   )
@@ -109,10 +109,10 @@ const DETALLE = {
         },
         {
           numero: deBaja,
-          etiqueta: 'PC de baja',
-          ayuda: 'Fuera de uso, con su historial',
+          etiqueta: 'PC en el Depósito',
+          ayuda: 'Fuera del inventario, con su historial',
           tono: deBaja ? 'aviso' : 'neutro',
-          a: '/pc?estado=baja',
+          a: '/deposito?tipo=pc',
         },
       ]
     },

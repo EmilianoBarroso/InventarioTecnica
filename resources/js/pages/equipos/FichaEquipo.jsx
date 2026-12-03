@@ -36,7 +36,8 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
   usePagina({
     titulo: equipo.nombre,
     subtitulo: `N.º de inventario ${equipo.numero_inventario} · cargado el ${fechaLarga(equipo.created_at).toLowerCase()}`,
-    volver: config.ruta,
+    // Un equipo de baja ya no está en la lista de su tipo: se vuelve al Depósito.
+    volver: estaDeBaja(equipo) ? '/deposito' : config.ruta,
   })
 
   const eliminar = async () => {
@@ -106,7 +107,7 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
       {deBaja && (
         <Alert
           tono="aviso"
-          titulo={`${g.este} ${config.singular} está de baja desde el ${fechaLarga(equipo.fecha_baja).toLowerCase()}`}
+          titulo={`${g.este} ${config.singular} está en el Depósito desde el ${fechaLarga(equipo.fecha_baja).toLowerCase()}`}
           accion={
             <Button variante="contorno" forma="esquinas" tamano="sm" icono="unarchive" onClick={() => setConfirmandoAlta(true)}>
               Volver a dar de alta
@@ -152,7 +153,7 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
         {mantenimientos.length === 0 ? (
           <Vacio icono="build" titulo="Sin mantenimientos registrados" className="pt-2">
             {deBaja
-              ? `${g.este} ${config.singular} está de baja y no tuvo mantenimientos.`
+              ? `${g.este} ${config.singular} está en el Depósito y no tuvo mantenimientos.`
               : `Cuando se le haga un mantenimiento a ${g.este.toLowerCase()} ${config.singular}, registralo con el botón de arriba.`}
           </Vacio>
         ) : (
@@ -204,7 +205,7 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
         onCerrar={() => setDandoDeBaja(false)}
         equipo={equipo}
         onGuardado={() => {
-          toast.exito(`«${equipo.nombre}» quedó de baja.`)
+          toast.exito(`«${equipo.nombre}» pasó al Depósito.`)
           setDandoDeBaja(false)
             }}
       />

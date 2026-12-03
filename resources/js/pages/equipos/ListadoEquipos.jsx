@@ -17,13 +17,13 @@ import { Fila, Principal, Tabla, Td, Th } from '@/components/ui/Tabla'
 import { POR_PAGINA } from '@/config'
 import { usePagina, useToast } from '@/hooks/contexto'
 import { paginar, useFiltros } from '@/hooks/useFiltros'
-import { estaDeBaja, estaEnReparacion, ubicacion } from '@/lib/equipo'
+import { estaEnReparacion, ubicacion } from '@/lib/equipo'
 import { fechaMedia } from '@/lib/fechas'
 import { TIPOS, pluralMin } from '@/lib/tipos'
 import { cn, coincide, normalizar, sugerir } from '@/lib/utils'
 import { equiposApi } from '@/services/equipos'
 
-// Por defecto se ven los equipos de alta (incluye las PC en reparación); los de baja se piden con ?estado=baja (o «Todas»).
+// La lista trae solo los equipos activos (los de baja están en el Depósito). «De alta» incluye los que están en reparación.
 // El sector depende del área: solo se filtra por sector si hay un área elegida.
 const FILTROS = { q: '', area: '', sector: '', estado: 'alta' }
 
@@ -37,26 +37,22 @@ function unicos(nombres) {
   return [...mapa.values()].sort((a, b) => a.localeCompare(b, 'es'))
 }
 
-// En PC, la columna del sistema operativo muestra el detalle de la baja (o de la reparación, con ese filtro) en vez del sistema.
-const ETIQUETA_SISTEMA = { reparacion: 'Qué le pasa', baja: 'Motivo de la baja', todas: 'Sistema / baja' }
-
 /**
- * Por qué y desde cuándo (baja o reparación): el motivo, debajo la fecha y, separada, la observación.
+ * Qué le pasa y desde cuándo está en reparación: el motivo y, debajo, la fecha.
  * Si el texto no entra, se acorta y aparece «Ver más» para desplegarlo hacia abajo.
  */
-function DetalleEstado({ motivo: motivoGuardado, fecha, observacion }) {
+function DetalleEstado({ motivo: motivoGuardado, fecha }) {
   const [abierto, setAbierto] = useState(false)
   const [hayMas, setHayMas] = useState(false)
   const motivoRef = useRef(null)
-  const detalleRef = useRef(null)
   const motivo = motivoGuardado || 'Sin motivo'
 
   // Solo se mide con el texto acortado: si algo queda cortado, se ofrece «Ver más».
   useLayoutEffect(() => {
     if (abierto) return
-    const corta = (el) => Boolean(el) && el.scrollHeight > el.clientHeight + 1
-    setHayMas(corta(motivoRef.current) || corta(detalleRef.current))
-  }, [abierto, motivo, observacion])
+    const el = motivoRef.current
+    setHayMas(Boolean(el) && el.scrollHeight > el.clientHeight + 1)
+  }, [abierto, motivo])
 
   return (
     <div className="w-44 max-w-full">
@@ -64,11 +60,6 @@ function DetalleEstado({ motivo: motivoGuardado, fecha, observacion }) {
         {motivo}
       </p>
       <p className="mt-0.5 text-xs text-muted">{fechaMedia(fecha)}</p>
-      {observacion && (
-        <p ref={detalleRef} className={cn('mt-1.5 text-xs break-words text-muted', !abierto && 'line-clamp-2')}>
-          {observacion}
-        </p>
-      )}
       {(hayMas || abierto) && (
         <button
           type="button"
@@ -83,16 +74,8 @@ function DetalleEstado({ motivo: motivoGuardado, fecha, observacion }) {
   )
 }
 
-/** Si el equipo entra en el filtro de estado elegido («De alta» no incluye los de baja, pero sí los en reparación). */
-function coincideEstado(equipo, estado) {
-  if (estado === 'todas') return true
-  if (estado === 'baja') return estaDeBaja(equipo)
-  if (estado === 'reparacion') return estaEnReparacion(equipo)
-  return !estaDeBaja(equipo)
-}
-
 /** Listado de un tipo de equipo (PC, impresoras, teléfonos o routers). */
-export default function ListadoEquipos({ tipo, equipos: datos }) {
+export default function ListadoEquipos({ tipo, equipos: datos, enDeposito = 0 }) {
   const config = TIPOS[tipo]
   const esPc = tipo === 'pc'
   const esImpresora = tipo === 'impresora'
@@ -106,8 +89,6 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
   const [eliminando, setEliminando] = useState(false)
   const [paraMantenimiento, setParaMantenimiento] = useState(null)
   const [aDarDeBaja, setADarDeBaja] = useState(null)
-  const [aDarDeAlta, setADarDeAlta] = useState(null)
-  const [dandoDeAlta, setDandoDeAlta] = useState(false)
   const [aReparar, setAReparar] = useState(null)
   const [aMarcarReparada, setAMarcarReparada] = useState(null)
 
@@ -121,14 +102,9 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
   )
   const sector = f.area ? f.sector : ''
 
-  const deBaja = equipos.filter(estaDeBaja).length
-  // «De alta» incluye las PC en reparación: siguen en el inventario.
-  const cantidades = {
-    alta: equipos.length - deBaja,
-    reparacion: equipos.filter(estaEnReparacion).length,
-    baja: deBaja,
-    todas: equipos.length,
-  }
+  const enReparacion = equipos.filter(estaEnReparacion).length
+  // Un `?estado=` viejo (por ejemplo «baja») o que este tipo no tiene cae en «De alta».
+  const estado = conReparacion && f.estado === 'reparacion' ? 'reparacion' : 'alta'
 
   const filtrados = useMemo(
     () =>
@@ -137,9 +113,9 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
           coincide(f.q, e.nombre, e.numero_inventario, e.ip, e.marca, e.modelo, e.interno, e.sistema_operativo) &&
           (!f.area || normalizar(e.area) === normalizar(f.area)) &&
           (!sector || normalizar(e.sector) === normalizar(sector)) &&
-          coincideEstado(e, f.estado),
+          (estado !== 'reparacion' || estaEnReparacion(e)),
       ),
-    [equipos, f.q, f.area, sector, f.estado],
+    [equipos, f.q, f.area, sector, estado],
   )
 
   // Mientras se escribe, se sugieren los equipos que ya están cargados; al elegir uno se abre su ficha.
@@ -155,10 +131,10 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
   )
 
   // En PC el detalle de la reparación reemplaza la columna del sistema operativo; en impresoras va en una columna aparte.
-  const detalleReparacion = esImpresora && f.estado === 'reparacion'
+  const detalleReparacion = esImpresora && estado === 'reparacion'
 
   const { items, pagina, total } = paginar(filtrados, f.pagina, POR_PAGINA)
-  const hayFiltros = Boolean(f.q || f.area || sector || f.estado !== 'alta')
+  const hayFiltros = Boolean(f.q || f.area || sector || estado !== 'alta')
 
   const limpiar = () => {
     setFiltro('q', '')
@@ -171,20 +147,6 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
   const elegirArea = (area) => {
     setFiltro('area', area)
     setFiltro('sector', '')
-  }
-
-  const darDeAlta = async () => {
-    setDandoDeAlta(true)
-    try {
-      await equiposApi.darDeAlta(aDarDeAlta.id)
-      toast.exito(`«${aDarDeAlta.nombre}» volvió a estar de alta.`)
-      setADarDeAlta(null)
-    } catch (e) {
-      toast.error(e.message || 'No se pudo dar de alta.')
-      setADarDeAlta(null)
-    } finally {
-      setDandoDeAlta(false)
-    }
   }
 
   const eliminar = async () => {
@@ -206,14 +168,21 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
     </Button>
   )
 
+  const verDeposito = enDeposito > 0 && (
+    <Button as={Link} to={`/deposito?tipo=${tipo}`} variante="contorno" forma="esquinas" icono="warehouse">
+      {enDeposito} en el Depósito
+    </Button>
+  )
+
   return (
     <Card>
       <CardHeader
         icono={config.icono}
         titulo={config.plural}
-        contador={cantidades.alta}
+        contador={equipos.length}
         acciones={
           <>
+            {verDeposito}
             <Button as={Link} to={`${config.ruta}/mantenimientos`} variante="contorno" forma="esquinas" icono="history">
               Historial de mantenimiento
             </Button>
@@ -223,7 +192,11 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
       />
 
       {equipos.length === 0 ? (
-        <Vacio icono={config.icono} titulo={`Todavía no cargaste ${pluralMin(config)}`} accion={nueva}>
+        <Vacio
+          icono={config.icono}
+          titulo={enDeposito > 0 ? `No hay ${pluralMin(config)} de alta` : `Todavía no cargaste ${pluralMin(config)}`}
+          accion={nueva}
+        >
           Con «{config.nueva}» {config.articulo === 'la' ? 'la' : 'lo'} cargás paso a paso.
         </Vacio>
       ) : (
@@ -259,18 +232,18 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
               title={f.area ? sector || `Todos los sectores de «${f.area}»` : 'Elegí primero un área'}
               className={ANCHO_FILTRO}
             />
-            <Segmented
-              etiqueta="Estado"
-              valor={f.estado}
-              onCambiar={(v) => setFiltro('estado', v)}
-              className="max-w-full md:ml-auto md:shrink-0"
-              opciones={[
-                { valor: 'alta', etiqueta: 'De alta', cantidad: cantidades.alta },
-                ...(conReparacion ? [{ valor: 'reparacion', etiqueta: 'En reparación', cantidad: cantidades.reparacion }] : []),
-                { valor: 'baja', etiqueta: 'De baja', cantidad: cantidades.baja },
-                { valor: 'todas', etiqueta: 'Todas', cantidad: cantidades.todas },
-              ]}
-            />
+            {conReparacion && (
+              <Segmented
+                etiqueta="Estado"
+                valor={estado}
+                onCambiar={(v) => setFiltro('estado', v)}
+                className="max-w-full md:ml-auto md:shrink-0"
+                opciones={[
+                  { valor: 'alta', etiqueta: 'De alta', cantidad: equipos.length },
+                  { valor: 'reparacion', etiqueta: 'En reparación', cantidad: enReparacion },
+                ]}
+              />
+            )}
           </div>
 
           {filtrados.length === 0 ? (
@@ -294,7 +267,7 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
                   <Th>{config.columnaNombre ?? config.singular.charAt(0).toUpperCase() + config.singular.slice(1)}</Th>
                   {config.columnas.map((c) => (
                     <Th key={c.etiqueta} className={cn(c.centro && 'w-px text-center')} title={c.corta ? c.etiqueta : undefined}>
-                      {c.insignia === 'sistema' ? (ETIQUETA_SISTEMA[f.estado] ?? c.etiqueta) : (c.corta ?? c.etiqueta)}
+                      {c.insignia === 'sistema' && estado === 'reparacion' ? 'Qué le pasa' : (c.corta ?? c.etiqueta)}
                     </Th>
                   ))}
                   {detalleReparacion && <Th>Problema</Th>}
@@ -310,11 +283,6 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
                       <Link to={`${config.ruta}/${e.id}`} className="block rounded-md hover:underline" title={e.nombre}>
                         <Principal titulo={e.nombre} detalle={`N.º ${e.numero_inventario}`} truncar />
                       </Link>
-                      {estaDeBaja(e) && (
-                        <Badge className="mt-1" title={e.motivo_baja ? `Motivo: ${e.motivo_baja}` : undefined}>
-                          De baja
-                        </Badge>
-                      )}
                       {estaEnReparacion(e) && !esImpresora && (
                         <Badge tono="aviso" className="mt-1" title={e.motivo_reparacion ? `${esImpresora ? 'Problema' : 'Qué le pasa'}: ${e.motivo_reparacion}` : undefined}>
                           En reparación
@@ -340,9 +308,7 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
                           </div>
                         ) : c.insignia !== 'sistema' ? (
                           c.valor(e)
-                        ) : estaDeBaja(e) ? (
-                          <DetalleEstado motivo={e.motivo_baja} fecha={e.fecha_baja} observacion={e.observacion_baja} />
-                        ) : estaEnReparacion(e) && f.estado === 'reparacion' ? (
+                        ) : estaEnReparacion(e) && estado === 'reparacion' ? (
                           <DetalleEstado motivo={e.motivo_reparacion} fecha={e.fecha_reparacion} />
                         ) : (
                           <SistemaBadge sistema={c.valor(e)} resumido />
@@ -356,12 +322,12 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
                     )}
                     <Td>
                       <div className="flex items-center justify-end gap-2">
-                        {esImpresora && estaEnReparacion(e) && f.estado !== 'reparacion' && (
+                        {esImpresora && estaEnReparacion(e) && estado !== 'reparacion' && (
                           <Badge tono="aviso" grande title="Está en el proveedor: no se le pueden registrar mantenimientos hasta que vuelva">
                             En reparación
                           </Badge>
                         )}
-                        {!estaDeBaja(e) && !(esImpresora && estaEnReparacion(e)) && (
+                        {!(esImpresora && estaEnReparacion(e)) && (
                           <Button
                             variante="suave"
                             forma="esquinas"
@@ -388,16 +354,14 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
                           etiqueta={`Más acciones de ${e.nombre}`}
                           items={[
                             { etiqueta: 'Editar', icono: 'edit', a: `${config.ruta}/${e.id}/editar` },
-                            conReparacion && !estaDeBaja(e)
+                            conReparacion
                               ? estaEnReparacion(e)
                                 ? { etiqueta: 'Marcar como reparada', icono: 'build_circle', onClick: () => setAMarcarReparada(e) }
                                 : esPc
                                   ? { etiqueta: 'Enviar a reparación', icono: 'build_circle', onClick: () => setAReparar(e) }
                                   : null
                               : null,
-                            estaDeBaja(e)
-                              ? { etiqueta: 'Volver a dar de alta', icono: 'unarchive', onClick: () => setADarDeAlta(e) }
-                              : { etiqueta: 'Dar de baja', icono: 'archive', onClick: () => setADarDeBaja(e) },
+                            { etiqueta: 'Dar de baja', icono: 'archive', onClick: () => setADarDeBaja(e) },
                             'separador',
                             { etiqueta: 'Eliminar', icono: 'delete', peligro: true, onClick: () => setAEliminar(e) },
                           ]}
@@ -434,24 +398,10 @@ export default function ListadoEquipos({ tipo, equipos: datos }) {
         onCerrar={() => setADarDeBaja(null)}
         equipo={aDarDeBaja}
         onGuardado={() => {
-          toast.exito(`«${aDarDeBaja.nombre}» quedó de baja.`)
+          toast.exito(`«${aDarDeBaja.nombre}» pasó al Depósito.`)
           setADarDeBaja(null)
             }}
       />
-
-      <Confirmar
-        abierto={Boolean(aDarDeAlta)}
-        onCerrar={() => !dandoDeAlta && setADarDeAlta(null)}
-        onConfirmar={darDeAlta}
-        cargando={dandoDeAlta}
-        titulo="Volver a dar de alta"
-        textoConfirmar="Dar de alta"
-        variante="primario"
-        icono="unarchive"
-      >
-        <strong className="font-semibold text-title">{aDarDeAlta?.nombre}</strong> va a volver a aparecer en la lista y se le podrán
-        registrar mantenimientos.
-      </Confirmar>
 
       <ModalReparacion
         abierto={Boolean(aReparar)}
