@@ -367,4 +367,50 @@ class DepositoTest extends EquipoTestCase
             $this->get($ruta)->assertInertia(fn (Pagina $pagina) => $pagina->where('ubicaciones.0.nombre', 'Guardia'));
         }
     }
+
+    public function test_un_usuario_comun_no_elimina_definitivamente(): void
+    {
+        $equipo = $this->enDeposito();
+
+        $this->delete("/equipos/{$equipo->id}")->assertForbidden();
+
+        $this->assertModelExists($equipo);
+    }
+
+    public function test_el_administrador_no_elimina_un_equipo_que_no_esta_en_el_deposito(): void
+    {
+        $this->actingAs(User::factory()->administrador()->create());
+        $activo = $this->equipo();
+        $enReparacion = $this->equipo(['numero_inventario' => 'INF-0002', 'ip' => '10.0.0.2', 'estado' => Equipo::REPARACION]);
+
+        foreach ([$activo, $enReparacion] as $equipo) {
+            $this->delete("/equipos/{$equipo->id}")->assertSessionHasErrors([
+                'general' => 'Primero hay que darlo de baja: solo se eliminan definitivamente los equipos del Depósito.',
+            ]);
+            $this->assertModelExists($equipo);
+        }
+    }
+
+    public function test_el_administrador_elimina_definitivamente_un_equipo_de_cualquier_tipo_del_deposito(): void
+    {
+        $this->actingAs(User::factory()->administrador()->create());
+
+        foreach (Equipo::TIPOS as $i => $tipo) {
+            $equipo = $this->enDeposito(['tipo' => $tipo, 'numero_inventario' => "DEP-$i", 'ip' => null]);
+
+            $this->delete("/equipos/{$equipo->id}")->assertSessionHasNoErrors();
+
+            $this->assertModelMissing($equipo);
+        }
+    }
+
+    public function test_al_eliminar_desde_el_deposito_se_vuelve_a_la_misma_vista_y_desde_la_ficha_al_deposito(): void
+    {
+        $this->actingAs(User::factory()->administrador()->create());
+        $uno = $this->enDeposito(['ip' => null]);
+        $otro = $this->enDeposito(['numero_inventario' => 'INF-0002', 'ip' => null]);
+
+        $this->from('/deposito?tipo=pc&q=prueba')->delete("/equipos/{$uno->id}")->assertRedirect('/deposito?tipo=pc&q=prueba');
+        $this->from("/pc/{$otro->id}")->delete("/equipos/{$otro->id}")->assertRedirect('/deposito');
+    }
 }

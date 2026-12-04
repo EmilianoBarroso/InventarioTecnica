@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Lo que es igual para los cuatro equipos (PC, impresoras, teléfonos y routers): limpiar y validar los campos,
  * N.º de inventario e IP sin repetir, área y sector (ver `UbicacionService`), alta, edición, baja, cambio de
- * ubicación en el Depósito y vuelta al inventario.
+ * ubicación en el Depósito, vuelta al inventario y eliminación definitiva.
  * Lo propio de cada uno está en su service (`PcService`, `ImpresoraService`, `TelefonoService`, `RouterService`).
  */
 abstract class EquipoBase
@@ -363,9 +363,16 @@ abstract class EquipoBase
         $equipo->update(['estado' => Equipo::ALTA, 'fecha_reparacion' => null, 'motivo_reparacion' => null]);
     }
 
-    /** Al eliminar un equipo también se eliminan sus componentes, mantenimientos y movimientos (borrado en cascada). */
+    /**
+     * Elimina definitivamente un equipo del Depósito, sin dejar ningún registro: con él se borran sus componentes,
+     * mantenimientos y movimientos (borrado en cascada). Uno que está en uso primero se da de baja.
+     */
     public function eliminar(Equipo $equipo): void
     {
+        if (! $equipo->estaDeBaja()) {
+            $this->lanzar(['general' => 'Primero hay que darlo de baja: solo se eliminan definitivamente los equipos del Depósito.']);
+        }
+
         $equipo->delete();
     }
 

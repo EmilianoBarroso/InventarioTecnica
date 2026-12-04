@@ -108,11 +108,14 @@ class EquipoController extends Controller
         return redirect(TiposEquipo::ruta($equipo->tipo).'/'.$equipo->id);
     }
 
-    public function destroy(Equipo $equipo): RedirectResponse
+    /** Eliminar definitivamente: solo un administrador, y solo equipos del Depósito (ver `EquipoBase::eliminar()`). */
+    public function destroy(Request $request, Equipo $equipo): RedirectResponse
     {
+        abort_unless($request->user()->esAdministrador(), 403, 'Solo un administrador puede eliminar definitivamente un equipo.');
         EquipoBase::para($equipo->tipo)->eliminar($equipo);
 
-        return redirect(TiposEquipo::ruta($equipo->tipo));
+        // Desde el Depósito se queda en la misma vista, con sus filtros; desde la ficha (que ya no existe) va al Depósito.
+        return url()->previousPath() === '/deposito' ? back() : redirect('/deposito');
     }
 
     /** Revisa que el N.º de inventario, la IP (y el interno en teléfonos) no estén repetidos, antes de salir del paso 1. */

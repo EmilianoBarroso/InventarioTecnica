@@ -10,7 +10,6 @@ import { Buscador, Select } from '@/components/ui/Campos'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { Vacio } from '@/components/ui/Estados'
 import { MenuFila } from '@/components/ui/Menu'
-import { Confirmar } from '@/components/ui/Modal'
 import Paginacion from '@/components/ui/Paginacion'
 import Segmented from '@/components/ui/Segmented'
 import { Fila, Principal, Tabla, Td, Th } from '@/components/ui/Tabla'
@@ -21,7 +20,6 @@ import { estaEnReparacion, ubicacion } from '@/lib/equipo'
 import { fechaMedia } from '@/lib/fechas'
 import { TIPOS, pluralMin } from '@/lib/tipos'
 import { cn, coincide, normalizar, sugerir } from '@/lib/utils'
-import { equiposApi } from '@/services/equipos'
 
 // La lista trae solo los equipos activos (los de baja están en el Depósito). «De alta» incluye los que están en reparación.
 // El sector depende del área: solo se filtra por sector si hay un área elegida.
@@ -85,8 +83,6 @@ export default function ListadoEquipos({ tipo, equipos: datos, enDeposito = 0 })
   const toast = useToast()
   const navigate = useNavigate()
   const [f, setFiltro] = useFiltros(FILTROS)
-  const [aEliminar, setAEliminar] = useState(null)
-  const [eliminando, setEliminando] = useState(false)
   const [paraMantenimiento, setParaMantenimiento] = useState(null)
   const [aDarDeBaja, setADarDeBaja] = useState(null)
   const [aReparar, setAReparar] = useState(null)
@@ -147,19 +143,6 @@ export default function ListadoEquipos({ tipo, equipos: datos, enDeposito = 0 })
   const elegirArea = (area) => {
     setFiltro('area', area)
     setFiltro('sector', '')
-  }
-
-  const eliminar = async () => {
-    setEliminando(true)
-    try {
-      await equiposApi.eliminar(aEliminar.id)
-      toast.exito(`Se eliminó «${aEliminar.nombre}».`)
-      setAEliminar(null)
-    } catch (e) {
-      toast.error(e.message || 'No se pudo eliminar.')
-    } finally {
-      setEliminando(false)
-    }
   }
 
   const nueva = (
@@ -362,8 +345,6 @@ export default function ListadoEquipos({ tipo, equipos: datos, enDeposito = 0 })
                                   : null
                               : null,
                             { etiqueta: 'Dar de baja', icono: 'archive', onClick: () => setADarDeBaja(e) },
-                            'separador',
-                            { etiqueta: 'Eliminar', icono: 'delete', peligro: true, onClick: () => setAEliminar(e) },
                           ]}
                         />
                       </div>
@@ -377,21 +358,6 @@ export default function ListadoEquipos({ tipo, equipos: datos, enDeposito = 0 })
           <Paginacion pagina={pagina} total={total} porPagina={POR_PAGINA} onCambiar={(p) => setFiltro('pagina', p)} />
         </>
       )}
-
-      <Confirmar
-        abierto={Boolean(aEliminar)}
-        onCerrar={() => !eliminando && setAEliminar(null)}
-        onConfirmar={eliminar}
-        cargando={eliminando}
-        titulo={`Eliminar ${config.articulo} ${config.singular}`}
-        textoConfirmar="Eliminar"
-        icono="delete"
-      >
-        Vas a eliminar <strong className="font-semibold text-title">{aEliminar?.nombre}</strong> (N.º{' '}
-        {aEliminar?.numero_inventario})
-        {esPc ? ', con todos sus componentes y su historial de mantenimiento' : ', con su historial de mantenimiento'}. No se puede deshacer.{' '}
-        Si dejó de usarse, conviene dar{config.articulo === 'la' ? 'la' : 'lo'} de baja: así se conserva el historial.
-      </Confirmar>
 
       <ModalBaja
         abierto={Boolean(aDarDeBaja)}

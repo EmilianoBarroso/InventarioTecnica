@@ -1,4 +1,6 @@
+import { usePage } from '@inertiajs/react'
 import { useState } from 'react'
+import ConfirmarEliminacion from '@/components/equipos/ConfirmarEliminacion'
 import ModalBaja from '@/components/equipos/ModalBaja'
 import ModalReparada from '@/components/equipos/ModalReparada'
 import ModalReparacion from '@/components/equipos/ModalReparacion'
@@ -13,13 +15,11 @@ import Button from '@/components/ui/Button'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { Vacio } from '@/components/ui/Estados'
 import Menu from '@/components/ui/Menu'
-import { Confirmar } from '@/components/ui/Modal'
 import TextoLargo from '@/components/ui/TextoLargo'
 import { usePagina, useToast } from '@/hooks/contexto'
 import { estaDeBaja, estaEnReparacion } from '@/lib/equipo'
 import { fechaLarga } from '@/lib/fechas'
 import { TIPOS, generoDe } from '@/lib/tipos'
-import { equiposApi } from '@/services/equipos'
 
 /** Ficha de un equipo de cualquier tipo. En las PC suma el historial de mantenimiento. */
 export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
@@ -27,7 +27,7 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
   const esPc = tipo === 'pc'
   const esImpresora = tipo === 'impresora'
   const toast = useToast()
-  const [confirmando, setConfirmando] = useState(false)
+  const administrador = Boolean(usePage().props.auth.user?.administrador)
   const [eliminando, setEliminando] = useState(false)
   const [ventana, setVentana] = useState({ abierta: false, mantenimiento: null })
   const [dandoDeBaja, setDandoDeBaja] = useState(false)
@@ -43,19 +43,7 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
     volver: estaDeBaja(equipo) ? '/deposito' : config.ruta,
   })
 
-  const eliminar = async () => {
-    setEliminando(true)
-    try {
-      await equiposApi.eliminar(equipo.id)
-      toast.exito(`Se eliminó «${equipo.nombre}».`)
-    } catch (e) {
-      setEliminando(false)
-      toast.error(e.message || 'No se pudo eliminar.')
-    }
-  }
-
   const abrirMantenimiento = (mantenimiento = null) => setVentana({ abierta: true, mantenimiento })
-
 
   const g = generoDe(tipo)
   const deBaja = estaDeBaja(equipo)
@@ -90,8 +78,9 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
             deBaja
               ? { etiqueta: 'Volver a dar de alta', icono: 'unarchive', onClick: () => setVolviendoAlta(true) }
               : { etiqueta: 'Dar de baja', icono: 'archive', onClick: () => setDandoDeBaja(true) },
-            'separador',
-            { etiqueta: 'Eliminar', icono: 'delete', peligro: true, onClick: () => setConfirmando(true) },
+            ...(deBaja && administrador
+              ? ['separador', { etiqueta: 'Eliminar definitivamente', icono: 'delete_forever', peligro: true, onClick: () => setEliminando(true) }]
+              : []),
           ]}
         >
           {(props) => (
@@ -175,19 +164,12 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
 
       {equipo.movimientos_total > 0 && <MovimientosDeposito movimientos={equipo.movimientos} total={equipo.movimientos_total} />}
 
-      <Confirmar
-        abierto={confirmando}
-        onCerrar={() => !eliminando && setConfirmando(false)}
-        onConfirmar={eliminar}
-        cargando={eliminando}
-        titulo={`Eliminar ${config.articulo} ${config.singular}`}
-        textoConfirmar="Eliminar"
-        icono="delete"
-      >
-        Vas a eliminar <strong className="font-semibold text-title">{equipo.nombre}</strong>
-        {esPc ? ', con todos sus componentes y su historial de mantenimiento' : ', con su historial de mantenimiento'}. No se puede deshacer.{' '}
-        {!deBaja && `Si dejó de usarse, conviene dar${config.articulo === 'la' ? 'la' : 'lo'} de baja: así se conserva el historial.`}
-      </Confirmar>
+      <ConfirmarEliminacion
+        abierto={eliminando}
+        onCerrar={() => setEliminando(false)}
+        equipo={equipo}
+        onEliminado={() => toast.exito(`Se eliminó definitivamente «${equipo.nombre}».`)}
+      />
 
       <ModalReparacion
         abierto={reparando}

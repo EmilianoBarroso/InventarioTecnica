@@ -10,7 +10,7 @@ export const equiposApi = {
   /** Guarda la edición; Laravel redirige a su ficha. */
   actualizar: (id, datos) => enviar('put', `/equipos/${id}`, datos),
 
-  /** Al eliminar un equipo también se eliminan sus mantenimientos. */
+  /** Elimina definitivamente un equipo del Depósito, con su historial (solo un administrador). */
   eliminar: (id) => enviar('delete', `/equipos/${id}`),
 
   /** Revisa que el N.º de inventario, la IP (y el interno en teléfonos) no estén repetidos (antes de salir del paso 1). */

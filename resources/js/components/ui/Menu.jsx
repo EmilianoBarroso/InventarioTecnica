@@ -4,7 +4,7 @@ import { useNavigate } from '@/lib/navegacion'
 import { cn } from '@/lib/utils'
 import Icon from './Icon'
 
-const ANCHO = 232
+const ANCHO = 256
 const ALTO_ITEM = 40
 
 /**

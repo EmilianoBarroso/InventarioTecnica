@@ -6,6 +6,7 @@ use App\Models\Area;
 use App\Models\Equipo;
 use App\Models\Sector;
 use App\Models\Toner;
+use App\Models\User;
 use App\Services\Equipos\EquipoBase;
 use App\Services\Equipos\ImpresoraService;
 use App\Services\Equipos\PcService;
@@ -191,7 +192,8 @@ class ComunTest extends EquipoTestCase
         $pc->mantenimientos()->create(['fecha' => now(), 'tipo' => 'preventivo', 'descripcion' => 'Limpieza', 'tecnico' => 'Ana']);
         $this->post("/equipos/{$pc->id}/baja", ['ubicacion' => 'Estante 1']);
 
-        $this->delete("/equipos/{$pc->id}")->assertRedirect('/pc');
+        $this->actingAs(User::factory()->administrador()->create())
+            ->delete("/equipos/{$pc->id}")->assertRedirect('/deposito');
 
         $this->assertDatabaseCount('equipos', 0);
         $this->assertDatabaseCount('componentes', 0);

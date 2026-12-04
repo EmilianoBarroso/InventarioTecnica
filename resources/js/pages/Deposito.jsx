@@ -1,5 +1,6 @@
 import { usePage } from '@inertiajs/react'
 import { useMemo, useState } from 'react'
+import ConfirmarEliminacion from '@/components/equipos/ConfirmarEliminacion'
 import ModalUbicacionDeposito from '@/components/equipos/ModalUbicacionDeposito'
 import ModalVolverAlta from '@/components/equipos/ModalVolverAlta'
 import Button from '@/components/ui/Button'
@@ -55,10 +56,12 @@ export default function Deposito() {
   usePagina({ titulo: 'Depósito', subtitulo: 'Equipos dados de baja, guardados hasta que vuelvan al inventario' })
   const toast = useToast()
   const navigate = useNavigate()
-  const { equipos: datos } = usePage().props
+  const { equipos: datos, auth } = usePage().props
+  const administrador = Boolean(auth.user?.administrador)
   const [f, setFiltro] = useFiltros(FILTROS)
   const [aDarDeAlta, setADarDeAlta] = useState(null)
   const [aCambiar, setACambiar] = useState(null)
+  const [aEliminar, setAEliminar] = useState(null)
 
   const equipos = useMemo(() => datos ?? [], [datos])
   const tipo = TIPOS[f.tipo] ? f.tipo : 'todos'
@@ -190,6 +193,9 @@ export default function Deposito() {
                           items={[
                             { etiqueta: 'Cambiar ubicación', icono: 'edit_location_alt', onClick: () => setACambiar(e) },
                             { etiqueta: 'Ver ficha', icono: 'visibility', a: ficha(e) },
+                            ...(administrador
+                              ? ['separador', { etiqueta: 'Eliminar definitivamente', icono: 'delete_forever', peligro: true, onClick: () => setAEliminar(e) }]
+                              : []),
                           ]}
                         />
                       </div>
@@ -203,6 +209,16 @@ export default function Deposito() {
           <Paginacion pagina={pagina} total={total} porPagina={POR_PAGINA} onCambiar={(p) => setFiltro('pagina', p)} />
         </>
       )}
+
+      <ConfirmarEliminacion
+        abierto={Boolean(aEliminar)}
+        onCerrar={() => setAEliminar(null)}
+        equipo={aEliminar}
+        onEliminado={(e) => {
+          toast.exito(`Se eliminó definitivamente «${e.nombre}».`)
+          setAEliminar(null)
+        }}
+      />
 
       <ModalUbicacionDeposito
         abierto={Boolean(aCambiar)}
