@@ -1,9 +1,11 @@
 import { usePage } from '@inertiajs/react'
 import { useMemo, useState } from 'react'
+import ModalUbicacionDeposito from '@/components/equipos/ModalUbicacionDeposito'
 import Button from '@/components/ui/Button'
 import { Buscador } from '@/components/ui/Campos'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { Vacio } from '@/components/ui/Estados'
+import { MenuFila } from '@/components/ui/Menu'
 import { Confirmar } from '@/components/ui/Modal'
 import Paginacion from '@/components/ui/Paginacion'
 import Segmented from '@/components/ui/Segmented'
@@ -58,6 +60,7 @@ export default function Deposito() {
   const [f, setFiltro] = useFiltros(FILTROS)
   const [aDarDeAlta, setADarDeAlta] = useState(null)
   const [dandoDeAlta, setDandoDeAlta] = useState(false)
+  const [aCambiar, setACambiar] = useState(null)
 
   const equipos = useMemo(() => datos ?? [], [datos])
   const tipo = TIPOS[f.tipo] ? f.tipo : 'todos'
@@ -186,7 +189,7 @@ export default function Deposito() {
                       <Dato valor={e.responsable_baja} falta="Sin registrar" />
                     </Td>
                     <Td className="w-px whitespace-nowrap">
-                      <div className="flex justify-end">
+                      <div className="flex justify-end gap-2">
                         <Button
                           variante="contorno"
                           forma="esquinas"
@@ -197,6 +200,13 @@ export default function Deposito() {
                         >
                           Dar de alta
                         </Button>
+                        <MenuFila
+                          etiqueta={`Más acciones de ${e.nombre}`}
+                          items={[
+                            { etiqueta: 'Cambiar ubicación', icono: 'edit_location_alt', onClick: () => setACambiar(e) },
+                            { etiqueta: 'Ver ficha', icono: 'visibility', a: ficha(e) },
+                          ]}
+                        />
                       </div>
                     </Td>
                   </Fila>
@@ -208,6 +218,16 @@ export default function Deposito() {
           <Paginacion pagina={pagina} total={total} porPagina={POR_PAGINA} onCambiar={(p) => setFiltro('pagina', p)} />
         </>
       )}
+
+      <ModalUbicacionDeposito
+        abierto={Boolean(aCambiar)}
+        onCerrar={() => setACambiar(null)}
+        equipo={aCambiar}
+        onGuardado={(e) => {
+          toast.exito(`Se cambió la ubicación de «${e.nombre}».`)
+          setACambiar(null)
+        }}
+      />
 
       <Confirmar
         abierto={Boolean(aDarDeAlta)}

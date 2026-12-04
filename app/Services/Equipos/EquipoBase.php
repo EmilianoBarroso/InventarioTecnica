@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Lo que es igual para los cuatro equipos (PC, impresoras, teléfonos y routers): limpiar y validar los campos,
- * N.º de inventario e IP sin repetir, área y sector (ver `UbicacionService`), alta, edición, baja y vuelta al alta.
+ * N.º de inventario e IP sin repetir, área y sector (ver `UbicacionService`), alta, edición, baja, cambio de
+ * ubicación en el Depósito y vuelta al alta.
  * Lo propio de cada uno está en su service (`PcService`, `ImpresoraService`, `TelefonoService`, `RouterService`).
  */
 abstract class EquipoBase
@@ -210,18 +211,7 @@ abstract class EquipoBase
             $this->lanzar(['general' => 'Ese equipo ya está en el Depósito.']);
         }
 
-        $ubicacion = Texto::limpio($datos['ubicacion'] ?? null);
-        $observaciones = Texto::limpio($datos['observaciones'] ?? null);
-        $errores = [];
-
-        if ($ubicacion === '') {
-            $errores['ubicacion'] = 'Indicá la ubicación física dentro del Depósito.';
-        } elseif (mb_strlen($ubicacion) > 120) {
-            $errores['ubicacion'] = 'Es demasiado largo (máximo 120 caracteres).';
-        }
-        if (mb_strlen($observaciones) > 300) {
-            $errores['observaciones'] = 'Es demasiado largo (máximo 300 caracteres).';
-        }
+        [$ubicacion, $observaciones, $errores] = $this->datosDelDeposito($datos);
         $this->lanzar($errores);
 
         return DB::transaction(function () use ($equipo, $ubicacion, $observaciones, $usuario) {
@@ -234,17 +224,65 @@ abstract class EquipoBase
                 'fecha_reparacion' => null,
                 'motivo_reparacion' => null,
             ]);
-            $equipo->movimientos()->create([
-                'tipo' => EquipoMovimiento::BAJA,
-                'fecha' => $this->hoy(),
-                'ubicacion' => $ubicacion,
-                'observaciones' => $observaciones ?: null,
-                'user_id' => $usuario?->id,
-                'usuario' => $usuario->name ?? EquipoMovimiento::SIN_REGISTRAR,
-            ]);
+            $this->registrarMovimiento($equipo, EquipoMovimiento::BAJA, $ubicacion, $observaciones, $usuario);
 
             return $equipo;
         });
+    }
+
+    /**
+     * Cambia dónde está guardado un equipo del Depósito. Cada cambio es un movimiento nuevo, con la fecha de hoy y a
+     * nombre de `$usuario`: los anteriores no se pisan, y los datos de la baja no cambian.
+     */
+    public function cambiarUbicacionDeposito(Equipo $equipo, array $datos, ?User $usuario = null): Equipo
+    {
+        if (! $equipo->estaDeBaja()) {
+            $this->lanzar(['general' => 'Ese equipo no está en el Depósito.']);
+        }
+
+        [$ubicacion, $observaciones, $errores] = $this->datosDelDeposito($datos);
+        if (! isset($errores['ubicacion']) && Texto::normalizar($ubicacion) === Texto::normalizar($equipo->ubicacion_deposito)) {
+            $errores['ubicacion'] = 'Es la misma ubicación que tiene ahora.';
+        }
+        $this->lanzar($errores);
+
+        return DB::transaction(function () use ($equipo, $ubicacion, $observaciones, $usuario) {
+            $equipo->update(['ubicacion_deposito' => $ubicacion]);
+            $this->registrarMovimiento($equipo, EquipoMovimiento::UBICACION, $ubicacion, $observaciones, $usuario);
+
+            return $equipo;
+        });
+    }
+
+    /** La ubicación (obligatoria) y las observaciones que se cargan en el Depósito: [ubicación, observaciones, errores]. */
+    private function datosDelDeposito(array $datos): array
+    {
+        $ubicacion = Texto::limpio($datos['ubicacion'] ?? null);
+        $observaciones = Texto::limpio($datos['observaciones'] ?? null);
+        $errores = [];
+
+        if ($ubicacion === '') {
+            $errores['ubicacion'] = 'Indicá la ubicación física dentro del Depósito.';
+        } elseif (mb_strlen($ubicacion) > 120) {
+            $errores['ubicacion'] = 'Es demasiado largo (máximo 120 caracteres).';
+        }
+        if (mb_strlen($observaciones) > 300) {
+            $errores['observaciones'] = 'Es demasiado largo (máximo 300 caracteres).';
+        }
+
+        return [$ubicacion, $observaciones, $errores];
+    }
+
+    private function registrarMovimiento(Equipo $equipo, string $tipo, string $ubicacion, string $observaciones, ?User $usuario): void
+    {
+        $equipo->movimientos()->create([
+            'tipo' => $tipo,
+            'fecha' => $this->hoy(),
+            'ubicacion' => $ubicacion,
+            'observaciones' => $observaciones ?: null,
+            'user_id' => $usuario?->id,
+            'usuario' => $usuario->name ?? EquipoMovimiento::SIN_REGISTRAR,
+        ]);
     }
 
     /** Vuelve a dar de alta un equipo. Si su IP o su interno ya los usa otro equipo, hay que editarlos antes. */

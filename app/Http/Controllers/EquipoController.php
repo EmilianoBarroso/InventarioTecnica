@@ -130,6 +130,13 @@ class EquipoController extends Controller
         return back();
     }
 
+    public function ubicacionDeposito(Request $request, Equipo $equipo): RedirectResponse
+    {
+        EquipoBase::para($equipo->tipo)->cambiarUbicacionDeposito($equipo, $request->all(), $request->user());
+
+        return back();
+    }
+
     public function alta(Equipo $equipo): RedirectResponse
     {
         EquipoBase::para($equipo->tipo)->darDeAlta($equipo);

@@ -3,6 +3,7 @@ import ModalBaja from '@/components/equipos/ModalBaja'
 import ModalReparada from '@/components/equipos/ModalReparada'
 import ModalReparacion from '@/components/equipos/ModalReparacion'
 import MovimientosDeposito from '@/components/equipos/MovimientosDeposito'
+import ModalUbicacionDeposito from '@/components/equipos/ModalUbicacionDeposito'
 import ResumenEquipo from '@/components/equipos/ResumenEquipo'
 import Alert from '@/components/ui/Alert'
 import ModalMantenimiento from '@/components/mantenimiento/ModalMantenimiento'
@@ -29,6 +30,7 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
   const [eliminando, setEliminando] = useState(false)
   const [ventana, setVentana] = useState({ abierta: false, mantenimiento: null })
   const [dandoDeBaja, setDandoDeBaja] = useState(false)
+  const [cambiandoUbicacion, setCambiandoUbicacion] = useState(false)
   const [confirmandoAlta, setConfirmandoAlta] = useState(false)
   const [dandoDeAlta, setDandoDeAlta] = useState(false)
   const [reparando, setReparando] = useState(false)
@@ -97,6 +99,7 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
                   ? { etiqueta: 'Enviar a reparación', icono: 'build_circle', onClick: () => setReparando(true) }
                   : null
               : null,
+            deBaja ? { etiqueta: 'Cambiar ubicación', icono: 'edit_location_alt', onClick: () => setCambiandoUbicacion(true) } : null,
             deBaja
               ? { etiqueta: 'Volver a dar de alta', icono: 'unarchive', onClick: () => setConfirmandoAlta(true) }
               : { etiqueta: 'Dar de baja', icono: 'archive', onClick: () => setDandoDeBaja(true) },
@@ -115,11 +118,18 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
       {deBaja && (
         <Alert
           tono="aviso"
+          // En pantallas chicas los dos botones van debajo del texto, no al costado.
+          className="max-sm:flex-wrap max-sm:[&>div:last-child]:w-full max-sm:[&>div:last-child]:pl-8"
           titulo={`${g.este} ${config.singular} está en el Depósito desde el ${fechaLarga(equipo.fecha_baja).toLowerCase()}`}
           accion={
-            <Button variante="contorno" forma="esquinas" tamano="sm" icono="unarchive" onClick={() => setConfirmandoAlta(true)}>
-              Volver a dar de alta
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variante="contorno" forma="esquinas" tamano="sm" icono="edit_location_alt" onClick={() => setCambiandoUbicacion(true)}>
+                Cambiar ubicación
+              </Button>
+              <Button variante="contorno" forma="esquinas" tamano="sm" icono="unarchive" onClick={() => setConfirmandoAlta(true)}>
+                Volver a dar de alta
+              </Button>
+            </div>
           }
         >
           <p className="wrap-break-word">
@@ -220,6 +230,16 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
           toast.exito(`«${equipo.nombre}» pasó al Depósito.`)
           setDandoDeBaja(false)
             }}
+      />
+
+      <ModalUbicacionDeposito
+        abierto={cambiandoUbicacion}
+        onCerrar={() => setCambiandoUbicacion(false)}
+        equipo={equipo}
+        onGuardado={() => {
+          toast.exito(`Se cambió la ubicación de «${equipo.nombre}».`)
+          setCambiandoUbicacion(false)
+        }}
       />
 
       <Confirmar

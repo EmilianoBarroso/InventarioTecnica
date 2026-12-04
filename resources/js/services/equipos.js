@@ -19,6 +19,9 @@ export const equiposApi = {
   /** Da de baja un equipo sin borrar nada: conserva sus datos y su historial. Libera su IP y su interno. */
   darDeBaja: (id, datos) => enviar('post', `/equipos/${id}/baja`, datos),
 
+  /** Cambia dónde está guardado un equipo del Depósito; queda como un movimiento nuevo. */
+  cambiarUbicacionDeposito: (id, datos) => enviar('post', `/equipos/${id}/ubicacion-deposito`, datos),
+
   /** Vuelve a dar de alta un equipo. Si su IP o su interno ya los usa otro equipo, hay que editarlos antes. */
   darDeAlta: (id) => enviar('post', `/equipos/${id}/alta`),
 

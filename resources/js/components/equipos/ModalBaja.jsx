@@ -1,17 +1,14 @@
+import AvisoRegistro from '@/components/equipos/AvisoRegistro'
 import Alert from '@/components/ui/Alert'
 import Button from '@/components/ui/Button'
 import { Field, Input, Textarea } from '@/components/ui/Campos'
-import Icon from '@/components/ui/Icon'
 import Modal from '@/components/ui/Modal'
-import { useAuth } from '@/hooks/contexto'
 import { useFormulario } from '@/hooks/useFormulario'
-import { fechaCorta, hoyISO } from '@/lib/fechas'
 import { generoDe } from '@/lib/tipos'
 import { equiposApi } from '@/services/equipos'
 
 function Formulario({ equipo, onCerrar, onGuardado }) {
   const g = generoDe(equipo.tipo)
-  const { usuario } = useAuth()
   const { campo, errores, errorGeneral, enviando, enviar } = useFormulario({
     ubicacion: '',
     observaciones: '',
@@ -39,13 +36,7 @@ function Formulario({ equipo, onCerrar, onGuardado }) {
         <Textarea {...campo('observaciones', { ayuda: true })} rows={2} maxLength={300} />
       </Field>
 
-      <div role="note" className="flex items-start gap-2 rounded-xl border border-line-soft bg-primary-faint px-4 py-3 text-[13px] text-muted dark:bg-white/5">
-        <Icon name="schedule" size={16} className="mt-px" />
-        <span>
-          Se registra con la <strong className="font-semibold text-title">fecha de hoy</strong> ({fechaCorta(hoyISO())}) y a
-          nombre de <strong className="font-semibold text-title">{usuario.nombre}</strong>.
-        </span>
-      </div>
+      <AvisoRegistro />
 
       <div className="flex flex-wrap justify-end gap-2 pt-1 pb-1">
         <Button variante="fantasma" onClick={onCerrar} disabled={enviando}>

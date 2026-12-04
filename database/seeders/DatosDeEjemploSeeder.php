@@ -219,13 +219,9 @@ class DatosDeEjemploSeeder extends Seeder
                 'estado' => Equipo::BAJA, 'fecha_baja' => $this->dia($dias), 'ubicacion_deposito' => $ubicacionDeposito,
                 'observacion_baja' => $observaciones, 'updated_at' => $this->dia($dias),
             ])->save();
-            $movimiento = $equipo->movimientos()->make([
-                'tipo' => EquipoMovimiento::BAJA, 'fecha' => $this->dia($dias), 'ubicacion' => $ubicacionDeposito,
-                'observaciones' => $observaciones, 'user_id' => User::where('name', $quien)->value('id'), 'usuario' => $quien,
-            ]);
-            $movimiento->created_at = $this->dia($dias)->setTime(10, 30);
-            $movimiento->save();
+            $this->movimiento($equipo, EquipoMovimiento::BAJA, $dias, $ubicacionDeposito, $observaciones, $quien);
         }
+        $this->conCambioDeUbicacion($equipos[28 - 1]);
 
         // En reparación: [equipo (id), días atrás, qué le pasa]. Siguen de alta; la impresora 31 está en el proveedor.
         foreach ([[4, 6, 'No enciende'], [17, 1, 'Muy lenta'], [31, 5, 'No toma el papel y hace ruido al imprimir.']] as [$id, $dias, $motivo]) {
@@ -289,6 +285,24 @@ class DatosDeEjemploSeeder extends Seeder
             }
         }
         $this->conCambioDeFecha();
+    }
+
+    /** Un movimiento en el Depósito, registrado a media mañana del día en que se hizo. */
+    private function movimiento(Equipo $equipo, string $tipo, int $dias, string $ubicacion, string $observaciones, string $quien): void
+    {
+        $movimiento = $equipo->movimientos()->make([
+            'tipo' => $tipo, 'fecha' => $this->dia($dias), 'ubicacion' => $ubicacion,
+            'observaciones' => $observaciones, 'user_id' => User::where('name', $quien)->value('id'), 'usuario' => $quien,
+        ]);
+        $movimiento->created_at = $this->dia($dias)->setTime(10, 30);
+        $movimiento->save();
+    }
+
+    /** Una impresora del Depósito que después se cambió de lugar: la baja queda debajo del cambio. */
+    private function conCambioDeUbicacion(Equipo $equipo): void
+    {
+        $equipo->forceFill(['ubicacion_deposito' => 'Armario 2, estante 1', 'updated_at' => $this->dia(8)])->save();
+        $this->movimiento($equipo, EquipoMovimiento::UBICACION, 8, 'Armario 2, estante 1', 'Se reordenó el Depósito.', 'Jorge Pereyra');
     }
 
     /**

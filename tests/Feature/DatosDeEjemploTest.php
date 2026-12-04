@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Equipo;
+use App\Models\EquipoMovimiento;
 use App\Models\Mantenimiento;
 use App\Models\MantenimientoCambioFecha;
 use App\Models\MantenimientoComponente;
@@ -38,10 +39,12 @@ class DatosDeEjemploTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $this->seed(DatabaseSeeder::class);
 
-        $this->assertDatabaseCount('equipo_movimientos', 3);
-        foreach (Equipo::deBaja()->with('ultimaBaja')->get() as $equipo) {
+        // Las tres bajas y el cambio de ubicación de una de ellas.
+        $this->assertDatabaseCount('equipo_movimientos', 4);
+        $this->assertSame(1, EquipoMovimiento::where('tipo', EquipoMovimiento::UBICACION)->count());
+        foreach (Equipo::deBaja()->with(['ultimaBaja', 'movimientos'])->get() as $equipo) {
             $this->assertNotNull($equipo->ubicacion_deposito);
-            $this->assertSame($equipo->ubicacion_deposito, $equipo->ultimaBaja->ubicacion);
+            $this->assertSame($equipo->ubicacion_deposito, $equipo->movimientos->first()->ubicacion);
             $this->assertSame($equipo->fecha_baja->toDateString(), $equipo->ultimaBaja->fecha->toDateString());
             $this->assertNotNull($equipo->ultimaBaja->user_id);
         }

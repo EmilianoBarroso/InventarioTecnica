@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Route;
 // Ingreso: solo sin sesión.
 Route::middleware('guest')->group(function () {
     Route::get('/ingresar', [AuthController::class, 'formulario'])->name('login');
-    Route::post('/ingresar', [AuthController::class, 'ingresar'])->middleware('throttle:5,1'); //Se limita el numero de intentos a 5
+    Route::post('/ingresar', [AuthController::class, 'ingresar'])->middleware('throttle:5,1'); // Se limita el numero de intentos a 5
 });
 
 // Todo lo demás pide sesión.
@@ -42,6 +42,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/equipos/{equipo}', [EquipoController::class, 'destroy']);
     Route::post('/equipos/{equipo}/baja', [EquipoController::class, 'baja']);
     Route::post('/equipos/{equipo}/alta', [EquipoController::class, 'alta']);
+    Route::post('/equipos/{equipo}/ubicacion-deposito', [EquipoController::class, 'ubicacionDeposito']);
     Route::post('/equipos/{equipo}/reparacion', [EquipoController::class, 'reparacion']);
     Route::delete('/equipos/{equipo}/reparacion', [EquipoController::class, 'reparada']);
 

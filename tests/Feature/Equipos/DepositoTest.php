@@ -179,6 +179,82 @@ class DepositoTest extends EquipoTestCase
         );
     }
 
+    public function test_cada_cambio_de_ubicacion_es_un_movimiento_nuevo_a_nombre_de_quien_lo_hace(): void
+    {
+        $equipo = $this->equipo();
+        $this->actingAs(User::factory()->create(['name' => 'Ignacio Bustos']));
+        $this->post("/equipos/{$equipo->id}/baja", ['ubicacion' => 'Estante 1', 'observaciones' => 'Sin soporte.']);
+        $usuario = User::factory()->create(['name' => 'Jorge Pereyra']);
+
+        $this->travel(3)->days();
+        $this->actingAs($usuario)->from('/deposito')->post("/equipos/{$equipo->id}/ubicacion-deposito", [
+            'ubicacion' => ' Armario 2 ', 'observaciones' => 'Se reordenó.', 'fecha' => '2020-01-01',
+        ])->assertRedirect('/deposito')->assertSessionHasNoErrors();
+
+        $equipo->refresh();
+        $this->assertSame('Armario 2', $equipo->ubicacion_deposito);
+        // La baja sigue como estaba: su fecha y sus observaciones.
+        $this->assertTrue($equipo->estaDeBaja());
+        $this->assertSame(now()->subDays(3)->toDateString(), $equipo->fecha_baja->toDateString());
+        $this->assertSame('Sin soporte.', $equipo->observacion_baja);
+
+        $this->assertSame(
+            [
+                [EquipoMovimiento::UBICACION, now()->toDateString(), 'Armario 2', 'Se reordenó.', 'Jorge Pereyra'],
+                [EquipoMovimiento::BAJA, now()->subDays(3)->toDateString(), 'Estante 1', 'Sin soporte.', 'Ignacio Bustos'],
+            ],
+            $equipo->movimientos->map(fn ($m) => [$m->tipo, $m->fecha->toDateString(), $m->ubicacion, $m->observaciones, $m->usuario])->all(),
+        );
+        $this->assertSame($usuario->id, $equipo->movimientos->first()->user_id);
+        $this->get("/pc/{$equipo->id}")->assertInertia(fn (Pagina $pagina) => $pagina
+            ->where('equipo.ubicacion_deposito', 'Armario 2')
+            ->where('equipo.responsable_baja', 'Ignacio Bustos')
+            ->where('equipo.movimientos_total', 2)
+        );
+    }
+
+    public function test_el_cambio_de_ubicacion_pide_una_distinta_de_la_actual_y_limita_el_largo(): void
+    {
+        $equipo = $this->equipo();
+        $this->post("/equipos/{$equipo->id}/baja", ['ubicacion' => 'Depósito norte']);
+        $ruta = "/equipos/{$equipo->id}/ubicacion-deposito";
+
+        $this->post($ruta, ['ubicacion' => ' '])
+            ->assertSessionHasErrors(['ubicacion' => 'Indicá la ubicación física dentro del Depósito.']);
+        // La misma, aunque cambien las mayúsculas o las tildes.
+        $this->post($ruta, ['ubicacion' => ' deposito NORTE '])
+            ->assertSessionHasErrors(['ubicacion' => 'Es la misma ubicación que tiene ahora.']);
+        $this->post($ruta, ['ubicacion' => str_repeat('a', 121), 'observaciones' => str_repeat('a', 301)])
+            ->assertSessionHasErrors([
+                'ubicacion' => 'Es demasiado largo (máximo 120 caracteres).',
+                'observaciones' => 'Es demasiado largo (máximo 300 caracteres).',
+            ]);
+
+        $this->assertSame('Depósito norte', $equipo->fresh()->ubicacion_deposito);
+        $this->assertDatabaseCount('equipo_movimientos', 1);
+    }
+
+    public function test_una_baja_vieja_sin_ubicacion_puede_cargarla(): void
+    {
+        $equipo = $this->enDeposito(['ip' => null]);
+
+        $this->post("/equipos/{$equipo->id}/ubicacion-deposito", ['ubicacion' => 'Estante 4'])->assertSessionHasNoErrors();
+
+        $this->assertSame('Estante 4', $equipo->fresh()->ubicacion_deposito);
+        $this->assertSame('Obsolescencia', $equipo->fresh()->motivo_baja);
+    }
+
+    public function test_no_se_cambia_la_ubicacion_de_un_equipo_que_no_esta_en_el_deposito(): void
+    {
+        $equipo = $this->equipo();
+
+        $this->post("/equipos/{$equipo->id}/ubicacion-deposito", ['ubicacion' => 'Estante 1'])
+            ->assertSessionHasErrors(['general' => 'Ese equipo no está en el Depósito.']);
+
+        $this->assertNull($equipo->fresh()->ubicacion_deposito);
+        $this->assertDatabaseCount('equipo_movimientos', 0);
+    }
+
     public function test_al_volver_a_dar_de_alta_se_vacia_la_ubicacion_y_los_movimientos_se_conservan(): void
     {
         $equipo = $this->equipo();
