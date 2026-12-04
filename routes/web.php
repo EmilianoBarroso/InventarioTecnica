@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Route;
 // Ingreso: solo sin sesión.
 Route::middleware('guest')->group(function () {
     Route::get('/ingresar', [AuthController::class, 'formulario'])->name('login');
-    Route::post('/ingresar', [AuthController::class, 'ingresar']);
+    Route::post('/ingresar', [AuthController::class, 'ingresar'])->middleware('throttle:5,1'); //Se limita el numero de intentos a 5
 });
 
 // Todo lo demás pide sesión.

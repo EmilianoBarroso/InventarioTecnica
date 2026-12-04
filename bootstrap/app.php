@@ -20,8 +20,17 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // Un equipo que no existe (o en otra sección) muestra la pantalla «No encontramos esa página».
+        // Si superan el límite de intentos de login, mostramos un mensaje amigable en el formulario.
         $exceptions->respond(function (Response $response, Throwable $e, Request $request) {
+            if ($response->getStatusCode() === 429 && ! $request->expectsJson()) {
+                $segundos = $response->headers->get('Retry-After') ?? 60;
+
+                return back()->withErrors([
+                    'email' => "Demasiados intentos de acceso. Por favor espera {$segundos} segundos.",
+                ]);
+            }
+
+            // Un equipo que no existe (o en otra sección) muestra la pantalla «No encontramos esa página».
             if ($response->getStatusCode() === 404 && $request->user() && ! $request->expectsJson()) {
                 return Inertia::render('NoEncontrada')->toResponse($request)->setStatusCode(404);
             }
@@ -29,3 +38,4 @@ return Application::configure(basePath: dirname(__DIR__))
             return $response;
         });
     })->create();
+
