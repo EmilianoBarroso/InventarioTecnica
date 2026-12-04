@@ -72,7 +72,8 @@ class DepositoTest extends EquipoTestCase
     {
         $equipo = $this->enDeposito(['ip' => null]);
 
-        $this->from('/deposito')->post("/equipos/{$equipo->id}/alta")->assertRedirect('/deposito')->assertSessionHasNoErrors();
+        $this->from('/deposito')->post("/equipos/{$equipo->id}/alta", ['area' => 'Guardia', 'sector' => 'Triage'])
+            ->assertRedirect('/deposito')->assertSessionHasNoErrors();
 
         $this->get('/deposito')->assertInertia(fn (Pagina $pagina) => $pagina->has('equipos', 0));
         $this->get('/pc')->assertInertia(fn (Pagina $pagina) => $pagina->has('equipos', 1)->where('enDeposito', 0));
@@ -260,9 +261,110 @@ class DepositoTest extends EquipoTestCase
         $equipo = $this->equipo();
         $this->post("/equipos/{$equipo->id}/baja", ['ubicacion' => 'Estante 1']);
 
-        $this->post("/equipos/{$equipo->id}/alta")->assertSessionHasNoErrors();
+        $this->post("/equipos/{$equipo->id}/alta", ['area' => 'Guardia', 'sector' => 'Triage'])->assertSessionHasNoErrors();
 
         $this->assertNull($equipo->fresh()->ubicacion_deposito);
+        $this->assertDatabaseCount('equipo_movimientos', 2);
+    }
+
+    public function test_para_volver_del_deposito_hay_que_indicar_el_area_y_el_sector(): void
+    {
+        $equipo = $this->equipo();
+        $this->post("/equipos/{$equipo->id}/baja", ['ubicacion' => 'Estante 1']);
+        $ruta = "/equipos/{$equipo->id}/alta";
+
+        $this->post($ruta, ['area' => ' '])->assertSessionHasErrors([
+            'area' => 'Elegí el área donde está el equipo.',
+            'sector' => 'Elegí el sector donde está el equipo.',
+        ]);
+        $this->post($ruta, ['area' => str_repeat('a', 121), 'sector' => str_repeat('a', 121)])->assertSessionHasErrors([
+            'area' => 'Es demasiado largo (máximo 120 caracteres).',
+            'sector' => 'Es demasiado largo (máximo 120 caracteres).',
+        ]);
+
+        $this->assertTrue($equipo->fresh()->estaDeBaja());
         $this->assertDatabaseCount('equipo_movimientos', 1);
+    }
+
+    public function test_al_volver_queda_en_el_lugar_indicado_y_la_vuelta_es_un_movimiento(): void
+    {
+        $equipo = $this->equipo();
+        $this->post("/equipos/{$equipo->id}/baja", ['ubicacion' => 'Estante 1', 'observaciones' => 'Sin soporte.']);
+        $usuario = User::factory()->create(['name' => 'Jorge Pereyra']);
+
+        $this->travel(2)->days();
+        // El área «Laboratorio» y el sector «Química» no existían: se crean.
+        $this->actingAs($usuario)->post("/equipos/{$equipo->id}/alta", [
+            'area' => ' Laboratorio ', 'sector' => 'Química', 'fecha' => '2020-01-01',
+        ])->assertSessionHasNoErrors();
+
+        $equipo->refresh();
+        $this->assertSame(Equipo::ALTA, $equipo->estado);
+        $this->assertSame(['Laboratorio', 'Química'], [$equipo->area->nombre, $equipo->sector->nombre]);
+        $this->assertSame($equipo->area_id, $equipo->sector->area_id);
+        $this->assertSame(
+            [null, null, null, null],
+            [$equipo->fecha_baja, $equipo->motivo_baja, $equipo->observacion_baja, $equipo->ubicacion_deposito],
+        );
+
+        $vuelta = $equipo->movimientos->first();
+        $this->assertSame(
+            [EquipoMovimiento::ALTA, now()->toDateString(), null, 'Laboratorio', 'Química', null, $usuario->id, 'Jorge Pereyra'],
+            [
+                $vuelta->tipo, $vuelta->fecha->toDateString(), $vuelta->ubicacion, $vuelta->area, $vuelta->sector,
+                $vuelta->observaciones, $vuelta->user_id, $vuelta->usuario,
+            ],
+        );
+        $this->get("/pc/{$equipo->id}")->assertInertia(fn (Pagina $pagina) => $pagina
+            ->where('equipo.movimientos_total', 2)
+            ->where('equipo.movimientos.0.tipo', EquipoMovimiento::ALTA)
+            ->where('equipo.movimientos.0.sector', 'Química')
+            ->where('equipo.movimientos.1.ubicacion', 'Estante 1')
+        );
+    }
+
+    public function test_al_volver_se_usa_el_area_y_el_sector_que_ya_existen(): void
+    {
+        $area = Area::create(['nombre' => 'Laboratorio']);
+        $sector = $area->sectores()->create(['nombre' => 'Química']);
+        $equipo = $this->enDeposito(['ip' => null]);
+
+        $this->post("/equipos/{$equipo->id}/alta", ['area' => 'laboratorio', 'sector' => 'quimica'])->assertSessionHasNoErrors();
+
+        $this->assertSame([$area->id, $sector->id], [$equipo->fresh()->area_id, $equipo->fresh()->sector_id]);
+        // El movimiento guarda los nombres como están escritos.
+        $this->assertSame(['Laboratorio', 'Química'], [$equipo->movimientos()->first()->area, $equipo->movimientos()->first()->sector]);
+    }
+
+    public function test_un_telefono_no_vuelve_si_otro_ya_usa_su_interno(): void
+    {
+        $viejo = $this->enDeposito(['tipo' => Equipo::TELEFONO, 'numero_inventario' => 'TEL-0001', 'ip' => null, 'interno' => '2201']);
+        $this->equipo(['tipo' => Equipo::TELEFONO, 'numero_inventario' => 'TEL-0002', 'ip' => null, 'interno' => '2201']);
+
+        $this->post("/equipos/{$viejo->id}/alta", ['area' => 'Guardia', 'sector' => 'Triage'])->assertSessionHasErrors([
+            'general' => 'Ese interno ya lo tiene el teléfono N.º TEL-0002. Editá el interno antes de volver a dar de alta.',
+        ]);
+
+        $this->assertTrue($viejo->fresh()->estaDeBaja());
+    }
+
+    public function test_un_equipo_que_no_esta_en_el_deposito_no_vuelve(): void
+    {
+        $equipo = $this->equipo();
+
+        $this->post("/equipos/{$equipo->id}/alta", ['area' => 'Laboratorio', 'sector' => 'Química'])
+            ->assertSessionHasErrors(['general' => 'Ese equipo no está en el Depósito.']);
+
+        $this->assertSame('Guardia', $equipo->fresh()->area->nombre);
+        $this->assertDatabaseCount('equipo_movimientos', 0);
+    }
+
+    public function test_las_pantallas_desde_las_que_se_vuelve_reciben_las_ubicaciones(): void
+    {
+        $equipo = $this->enDeposito(['ip' => null]);
+
+        foreach (['/deposito', "/pc/{$equipo->id}", '/pc/mantenimientos'] as $ruta) {
+            $this->get($ruta)->assertInertia(fn (Pagina $pagina) => $pagina->where('ubicaciones.0.nombre', 'Guardia'));
+        }
     }
 }

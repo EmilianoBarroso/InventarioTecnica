@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Lo que es igual para los cuatro equipos (PC, impresoras, teléfonos y routers): limpiar y validar los campos,
  * N.º de inventario e IP sin repetir, área y sector (ver `UbicacionService`), alta, edición, baja, cambio de
- * ubicación en el Depósito y vuelta al alta.
+ * ubicación en el Depósito y vuelta al inventario.
  * Lo propio de cada uno está en su service (`PcService`, `ImpresoraService`, `TelefonoService`, `RouterService`).
  */
 abstract class EquipoBase
@@ -120,6 +120,14 @@ abstract class EquipoBase
             }
         }
 
+        return $errores + $this->erroresUbicacion($d) + $this->erroresPropios($d) + $this->erroresUnicos($d, $ignorarId);
+    }
+
+    /** El área y el sector donde está el equipo, los dos obligatorios. */
+    private function erroresUbicacion(array $d): array
+    {
+        $errores = [];
+
         if (($d['area'] ?? '') === '') {
             $errores['area'] = 'Elegí el área donde está el equipo.';
         } elseif (mb_strlen($d['area']) > 120) {
@@ -131,7 +139,7 @@ abstract class EquipoBase
             $errores['sector'] = 'Es demasiado largo (máximo 120 caracteres).';
         }
 
-        return $errores + $this->erroresPropios($d) + $this->erroresUnicos($d, $ignorarId);
+        return $errores;
     }
 
     /** Lo que cada equipo valida además de sus campos (componentes, tóner…). */
@@ -224,7 +232,9 @@ abstract class EquipoBase
                 'fecha_reparacion' => null,
                 'motivo_reparacion' => null,
             ]);
-            $this->registrarMovimiento($equipo, EquipoMovimiento::BAJA, $ubicacion, $observaciones, $usuario);
+            $this->registrarMovimiento($equipo, EquipoMovimiento::BAJA, [
+                'ubicacion' => $ubicacion, 'observaciones' => $observaciones ?: null,
+            ], $usuario);
 
             return $equipo;
         });
@@ -248,7 +258,9 @@ abstract class EquipoBase
 
         return DB::transaction(function () use ($equipo, $ubicacion, $observaciones, $usuario) {
             $equipo->update(['ubicacion_deposito' => $ubicacion]);
-            $this->registrarMovimiento($equipo, EquipoMovimiento::UBICACION, $ubicacion, $observaciones, $usuario);
+            $this->registrarMovimiento($equipo, EquipoMovimiento::UBICACION, [
+                'ubicacion' => $ubicacion, 'observaciones' => $observaciones ?: null,
+            ], $usuario);
 
             return $equipo;
         });
@@ -273,34 +285,53 @@ abstract class EquipoBase
         return [$ubicacion, $observaciones, $errores];
     }
 
-    private function registrarMovimiento(Equipo $equipo, string $tipo, string $ubicacion, string $observaciones, ?User $usuario): void
+    /** `$datos`: lo propio del movimiento (la ubicación en el Depósito y las observaciones, o el área y el sector). */
+    private function registrarMovimiento(Equipo $equipo, string $tipo, array $datos, ?User $usuario): void
     {
-        $equipo->movimientos()->create([
+        $equipo->movimientos()->create($datos + [
             'tipo' => $tipo,
             'fecha' => $this->hoy(),
-            'ubicacion' => $ubicacion,
-            'observaciones' => $observaciones ?: null,
             'user_id' => $usuario?->id,
             'usuario' => $usuario->name ?? EquipoMovimiento::SIN_REGISTRAR,
         ]);
     }
 
-    /** Vuelve a dar de alta un equipo. Si su IP o su interno ya los usa otro equipo, hay que editarlos antes. */
-    public function darDeAlta(Equipo $equipo): Equipo
+    /**
+     * Saca un equipo del Depósito: vuelve al inventario en el área y el sector que se indiquen (se crean si no
+     * existen) y la vuelta queda como un movimiento a nombre de `$usuario`.
+     * Si su IP o su interno ya los usa otro equipo, hay que editarlos antes.
+     */
+    public function darDeAlta(Equipo $equipo, array $datos, ?User $usuario = null): Equipo
     {
+        if (! $equipo->estaDeBaja()) {
+            $this->lanzar(['general' => 'Ese equipo no está en el Depósito.']);
+        }
+
+        $destino = ['area' => Texto::limpio($datos['area'] ?? null), 'sector' => Texto::limpio($datos['sector'] ?? null)];
+        $errores = $this->erroresUbicacion($destino);
+
         $conflictos = $this->erroresUnicos($equipo->only(['tipo', 'ip', 'interno', 'numero_inventario']), $equipo->id);
         if (isset($conflictos['ip']) || isset($conflictos['interno'])) {
             [$que, $aviso] = isset($conflictos['ip']) ? ['la IP', $conflictos['ip']] : ['el interno', $conflictos['interno']];
-            $this->lanzar(['general' => "$aviso Editá $que antes de volver a dar de alta."]);
+            $errores['general'] = "$aviso Editá $que antes de volver a dar de alta.";
         }
+        $this->lanzar($errores);
 
-        $equipo->update([
-            'estado' => Equipo::ALTA,
-            'fecha_baja' => null, 'motivo_baja' => null, 'observacion_baja' => null, 'ubicacion_deposito' => null,
-            'fecha_reparacion' => null, 'motivo_reparacion' => null,
-        ]);
+        return DB::transaction(function () use ($equipo, $destino, $usuario) {
+            $ubicaciones = app(UbicacionService::class);
+            $area = $ubicaciones->area($destino['area']);
+            $sector = $ubicaciones->sector($area, $destino['sector']);
 
-        return $equipo;
+            $equipo->update([
+                'estado' => Equipo::ALTA,
+                'area_id' => $area->id, 'sector_id' => $sector->id,
+                'fecha_baja' => null, 'motivo_baja' => null, 'observacion_baja' => null, 'ubicacion_deposito' => null,
+                'fecha_reparacion' => null, 'motivo_reparacion' => null,
+            ]);
+            $this->registrarMovimiento($equipo, EquipoMovimiento::ALTA, ['area' => $area->nombre, 'sector' => $sector->nombre], $usuario);
+
+            return $equipo;
+        });
     }
 
     /** Solo las PC se mandan a reparación desde acá (ver `PcService`). */

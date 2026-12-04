@@ -222,6 +222,7 @@ class DatosDeEjemploSeeder extends Seeder
             $this->movimiento($equipo, EquipoMovimiento::BAJA, $dias, $ubicacionDeposito, $observaciones, $quien);
         }
         $this->conCambioDeUbicacion($equipos[28 - 1]);
+        $this->conVueltaDelDeposito($equipos[5 - 1]);
 
         // En reparación: [equipo (id), días atrás, qué le pasa]. Siguen de alta; la impresora 31 está en el proveedor.
         foreach ([[4, 6, 'No enciende'], [17, 1, 'Muy lenta'], [31, 5, 'No toma el papel y hace ruido al imprimir.']] as [$id, $dias, $motivo]) {
@@ -303,6 +304,19 @@ class DatosDeEjemploSeeder extends Seeder
     {
         $equipo->forceFill(['ubicacion_deposito' => 'Armario 2, estante 1', 'updated_at' => $this->dia(8)])->save();
         $this->movimiento($equipo, EquipoMovimiento::UBICACION, 8, 'Armario 2, estante 1', 'Se reordenó el Depósito.', 'Jorge Pereyra');
+    }
+
+    /** Una PC que estuvo en el Depósito y volvió al área y el sector donde está ahora: queda de alta, con los dos movimientos. */
+    private function conVueltaDelDeposito(Equipo $equipo): void
+    {
+        $this->movimiento($equipo, EquipoMovimiento::BAJA, 70, 'Estante 2', 'Se guardó mientras se refaccionaba el sector.', 'Ignacio Bustos');
+        $vuelta = $equipo->movimientos()->make([
+            'tipo' => EquipoMovimiento::ALTA, 'fecha' => $this->dia(55), 'area' => $equipo->area->nombre,
+            'sector' => $equipo->sector->nombre, 'user_id' => User::where('name', 'Jorge Pereyra')->value('id'),
+            'usuario' => 'Jorge Pereyra',
+        ]);
+        $vuelta->created_at = $this->dia(55)->setTime(10, 30);
+        $vuelta->save();
     }
 
     /**

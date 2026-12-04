@@ -176,8 +176,12 @@ class ComunTest extends EquipoTestCase
         $this->post("/equipos/{$viejo->id}/baja", ['ubicacion' => 'Estante 1']);
         $this->equipo(['numero_inventario' => 'INF-0002', 'nombre' => 'Otra', 'ip' => '10.0.0.1']);
 
-        $this->post("/equipos/{$viejo->id}/alta")->assertSessionHasErrors('general');
+        $this->post("/equipos/{$viejo->id}/alta", ['area' => 'Guardia', 'sector' => 'Triage'])
+            ->assertSessionHasErrors(['general' => 'Esa IP ya la usa «Otra» (INF-0002). Editá la IP antes de volver a dar de alta.']);
         $this->assertTrue($viejo->fresh()->estaDeBaja());
+        // Tampoco queda el movimiento ni se crea el sector.
+        $this->assertDatabaseCount('equipo_movimientos', 1);
+        $this->assertDatabaseMissing('sectores', ['nombre' => 'Triage']);
     }
 
     public function test_eliminar_borra_tambien_sus_mantenimientos_y_componentes(): void

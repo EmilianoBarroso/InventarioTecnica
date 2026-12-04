@@ -1,12 +1,12 @@
 import { usePage } from '@inertiajs/react'
 import { useMemo, useState } from 'react'
 import ModalUbicacionDeposito from '@/components/equipos/ModalUbicacionDeposito'
+import ModalVolverAlta from '@/components/equipos/ModalVolverAlta'
 import Button from '@/components/ui/Button'
 import { Buscador } from '@/components/ui/Campos'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { Vacio } from '@/components/ui/Estados'
 import { MenuFila } from '@/components/ui/Menu'
-import { Confirmar } from '@/components/ui/Modal'
 import Paginacion from '@/components/ui/Paginacion'
 import Segmented from '@/components/ui/Segmented'
 import { Fila, Principal, Tabla, Td, Th } from '@/components/ui/Tabla'
@@ -17,7 +17,6 @@ import { fechaCorta } from '@/lib/fechas'
 import { Link, useNavigate } from '@/lib/navegacion'
 import { LISTA_TIPOS, TIPOS } from '@/lib/tipos'
 import { coincide, sugerir } from '@/lib/utils'
-import { equiposApi } from '@/services/equipos'
 
 const FILTROS = { q: '', tipo: 'todos' }
 
@@ -59,7 +58,6 @@ export default function Deposito() {
   const { equipos: datos } = usePage().props
   const [f, setFiltro] = useFiltros(FILTROS)
   const [aDarDeAlta, setADarDeAlta] = useState(null)
-  const [dandoDeAlta, setDandoDeAlta] = useState(false)
   const [aCambiar, setACambiar] = useState(null)
 
   const equipos = useMemo(() => datos ?? [], [datos])
@@ -93,19 +91,6 @@ export default function Deposito() {
   const limpiar = () => {
     setFiltro('q', '')
     setFiltro('tipo', 'todos')
-  }
-
-  const darDeAlta = async () => {
-    setDandoDeAlta(true)
-    try {
-      await equiposApi.darDeAlta(aDarDeAlta.id)
-      toast.exito(`«${aDarDeAlta.nombre}» volvió a estar de alta.`)
-    } catch (e) {
-      toast.error(e.message || 'No se pudo dar de alta.')
-    } finally {
-      setADarDeAlta(null)
-      setDandoDeAlta(false)
-    }
   }
 
   return (
@@ -229,19 +214,15 @@ export default function Deposito() {
         }}
       />
 
-      <Confirmar
+      <ModalVolverAlta
         abierto={Boolean(aDarDeAlta)}
-        onCerrar={() => !dandoDeAlta && setADarDeAlta(null)}
-        onConfirmar={darDeAlta}
-        cargando={dandoDeAlta}
-        titulo="Volver a dar de alta"
-        textoConfirmar="Dar de alta"
-        variante="primario"
-        icono="unarchive"
-      >
-        <strong className="font-semibold text-title">{aDarDeAlta?.nombre}</strong> va a volver a aparecer en la lista y se
-        le podrán registrar mantenimientos.
-      </Confirmar>
+        onCerrar={() => setADarDeAlta(null)}
+        equipo={aDarDeAlta}
+        onGuardado={(e) => {
+          toast.exito(`«${e.nombre}» volvió a estar de alta.`)
+          setADarDeAlta(null)
+        }}
+      />
     </Card>
   )
 }

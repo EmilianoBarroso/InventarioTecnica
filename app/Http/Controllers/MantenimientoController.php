@@ -7,6 +7,7 @@ use App\Http\Resources\EquipoResource;
 use App\Http\Resources\MantenimientoResource;
 use App\Models\Equipo;
 use App\Models\Mantenimiento;
+use App\Services\Equipos\UbicacionService;
 use App\Services\Mantenimientos\MantenimientoBase;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,6 +33,8 @@ class MantenimientoController extends Controller
                 Equipo::deTipo($tipo)->with(['area', 'sector', 'toner', 'componentes'])->orderByRaw('DATE(created_at) DESC, id DESC')->get(),
             ),
             'sugerencias' => MantenimientoBase::para($tipo)->sugerencias(),
+            // Para elegir a qué área y sector vuelve un equipo del Depósito («Dar de alta» desde el historial).
+            'ubicaciones' => app(UbicacionService::class)->ubicaciones(),
         ]);
     }
 

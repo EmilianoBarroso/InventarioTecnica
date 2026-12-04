@@ -22,8 +22,8 @@ export const equiposApi = {
   /** Cambia dónde está guardado un equipo del Depósito; queda como un movimiento nuevo. */
   cambiarUbicacionDeposito: (id, datos) => enviar('post', `/equipos/${id}/ubicacion-deposito`, datos),
 
-  /** Vuelve a dar de alta un equipo. Si su IP o su interno ya los usa otro equipo, hay que editarlos antes. */
-  darDeAlta: (id) => enviar('post', `/equipos/${id}/alta`),
+  /** Saca un equipo del Depósito hacia un área y un sector. Si su IP o su interno ya los usa otro, hay que editarlos antes. */
+  darDeAlta: (id, datos) => enviar('post', `/equipos/${id}/alta`, datos),
 
   /** Manda una PC a reparación: sigue en el inventario, de alta, pero fuera de servicio por ahora. */
   enviarAReparacion: (id, datos) => enviar('post', `/equipos/${id}/reparacion`, datos),

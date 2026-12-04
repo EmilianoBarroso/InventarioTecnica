@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Resources\EquipoResource;
 use App\Models\Equipo;
+use App\Services\Equipos\UbicacionService;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -19,6 +20,8 @@ class DepositoController extends Controller
                     ->orderByDesc('fecha_baja')->orderByDesc('id')
                     ->get(),
             ),
+            // Para elegir a qué área y sector vuelve un equipo.
+            'ubicaciones' => app(UbicacionService::class)->ubicaciones(),
         ]);
     }
 }

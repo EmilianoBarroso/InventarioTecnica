@@ -3,6 +3,7 @@ import { Link } from '@/lib/navegacion'
 import Badge from '@/components/ui/Badge'
 import Button from '@/components/ui/Button'
 import ModalReparada from '@/components/equipos/ModalReparada'
+import ModalVolverAlta from '@/components/equipos/ModalVolverAlta'
 import Icon from '@/components/ui/Icon'
 import { MenuFila } from '@/components/ui/Menu'
 import { Confirmar } from '@/components/ui/Modal'
@@ -11,7 +12,6 @@ import { useToast } from '@/hooks/contexto'
 import { estaDeBaja, ubicacion } from '@/lib/equipo'
 import { fechaCorta, fechaMedia } from '@/lib/fechas'
 import { TIPOS } from '@/lib/tipos'
-import { equiposApi } from '@/services/equipos'
 import { mantenimientosApi } from '@/services/mantenimientos'
 import * as ColumnasImpresora from './columnas/ColumnasImpresora'
 import * as ColumnasPc from './columnas/ColumnasPc'
@@ -40,22 +40,7 @@ export default function TablaMantenimientos({ items, tipo = 'pc', sinPc = false,
   const [aEliminar, setAEliminar] = useState(null)
   const [eliminando, setEliminando] = useState(false)
   const [aDarDeAlta, setADarDeAlta] = useState(null)
-  const [dandoDeAlta, setDandoDeAlta] = useState(false)
   const [aMarcarReparada, setAMarcarReparada] = useState(null)
-
-  // Al volver a dar de alta, Laravel recarga la página y la fila pasa sola de «De baja» a «Nuevo mantenimiento».
-  const darDeAlta = async () => {
-    setDandoDeAlta(true)
-    try {
-      await equiposApi.darDeAlta(aDarDeAlta.id)
-      toast.exito(`«${aDarDeAlta.nombre}» volvió a estar de alta.`)
-    } catch (e) {
-      toast.error(e.message || 'No se pudo dar de alta.')
-    } finally {
-      setADarDeAlta(null)
-      setDandoDeAlta(false)
-    }
-  }
 
   const eliminar = async () => {
     setEliminando(true)
@@ -186,19 +171,16 @@ export default function TablaMantenimientos({ items, tipo = 'pc', sinPc = false,
         }}
       />
 
-      <Confirmar
+      {/* Al volver a dar de alta, Laravel recarga la página y la fila pasa sola de «De baja» a «Nuevo mantenimiento». */}
+      <ModalVolverAlta
         abierto={Boolean(aDarDeAlta)}
-        onCerrar={() => !dandoDeAlta && setADarDeAlta(null)}
-        onConfirmar={darDeAlta}
-        cargando={dandoDeAlta}
-        titulo="Volver a dar de alta"
-        textoConfirmar="Dar de alta"
-        variante="primario"
-        icono="unarchive"
-      >
-        <strong className="font-semibold text-title">{aDarDeAlta?.nombre}</strong> va a volver a aparecer en la lista y se le podrán
-        registrar mantenimientos.
-      </Confirmar>
+        onCerrar={() => setADarDeAlta(null)}
+        equipo={aDarDeAlta}
+        onGuardado={(equipo) => {
+          toast.exito(`«${equipo.nombre}» volvió a estar de alta.`)
+          setADarDeAlta(null)
+        }}
+      />
     </>
   )
 }

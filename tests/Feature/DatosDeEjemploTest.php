@@ -39,9 +39,16 @@ class DatosDeEjemploTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $this->seed(DatabaseSeeder::class);
 
-        // Las tres bajas y el cambio de ubicación de una de ellas.
-        $this->assertDatabaseCount('equipo_movimientos', 4);
+        // Las tres bajas, el cambio de ubicación de una de ellas, y la ida y la vuelta de una PC.
+        $this->assertDatabaseCount('equipo_movimientos', 6);
         $this->assertSame(1, EquipoMovimiento::where('tipo', EquipoMovimiento::UBICACION)->count());
+        $volvio = EquipoMovimiento::where('tipo', EquipoMovimiento::ALTA)->with('equipo.area', 'equipo.sector')->sole();
+        $this->assertFalse($volvio->equipo->estaDeBaja());
+        $this->assertSame([$volvio->equipo->area->nombre, $volvio->equipo->sector->nombre], [$volvio->area, $volvio->sector]);
+        $this->assertSame(
+            [EquipoMovimiento::ALTA, EquipoMovimiento::BAJA],
+            $volvio->equipo->movimientos()->pluck('tipo')->all(),
+        );
         foreach (Equipo::deBaja()->with(['ultimaBaja', 'movimientos'])->get() as $equipo) {
             $this->assertNotNull($equipo->ubicacion_deposito);
             $this->assertSame($equipo->ubicacion_deposito, $equipo->movimientos->first()->ubicacion);

@@ -4,6 +4,7 @@ import ModalReparada from '@/components/equipos/ModalReparada'
 import ModalReparacion from '@/components/equipos/ModalReparacion'
 import MovimientosDeposito from '@/components/equipos/MovimientosDeposito'
 import ModalUbicacionDeposito from '@/components/equipos/ModalUbicacionDeposito'
+import ModalVolverAlta from '@/components/equipos/ModalVolverAlta'
 import ResumenEquipo from '@/components/equipos/ResumenEquipo'
 import Alert from '@/components/ui/Alert'
 import ModalMantenimiento from '@/components/mantenimiento/ModalMantenimiento'
@@ -31,8 +32,7 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
   const [ventana, setVentana] = useState({ abierta: false, mantenimiento: null })
   const [dandoDeBaja, setDandoDeBaja] = useState(false)
   const [cambiandoUbicacion, setCambiandoUbicacion] = useState(false)
-  const [confirmandoAlta, setConfirmandoAlta] = useState(false)
-  const [dandoDeAlta, setDandoDeAlta] = useState(false)
+  const [volviendoAlta, setVolviendoAlta] = useState(false)
   const [reparando, setReparando] = useState(false)
   const [confirmandoReparada, setConfirmandoReparada] = useState(false)
 
@@ -51,19 +51,6 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
     } catch (e) {
       setEliminando(false)
       toast.error(e.message || 'No se pudo eliminar.')
-    }
-  }
-
-  const darDeAlta = async () => {
-    setDandoDeAlta(true)
-    try {
-      await equiposApi.darDeAlta(equipo.id)
-      toast.exito(`«${equipo.nombre}» volvió a estar de alta.`)
-    } catch (e) {
-      toast.error(e.message || 'No se pudo dar de alta.')
-    } finally {
-      setDandoDeAlta(false)
-      setConfirmandoAlta(false)
     }
   }
 
@@ -101,7 +88,7 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
               : null,
             deBaja ? { etiqueta: 'Cambiar ubicación', icono: 'edit_location_alt', onClick: () => setCambiandoUbicacion(true) } : null,
             deBaja
-              ? { etiqueta: 'Volver a dar de alta', icono: 'unarchive', onClick: () => setConfirmandoAlta(true) }
+              ? { etiqueta: 'Volver a dar de alta', icono: 'unarchive', onClick: () => setVolviendoAlta(true) }
               : { etiqueta: 'Dar de baja', icono: 'archive', onClick: () => setDandoDeBaja(true) },
             'separador',
             { etiqueta: 'Eliminar', icono: 'delete', peligro: true, onClick: () => setConfirmando(true) },
@@ -126,7 +113,7 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
               <Button variante="contorno" forma="esquinas" tamano="sm" icono="edit_location_alt" onClick={() => setCambiandoUbicacion(true)}>
                 Cambiar ubicación
               </Button>
-              <Button variante="contorno" forma="esquinas" tamano="sm" icono="unarchive" onClick={() => setConfirmandoAlta(true)}>
+              <Button variante="contorno" forma="esquinas" tamano="sm" icono="unarchive" onClick={() => setVolviendoAlta(true)}>
                 Volver a dar de alta
               </Button>
             </div>
@@ -242,18 +229,15 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
         }}
       />
 
-      <Confirmar
-        abierto={confirmandoAlta}
-        onCerrar={() => !dandoDeAlta && setConfirmandoAlta(false)}
-        onConfirmar={darDeAlta}
-        cargando={dandoDeAlta}
-        titulo="Volver a dar de alta"
-        textoConfirmar="Dar de alta"
-        variante="primario"
-        icono="unarchive"
-      >
-        Va a volver a aparecer en la lista y se le podrán registrar mantenimientos.
-      </Confirmar>
+      <ModalVolverAlta
+        abierto={volviendoAlta}
+        onCerrar={() => setVolviendoAlta(false)}
+        equipo={equipo}
+        onGuardado={() => {
+          toast.exito(`«${equipo.nombre}» volvió a estar de alta.`)
+          setVolviendoAlta(false)
+        }}
+      />
 
       <ModalMantenimiento
         abierto={ventana.abierta}

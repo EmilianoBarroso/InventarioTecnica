@@ -40,15 +40,15 @@ export default function MovimientosDeposito({ movimientos, total }) {
                 <Td className="w-px whitespace-nowrap">
                   <Badge tono={tipo.tono}>{tipo.etiqueta}</Badge>
                 </Td>
-                <Td className="w-[26%] max-w-0">
+                <Td className="w-[36%] max-w-0">
                   <Destino movimiento={m} />
                 </Td>
-                <Td className="w-[18%] max-w-0">
+                <Td className="w-[16%] max-w-0">
                   <div className="truncate" title={m.usuario || 'Sin registrar'}>
                     {m.usuario || <span className="text-muted italic">Sin registrar</span>}
                   </div>
                 </Td>
-                <Td className="w-[34%] max-w-0 text-muted">
+                <Td className="w-[26%] max-w-0 text-muted">
                   <div className="truncate" title={m.observaciones || undefined}>
                     {m.observaciones || '—'}
                   </div>

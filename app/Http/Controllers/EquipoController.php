@@ -80,6 +80,8 @@ class EquipoController extends Controller
         return Inertia::render('equipos/FichaEquipo', [
             'tipo' => $tipo,
             'equipo' => new EquipoResource($equipo),
+            // Para elegir a qué área y sector vuelve un equipo del Depósito.
+            'ubicaciones' => app(UbicacionService::class)->ubicaciones(),
             'mantenimientos' => MantenimientoResource::collection(
                 $equipo->mantenimientos()->with(['componentes', 'cambiosFecha', 'equipo.area', 'equipo.sector'])->orderByDesc('fecha')->orderByDesc('id')->get(),
             ),
@@ -137,9 +139,9 @@ class EquipoController extends Controller
         return back();
     }
 
-    public function alta(Equipo $equipo): RedirectResponse
+    public function alta(Request $request, Equipo $equipo): RedirectResponse
     {
-        EquipoBase::para($equipo->tipo)->darDeAlta($equipo);
+        EquipoBase::para($equipo->tipo)->darDeAlta($equipo, $request->all(), $request->user());
 
         return back();
     }
