@@ -4,12 +4,16 @@
 /.env
 /.env.local
 /.env.*.local
-/storage/
-/bootstrap/cache/
+/storage/**
+!/storage/**/
+!/storage/**/.gitignore
+/bootstrap/cache/*
+!/bootstrap/cache/.gitignore
 /public/build/
-/public/hot/
+/public/hot
 /public/storage/
 /.phpunit.cache/
+/.phpunit.result.cache
 /.phpactor.json
 /phpstan.neon
 
