@@ -7,7 +7,10 @@ use App\Support\ComponentesPrincipales;
 use App\Support\SistemasOperativos;
 use App\Support\Texto;
 
-/** Las PC: sus campos, sus componentes y el envío a reparación (se arreglan en el hospital y siguen de alta). */
+/**
+ * Las PC y los servidores (una PC con `clasificacion` servidor): sus campos, sus componentes y el envío a reparación
+ * (se arreglan en el hospital y siguen de alta).
+ */
 class PcService extends EquipoBase
 {
     public function tipo(): string
@@ -18,6 +21,8 @@ class PcService extends EquipoBase
     public function campos(): array
     {
         return [
+            // PC o servidor. Se elige en el alta y después no se cambia (ver `limpiarPropio`).
+            'clasificacion' => ['requerido' => true, 'error' => 'Elegí si es una PC o un servidor.', 'opciones' => array_keys(Equipo::CLASIFICACIONES)],
             // En la PC, el nombre es el nombre de red (cómo figura en la red del hospital).
             'nombre' => ['requerido' => true, 'error' => 'Indicá el nombre de red de la PC.', 'max' => 120],
             'numero_inventario' => $this->campoInventario(),
@@ -26,8 +31,23 @@ class PcService extends EquipoBase
         ];
     }
 
-    protected function limpiarPropio(array $limpio, array $datos): array
+    /** Un servidor necesita su propio mensaje en el nombre de red. */
+    public function errores(array $d, ?int $ignorarId = null): array
     {
+        $errores = parent::errores($d, $ignorarId);
+        if (($d['clasificacion'] ?? '') === Equipo::CLASE_SERVIDOR && ($d['nombre'] ?? '') === '') {
+            $errores['nombre'] = 'Indicá el nombre de red del servidor.';
+        }
+
+        return $errores;
+    }
+
+    protected function limpiarPropio(array $limpio, array $datos, ?Equipo $actual): array
+    {
+        // La clasificación no se cambia: al editar se conserva la guardada, llegue lo que llegue.
+        if ($actual) {
+            $limpio['clasificacion'] = $actual->clasificacion;
+        }
         $limpio['componentes'] = collect($datos['componentes'] ?? [])
             ->filter(fn ($c) => is_array($c))
             ->map(fn ($c) => [
@@ -102,17 +122,18 @@ class PcService extends EquipoBase
         $fecha = Texto::limpio($datos['fecha'] ?? null);
         $motivo = Texto::limpio($datos['motivo'] ?? null);
         $errores = [];
+        [$este, $esa, $del] = $equipo->esServidor() ? ['Ese servidor', 'volvelo', 'del servidor'] : ['Esa PC', 'volvela', 'de la PC'];
 
         if ($equipo->estaDeBaja()) {
-            $errores['fecha'] = 'Esa PC está de baja: volvela a dar de alta antes.';
+            $errores['fecha'] = "$este está de baja: $esa a dar de alta antes.";
         } elseif ($equipo->estaEnReparacion()) {
-            $errores['fecha'] = 'Esa PC ya está en reparación.';
+            $errores['fecha'] = "$este ya está en reparación.";
         } elseif ($fecha === '') {
             $errores['fecha'] = 'Indicá desde cuándo está en reparación.';
         } elseif ($fecha > $this->hoy()) {
             $errores['fecha'] = 'La fecha no puede ser posterior a hoy.';
         } elseif ($fecha < $equipo->created_at->toDateString()) {
-            $errores['fecha'] = 'La fecha no puede ser anterior al alta de la PC.';
+            $errores['fecha'] = "La fecha no puede ser anterior al alta $del.";
         }
         if ($motivo === '') {
             $errores['motivo'] = 'Contá qué le pasa.';

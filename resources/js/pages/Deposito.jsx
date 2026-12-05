@@ -16,15 +16,15 @@ import { usePagina, useToast } from '@/hooks/contexto'
 import { paginar, useFiltros } from '@/hooks/useFiltros'
 import { fechaCorta } from '@/lib/fechas'
 import { Link, useNavigate } from '@/lib/navegacion'
-import { LISTA_TIPOS, TIPOS } from '@/lib/tipos'
+import { configDe, LISTA_TIPOS, TIPOS } from '@/lib/tipos'
 import { coincide, sugerir } from '@/lib/utils'
 
 const FILTROS = { q: '', tipo: 'todos' }
 
 const singular = (config) => config.singular.charAt(0).toUpperCase() + config.singular.slice(1)
 
-/** «PC · N.º INF-0010» */
-const detalle = (e) => `${singular(TIPOS[e.tipo])} · N.º ${e.numero_inventario}`
+/** «PC · N.º INF-0010», «Servidor · N.º SRV-0001» */
+const detalle = (e) => `${singular(configDe(e.tipo, e))} · N.º ${e.numero_inventario}`
 
 const ficha = (e) => `${TIPOS[e.tipo].ruta}/${e.id}`
 

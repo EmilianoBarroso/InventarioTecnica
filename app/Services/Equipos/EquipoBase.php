@@ -73,8 +73,8 @@ abstract class EquipoBase
         return (bool) preg_match('/^'.self::OCTETO.'(\.'.self::OCTETO.'){3}$/', trim($ip));
     }
 
-    /** Los datos del formulario, recortados y con la forma que se guarda. */
-    public function limpiar(array $datos): array
+    /** Los datos del formulario, recortados y con la forma que se guarda. `$actual`: el equipo que se está editando. */
+    public function limpiar(array $datos, ?Equipo $actual = null): array
     {
         $limpio = ['tipo' => $this->tipo()];
 
@@ -90,11 +90,11 @@ abstract class EquipoBase
         $limpio['area'] = Texto::limpio($datos['area'] ?? null);
         $limpio['sector'] = Texto::limpio($datos['sector'] ?? null);
 
-        return $this->limpiarPropio($limpio, $datos);
+        return $this->limpiarPropio($limpio, $datos, $actual);
     }
 
     /** Lo que cada equipo agrega o cambia al limpiar (componentes, tóner, nombre del teléfono…). */
-    protected function limpiarPropio(array $limpio, array $datos): array
+    protected function limpiarPropio(array $limpio, array $datos, ?Equipo $actual): array
     {
         return $limpio;
     }
@@ -379,7 +379,7 @@ abstract class EquipoBase
     /** Las columnas de `equipos` a partir de los datos limpios (vacío = sin dato). */
     private function columnas(array $d): array
     {
-        $columnas = ['nombre', 'numero_inventario', 'ip', 'marca', 'modelo', 'sistema_operativo', 'tipo_telefono', 'interno', 'toner_id'];
+        $columnas = ['clasificacion', 'nombre', 'numero_inventario', 'ip', 'marca', 'modelo', 'sistema_operativo', 'tipo_telefono', 'interno', 'toner_id'];
         $datos = [];
         foreach ($columnas as $columna) {
             if (array_key_exists($columna, $d)) {

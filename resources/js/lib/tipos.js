@@ -1,6 +1,6 @@
-import { PRINCIPALES, camposObligatorios, esIpValida } from './equipo'
+import { esServidor, PRINCIPALES, camposObligatorios, esIpValida } from './equipo'
 import { impresora } from './tipos/impresora'
-import { pc } from './tipos/pc'
+import { pc, servidor } from './tipos/pc'
 import { router } from './tipos/router'
 import { telefono } from './tipos/telefono'
 import { normalizar } from './utils'
@@ -18,13 +18,19 @@ export const TIPOS = { pc, impresora, telefono, router }
 
 export const LISTA_TIPOS = Object.values(TIPOS)
 
+/** La configuración que le corresponde a un equipo: la de su tipo o, si es un servidor, la de la PC con sus palabras. */
+export const configDe = (tipo, equipo) => (tipo === 'pc' && esServidor(equipo) ? servidor : TIPOS[tipo])
+
+/** «de la PC», «del servidor». */
+export const delEquipo = (config) => (config.articulo === 'la' ? `de la ${config.singular}` : `del ${config.singular}`)
+
 /** El plural en minúscula para usar en medio de una frase; las siglas («PC») se respetan. */
 export const pluralMin = (config) =>
   config.plural === config.plural.toUpperCase() ? config.plural : config.plural.toLowerCase()
 
-/** Palabras que cambian con el género de cada tipo («la PC», «el teléfono»). */
-export function generoDe(tipo) {
-  const config = TIPOS[tipo]
+/** Palabras que cambian con el género de cada tipo («la PC», «el teléfono»). `equipo`: para distinguir un servidor. */
+export function generoDe(tipo, equipo) {
+  const config = configDe(tipo, equipo)
   const f = config.articulo === 'la'
   return {
     config,
@@ -53,7 +59,7 @@ export function valoresVacios(tipo) {
 
 export function erroresDatos(tipo, d) {
   const errores = {}
-  for (const c of TIPOS[tipo].campos) {
+  for (const c of configDe(tipo, d).campos) {
     if (c.visible && !c.visible(d)) continue
     if (c.requerido && vacio(d[c.campo])) errores[c.campo] = c.error ?? `Completá ${c.etiqueta.toLowerCase()}.`
     else if (c.campo === 'ip' && !vacio(d.ip) && !esIpValida(d.ip)) {

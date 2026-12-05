@@ -4,7 +4,7 @@ import ModalBaja from '@/components/equipos/ModalBaja'
 import ModalReparada from '@/components/equipos/ModalReparada'
 import ModalReparacion from '@/components/equipos/ModalReparacion'
 import ModalMantenimiento from '@/components/mantenimiento/ModalMantenimiento'
-import Badge, { SistemaBadge } from '@/components/ui/Badge'
+import Badge, { ServidorBadge, SistemaBadge } from '@/components/ui/Badge'
 import Button from '@/components/ui/Button'
 import { Buscador, Select } from '@/components/ui/Campos'
 import { Card, CardHeader } from '@/components/ui/Card'
@@ -16,17 +16,26 @@ import { Fila, Principal, Tabla, Td, Th } from '@/components/ui/Tabla'
 import { POR_PAGINA } from '@/config'
 import { usePagina, useToast } from '@/hooks/contexto'
 import { paginar, useFiltros } from '@/hooks/useFiltros'
-import { estaEnReparacion, ubicacion } from '@/lib/equipo'
+import { esServidor, estaEnReparacion, ubicacion } from '@/lib/equipo'
 import { fechaMedia } from '@/lib/fechas'
-import { TIPOS, pluralMin } from '@/lib/tipos'
+import { configDe, TIPOS, pluralMin } from '@/lib/tipos'
 import { cn, coincide, normalizar, sugerir } from '@/lib/utils'
 
 // La lista trae solo los equipos activos (los de baja están en el Depósito). «De alta» incluye los que están en reparación.
 // El sector depende del área: solo se filtra por sector si hay un área elegida.
-const FILTROS = { q: '', area: '', sector: '', estado: 'alta' }
+// `clasificacion` solo se usa en «PC y Servidores».
+const FILTROS = { q: '', area: '', sector: '', clasificacion: 'todos', estado: 'alta' }
+
+const CLASIFICACION = [
+  { valor: 'todos', etiqueta: 'Todos' },
+  { valor: 'pc', etiqueta: 'PC' },
+  { valor: 'servidor', etiqueta: 'Servidores' },
+]
 
 // Área y Sector con el mismo ancho (160 px desde md), así entran en una línea con el buscador y el estado.
 const ANCHO_FILTRO = 'min-w-48 flex-1 basis-48 md:w-40 md:min-w-0 md:flex-none md:shrink xl:shrink-0'
+// En «PC y Servidores» hay un filtro más: hasta las pantallas muy anchas, el Sector va un poco más angosto.
+const ANCHO_SECTOR_PC = 'min-w-48 flex-1 basis-48 md:w-32 md:min-w-0 md:flex-none md:shrink xl:shrink-0 2xl:w-40'
 
 /** Nombres únicos (sin importar mayúsculas ni tildes), ordenados. */
 function unicos(nombres) {
@@ -79,7 +88,8 @@ export default function ListadoEquipos({ tipo, equipos: datos, enDeposito = 0 })
   const esImpresora = tipo === 'impresora'
   // Las PC se mandan a reparación a mano; las impresoras quedan en reparación al registrar su envío al proveedor.
   const conReparacion = esPc || esImpresora
-  usePagina({ titulo: config.plural, subtitulo: config.subtitulo })
+  const titulo = config.titulo ?? config.plural
+  usePagina({ titulo, subtitulo: config.subtitulo })
   const toast = useToast()
   const navigate = useNavigate()
   const [f, setFiltro] = useFiltros(FILTROS)
@@ -98,20 +108,26 @@ export default function ListadoEquipos({ tipo, equipos: datos, enDeposito = 0 })
   )
   const sector = f.area ? f.sector : ''
 
-  const enReparacion = equipos.filter(estaEnReparacion).length
+  const clasificacion = esPc && CLASIFICACION.some((c) => c.valor === f.clasificacion) ? f.clasificacion : 'todos'
+  // Los de la clasificación elegida: las cantidades de la lista se cuentan sobre ellos.
+  const deLaClase = useMemo(
+    () => (clasificacion === 'todos' ? equipos : equipos.filter((e) => esServidor(e) === (clasificacion === 'servidor'))),
+    [equipos, clasificacion],
+  )
+  const enReparacion = deLaClase.filter(estaEnReparacion).length
   // Un `?estado=` viejo (por ejemplo «baja») o que este tipo no tiene cae en «De alta».
   const estado = conReparacion && f.estado === 'reparacion' ? 'reparacion' : 'alta'
 
   const filtrados = useMemo(
     () =>
-      equipos.filter(
+      deLaClase.filter(
         (e) =>
           coincide(f.q, e.nombre, e.numero_inventario, e.ip, e.marca, e.modelo, e.interno, e.sistema_operativo) &&
           (!f.area || normalizar(e.area) === normalizar(f.area)) &&
           (!sector || normalizar(e.sector) === normalizar(sector)) &&
           (estado !== 'reparacion' || estaEnReparacion(e)),
       ),
-    [equipos, f.q, f.area, sector, estado],
+    [deLaClase, f.q, f.area, sector, estado],
   )
 
   // Mientras se escribe, se sugieren los equipos que ya están cargados; al elegir uno se abre su ficha.
@@ -121,7 +137,12 @@ export default function ListadoEquipos({ tipo, equipos: datos, enDeposito = 0 })
         equipos,
         f.q,
         (e) => [e.nombre, e.numero_inventario, e.ip, e.marca, e.modelo, e.interno],
-        (e) => ({ id: e.id, titulo: e.nombre, detalle: `N.º ${e.numero_inventario} · ${ubicacion(e)}`, icono: config.icono }),
+        (e) => ({
+          id: e.id,
+          titulo: e.nombre,
+          detalle: [esServidor(e) && 'Servidor', `N.º ${e.numero_inventario}`, ubicacion(e)].filter(Boolean).join(' · '),
+          icono: config.icono,
+        }),
       ),
     [equipos, f.q, config.icono],
   )
@@ -130,12 +151,13 @@ export default function ListadoEquipos({ tipo, equipos: datos, enDeposito = 0 })
   const detalleReparacion = esImpresora && estado === 'reparacion'
 
   const { items, pagina, total } = paginar(filtrados, f.pagina, POR_PAGINA)
-  const hayFiltros = Boolean(f.q || f.area || sector || estado !== 'alta')
+  const hayFiltros = Boolean(f.q || f.area || sector || clasificacion !== 'todos' || estado !== 'alta')
 
   const limpiar = () => {
     setFiltro('q', '')
     setFiltro('area', '')
     setFiltro('sector', '')
+    setFiltro('clasificacion', 'todos')
     setFiltro('estado', 'alta')
   }
 
@@ -145,9 +167,11 @@ export default function ListadoEquipos({ tipo, equipos: datos, enDeposito = 0 })
     setFiltro('sector', '')
   }
 
+  // Con el filtro «Servidores», el botón de alta carga un servidor.
+  const consultaNueva = clasificacion === 'servidor' ? '?clasificacion=servidor' : ''
   const nueva = (
-    <Button as={Link} to={`${config.ruta}/nuevo`} icono="add" forma="esquinas">
-      {config.nueva}
+    <Button as={Link} to={`${config.ruta}/nuevo${consultaNueva}`} icono="add" forma="esquinas">
+      {configDe(tipo, { clasificacion }).nueva}
     </Button>
   )
 
@@ -161,8 +185,8 @@ export default function ListadoEquipos({ tipo, equipos: datos, enDeposito = 0 })
     <Card>
       <CardHeader
         icono={config.icono}
-        titulo={config.plural}
-        contador={equipos.length}
+        titulo={titulo}
+        contador={deLaClase.length}
         acciones={
           <>
             {verDeposito}
@@ -184,12 +208,13 @@ export default function ListadoEquipos({ tipo, equipos: datos, enDeposito = 0 })
         </Vacio>
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-3 px-5 pb-4 md:flex-nowrap">
+          {/* En «PC y Servidores» hay un filtro más: pasan a una sola línea recién en pantallas anchas. */}
+          <div className={cn('flex flex-wrap items-center gap-3 px-5 pb-4', esPc ? 'xl:flex-nowrap' : 'md:flex-nowrap')}>
             <Buscador
               value={f.q}
               onChange={(e) => setFiltro('q', e.target.value)}
-              placeholder="Nombre, N.º o IP…"
-              aria-label={`Buscar en ${config.plural}`}
+              placeholder={esPc ? 'Buscar…' : 'Nombre, N.º o IP…'}
+              aria-label={`Buscar en ${titulo}`}
               sugerencias={sugerencias}
               onElegir={(s) => navigate(`${config.ruta}/${s.id}`)}
               className="min-w-56 flex-1 basis-64 md:min-w-0 md:basis-32 lg:max-w-xs"
@@ -213,16 +238,27 @@ export default function ListadoEquipos({ tipo, equipos: datos, enDeposito = 0 })
               disabled={!f.area}
               aria-label="Filtrar por sector"
               title={f.area ? sector || `Todos los sectores de «${f.area}»` : 'Elegí primero un área'}
-              className={ANCHO_FILTRO}
+              className={esPc ? ANCHO_SECTOR_PC : ANCHO_FILTRO}
             />
+            {esPc && (
+              <Segmented
+                etiqueta="Clasificación"
+                angosto
+                valor={clasificacion}
+                onCambiar={(v) => setFiltro('clasificacion', v)}
+                className="max-w-full md:shrink-0"
+                opciones={CLASIFICACION}
+              />
+            )}
             {conReparacion && (
               <Segmented
                 etiqueta="Estado"
+                angosto={esPc}
                 valor={estado}
                 onCambiar={(v) => setFiltro('estado', v)}
                 className="max-w-full md:ml-auto md:shrink-0"
                 opciones={[
-                  { valor: 'alta', etiqueta: 'De alta', cantidad: equipos.length },
+                  { valor: 'alta', etiqueta: 'De alta', cantidad: deLaClase.length },
                   { valor: 'reparacion', etiqueta: 'En reparación', cantidad: enReparacion },
                 ]}
               />
@@ -263,8 +299,30 @@ export default function ListadoEquipos({ tipo, equipos: datos, enDeposito = 0 })
                 {items.map((e) => (
                   <Fila key={e.id}>
                     <Td className="w-[26%] max-w-0">
-                      <Link to={`${config.ruta}/${e.id}`} className="block rounded-md hover:underline" title={e.nombre}>
-                        <Principal titulo={e.nombre} detalle={`N.º ${e.numero_inventario}`} truncar />
+                      <Link
+                        to={`${config.ruta}/${e.id}`}
+                        className="block rounded-md hover:underline"
+                        title={esServidor(e) ? `${e.nombre} · Servidor · N.º ${e.numero_inventario}` : e.nombre}
+                      >
+                        <Principal
+                          titulo={e.nombre}
+                          detalle={
+                            esServidor(e) ? (
+                              // La etiqueta va junto al N.º, para no cortar el nombre.
+                              <span className="flex items-center gap-1.5">
+                                <ServidorBadge />
+                                <span className="truncate">
+                                  {/* En pantallas angostas va solo el número, para que entre al lado de la etiqueta. */}
+                                  <span className="max-2xl:sr-only">N.º </span>
+                                  {e.numero_inventario}
+                                </span>
+                              </span>
+                            ) : (
+                              `N.º ${e.numero_inventario}`
+                            )
+                          }
+                          truncar
+                        />
                       </Link>
                       {estaEnReparacion(e) && !esImpresora && (
                         <Badge tono="aviso" className="mt-1" title={e.motivo_reparacion ? `${esImpresora ? 'Problema' : 'Qué le pasa'}: ${e.motivo_reparacion}` : undefined}>

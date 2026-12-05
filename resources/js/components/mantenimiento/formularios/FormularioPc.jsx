@@ -15,6 +15,7 @@ import {
   textoComponente,
   valorDeLista,
 } from '@/lib/equipo'
+import { configDe, delEquipo, generoDe } from '@/lib/tipos'
 import { normalizar } from '@/lib/utils'
 import {
   Botones,
@@ -107,6 +108,8 @@ function CampoLista({ id, campo, valor: guardado, otro, error, opciones, limpiaM
 function FilaComponente({ fila, indice, errores, pc, pcs, reemplazos, edicion, onCambiar, onQuitar }) {
   const id = (campo) => `componentes.${indice}.${campo}`
   const reemplazado = fila.accion === 'reemplazado'
+  // «la PC» o «el servidor», según el equipo elegido.
+  const laPc = generoDe('pc', pc).nombre
   const opciones = useMemo(() => opcionesComponente((pc?.componentes ?? []).map((c) => c.tipo)), [pc])
   const deLista = valorDeLista(fila.componente, opciones)
   // «Otro componente…»: se eligió esa opción, o el componente guardado no está en la lista.
@@ -220,11 +223,11 @@ function FilaComponente({ fila, indice, errores, pc, pcs, reemplazos, edicion, o
       <div className="mt-2 flex items-start justify-between gap-3">
         <p className="text-[13px] text-muted">
           {!reemplazado
-            ? 'Queda anotado en el historial; la ficha de la PC no cambia.'
+            ? `Queda anotado en el historial; la ficha ${delEquipo(configDe('pc', pc))} no cambia.`
             : tenia
               ? `Tenía: ${tenia}`
               : !edicion && fila.componente.trim() && pc
-                ? 'La PC no lo tenía cargado: se agrega a sus componentes.'
+                ? `${laPc.charAt(0).toUpperCase() + laPc.slice(1)} no lo tenía cargado: se agrega a sus componentes.`
                 : ''}
         </p>
         <Button
@@ -244,6 +247,7 @@ function FilaComponente({ fila, indice, errores, pc, pcs, reemplazos, edicion, o
 
 /** Sección opcional del mantenimiento de una PC. */
 function ComponentesCambiados({ filas, errores, pc, pcs, reemplazos, edicion, onCambiar, onQuitar, onAgregar }) {
+  const deLaPc = delEquipo(configDe('pc', pc))
   return (
     <fieldset className="flex flex-col gap-3">
       <div>
@@ -252,8 +256,8 @@ function ComponentesCambiados({ filas, errores, pc, pcs, reemplazos, edicion, on
         </legend>
         <p className="mt-1 text-[13px] text-muted">
           {edicion
-            ? 'Los cambios acá no modifican los componentes de la PC.'
-            : 'Si se arregló o se reemplazó algo, anotalo. Lo reemplazado se actualiza en la ficha de la PC.'}
+            ? `Los cambios acá no modifican los componentes ${deLaPc}.`
+            : `Si se arregló o se reemplazó algo, anotalo. Lo reemplazado se actualiza en la ficha ${deLaPc}.`}
         </p>
       </div>
       {filas.length > 0 && (

@@ -4,8 +4,8 @@ import { Card, CardHeader, Datos } from '@/components/ui/Card'
 import { Vacio } from '@/components/ui/Estados'
 import Icon from '@/components/ui/Icon'
 import { Principal, Tabla, Td, Th } from '@/components/ui/Tabla'
-import { CAMPOS_COMPONENTE, iconoComponente, indicesPrincipales } from '@/lib/equipo'
-import { TIPOS, TIPOS_TELEFONO } from '@/lib/tipos'
+import { esServidor, CAMPOS_COMPONENTE, iconoComponente, indicesPrincipales } from '@/lib/equipo'
+import { TIPOS_TELEFONO, configDe, delEquipo } from '@/lib/tipos'
 
 function BotonEditar({ onClick, que }) {
   return (
@@ -34,6 +34,8 @@ function DatoUbicacion({ etiqueta, icono, valor, nuevo }) {
 
 function valorDe(campo, equipo, toner) {
   switch (campo.campo) {
+    case 'clasificacion':
+      return <Badge tono={esServidor(equipo) ? 'info' : 'neutro'}>{esServidor(equipo) ? 'Servidor' : 'PC'}</Badge>
     case 'sistema_operativo':
       return equipo.sistema_operativo && <SistemaBadge sistema={equipo.sistema_operativo} />
     case 'ip':
@@ -52,7 +54,7 @@ function valorDe(campo, equipo, toner) {
  * Se usa en el último paso del alta (con `onEditar` para volver a cada paso) y en la ficha.
  */
 export default function ResumenEquipo({ tipo, equipo, onEditar, toners = [] }) {
-  const config = TIPOS[tipo]
+  const config = configDe(tipo, equipo)
   // Los principales (procesador…) primero, como en el formulario; después los otros en el orden en que se cargaron.
   const todos = equipo.componentes ?? []
   const principales = indicesPrincipales(todos)
@@ -100,7 +102,7 @@ export default function ResumenEquipo({ tipo, equipo, onEditar, toners = [] }) {
         <Card>
           <CardHeader
             icono="memory"
-            titulo="Componentes"
+            titulo={esServidor(equipo) ? 'Componentes del servidor' : 'Componentes'}
             contador={componentes.length}
             nivel={3}
             acciones={onEditar && <BotonEditar onClick={() => onEditar(1)} que="los componentes" />}
@@ -108,7 +110,7 @@ export default function ResumenEquipo({ tipo, equipo, onEditar, toners = [] }) {
           {componentes.length === 0 ? (
             <Vacio icono="memory" titulo="No se cargaron componentes" className="pt-2" />
           ) : (
-            <Tabla etiqueta="Componentes de la PC">
+            <Tabla etiqueta={`Componentes ${delEquipo(config)}`}>
               <thead>
                 <tr>
                   <Th className="w-[24%]">Componente</Th>

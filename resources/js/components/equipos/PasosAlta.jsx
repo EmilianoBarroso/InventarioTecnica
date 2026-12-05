@@ -1,10 +1,13 @@
 import { useMemo, useState } from 'react'
 import Alert from '@/components/ui/Alert'
+import Badge from '@/components/ui/Badge'
 import Button from '@/components/ui/Button'
 import { Field, Input, Select } from '@/components/ui/Campos'
 import { Card, CardHeader } from '@/components/ui/Card'
 import Icon from '@/components/ui/Icon'
+import Segmented from '@/components/ui/Segmented'
 import {
+  esServidor,
   COMPONENTES_SUGERIDOS,
   camposObligatorios,
   iconoComponente,
@@ -13,7 +16,7 @@ import {
   sugerido,
   valoresUsados,
 } from '@/lib/equipo'
-import { TIPOS } from '@/lib/tipos'
+import { configDe } from '@/lib/tipos'
 import { cn, normalizar } from '@/lib/utils'
 import AvisoCoincidencias from './AvisoCoincidencias'
 import CampoUbicacion from './CampoUbicacion'
@@ -21,7 +24,31 @@ import ModalEliminarUbicacion from './ModalEliminarUbicacion'
 
 // Los pasos de carga del alta. El último (resumen) es <ResumenEquipo />.
 
-function CampoDinamico({ campo: c, form, toners, lista = c.lista }) {
+/** PC o servidor: se elige en el alta; en la edición ya no se puede cambiar. */
+function CampoClasificacion({ campo: c, form, edicion }) {
+  if (edicion) {
+    return (
+      <div id={c.campo} className="flex h-10 items-center">
+        <Badge tono="info">
+          <Icon name="lock" size={16} />
+          {esServidor(form.valores) ? 'Servidor' : 'PC'}
+        </Badge>
+      </div>
+    )
+  }
+  return (
+    <div id={c.campo} tabIndex={-1} className="self-start">
+      <Segmented etiqueta={c.etiqueta} valor={form.valores.clasificacion} onCambiar={(v) => form.cambiar(c.campo, v)} opciones={c.opciones} />
+    </div>
+  )
+}
+
+const AYUDA_CLASIFICACION_FIJA =
+  'No se puede cambiar. Si quedó mal, hay que darlo de baja, que el administrador lo elimine y volver a cargarlo.'
+
+function CampoDinamico({ campo: c, form, toners, edicion, lista = c.lista }) {
+  if (c.tipo === 'clasificacion') return <CampoClasificacion campo={c} form={form} edicion={edicion} />
+
   const props = form.campo(c.campo, { ayuda: Boolean(c.ayuda) })
   const comun = { ...props, 'aria-required': c.requerido || undefined }
 
@@ -65,9 +92,9 @@ function CampoDinamico({ campo: c, form, toners, lista = c.lista }) {
  * Paso 1: datos propios de cada tipo de equipo (se arman desde lib/tipos.js).
  * `equipos`: los ya cargados de este tipo; con ellos el «Nombre» ofrece sugerencias mientras se escribe.
  */
-export function PasoDatos({ tipo, form, toners, equipos = [], coincidencias = [], onMantenimiento }) {
-  const config = TIPOS[tipo]
+export function PasoDatos({ tipo, form, toners, equipos = [], coincidencias = [], onMantenimiento, edicion = false }) {
   const { errores, valores } = form
+  const config = configDe(tipo, valores)
   const visibles = config.campos.filter((c) => !c.visible || c.visible(valores))
   const nombres = useMemo(() => nombresUsados(equipos), [equipos])
 
@@ -80,12 +107,12 @@ export function PasoDatos({ tipo, form, toners, equipos = [], coincidencias = []
             key={c.campo}
             id={c.campo}
             etiqueta={c.etiqueta}
-            requerido={c.requerido}
+            requerido={c.requerido && !(edicion && c.tipo === 'clasificacion')}
             error={errores[c.campo]}
-            ayuda={c.ayuda}
+            ayuda={edicion && c.tipo === 'clasificacion' ? AYUDA_CLASIFICACION_FIJA : c.ayuda}
             className={c.ancho ? 'sm:col-span-2' : undefined}
           >
-            <CampoDinamico campo={c} form={form} toners={toners} lista={c.campo === 'nombre' ? nombres : c.lista} />
+            <CampoDinamico campo={c} form={form} toners={toners} edicion={edicion} lista={c.campo === 'nombre' ? nombres : c.lista} />
           </Field>
         ))}
 
@@ -319,7 +346,7 @@ function ItemComponente({ componente: c, indice, errores, pcs, fijo = false, onC
  * campos obligatorios) y abajo «Otros componentes», que se agregan con los botones (una RAM o un disco agregado pide
  * lo mismo que el principal).
  */
-export function PasoComponentes({ componentes, errores, pcs = [], onCambiar, onQuitar, onAgregar }) {
+export function PasoComponentes({ config, componentes, errores, pcs = [], onCambiar, onQuitar, onAgregar }) {
   const faltantes = COMPONENTES_SUGERIDOS.filter(
     (s) => s.multiple || !componentes.some((c) => normalizar(c.tipo) === normalizar(s.tipo)),
   )
@@ -351,7 +378,7 @@ export function PasoComponentes({ componentes, errores, pcs = [], onCambiar, onQ
       <p className="-mt-1 px-5 pb-4 text-sm text-muted">
         El <b className="font-semibold text-title">procesador</b> (marca y modelo o descripción), la{' '}
         <b className="font-semibold text-title">memoria RAM</b> y el <b className="font-semibold text-title">disco</b>{' '}
-        (tipo y capacidad) son obligatorios. Si la PC tiene más memorias o discos, u otros componentes (placa de video,
+        (tipo y capacidad) son obligatorios. Si {config.articulo} {config.singular} tiene más memorias o discos, u otros componentes (placa de video,
         fuente…), agregalos abajo.
       </p>
 

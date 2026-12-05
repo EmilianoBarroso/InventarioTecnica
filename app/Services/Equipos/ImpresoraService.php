@@ -31,7 +31,7 @@ class ImpresoraService extends EquipoBase
         ];
     }
 
-    protected function limpiarPropio(array $limpio, array $datos): array
+    protected function limpiarPropio(array $limpio, array $datos, ?Equipo $actual): array
     {
         $limpio['toner_id'] = (int) $limpio['toner_id'] ?: null;
 

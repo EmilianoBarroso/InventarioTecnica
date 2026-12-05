@@ -58,6 +58,8 @@ abstract class GuardarEquipoRequest extends FormRequest
     /** Los datos ya recortados, con la forma que se guarda. */
     public function datos(): array
     {
-        return $this->servicio()->limpiar($this->all());
+        $equipo = $this->route('equipo');
+
+        return $this->servicio()->limpiar($this->all(), $equipo instanceof Equipo ? $equipo : null);
     }
 }

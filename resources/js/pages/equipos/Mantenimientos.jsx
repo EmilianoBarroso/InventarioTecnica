@@ -9,7 +9,7 @@ import Paginacion from '@/components/ui/Paginacion'
 import { POR_PAGINA } from '@/config'
 import { usePagina, useToast } from '@/hooks/contexto'
 import { paginar, useFiltros } from '@/hooks/useFiltros'
-import { estaDeBaja, estaEnReparacion, resumenComponente, ubicacion } from '@/lib/equipo'
+import { esServidor, estaDeBaja, estaEnReparacion, resumenComponente, ubicacion } from '@/lib/equipo'
 import { fechaMedia, hoyISO } from '@/lib/fechas'
 import { TIPOS, pluralMin } from '@/lib/tipos'
 import { cn, coincide, normalizar, sugerir } from '@/lib/utils'
@@ -32,7 +32,7 @@ export default function Mantenimientos({ tipo, mantenimientos: items, equipos: l
   // Textos y filtros propios del tipo (lib/tipos/<tipo>.js).
   const textos = config.mantenimiento
   usePagina({
-    titulo: `Historial de mantenimiento de ${config.plural}`,
+    titulo: `Historial de mantenimiento de ${config.titulo ?? config.plural}`,
     subtitulo: `Todo lo que se le hizo a ${config.articulo === 'la' ? 'las' : 'los'} ${nombres} del hospital`,
     volver: config.ruta,
   })
@@ -54,7 +54,7 @@ export default function Mantenimientos({ tipo, mantenimientos: items, equipos: l
         (p) => ({
           id: p.id,
           titulo: p.nombre,
-          detalle: `N.º ${p.numero_inventario} · ${ubicacion(p)}`,
+          detalle: [esServidor(p) && 'Servidor', `N.º ${p.numero_inventario}`, ubicacion(p)].filter(Boolean).join(' · '),
           icono: config.icono,
         }),
       ),

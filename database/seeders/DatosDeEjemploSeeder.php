@@ -66,8 +66,8 @@ class DatosDeEjemploSeeder extends Seeder
 
     public function run(): void
     {
-        // Los ids de los equipos se asignan en orden (PC 1–24, impresoras 25–32, teléfonos 33–42, routers 43–47),
-        // porque las bajas, las reparaciones y los mantenimientos de abajo los usan.
+        // Los ids de los equipos se asignan en orden (PC 1–24, impresoras 25–32, teléfonos 33–42, routers 43–47,
+        // servidores 48–50), porque las bajas, las reparaciones y los mantenimientos de abajo los usan.
         $this->vaciar();
 
         // Los técnicos de los mantenimientos son usuarios del sistema: se cargan acá para que «Restablecer» siempre los tenga.
@@ -207,6 +207,24 @@ class DatosDeEjemploSeeder extends Seeder
             ], $dias);
         }
 
+        // Servidores: son PC clasificadas como tales. Van después de los routers para no correr los ids de arriba.
+        // [nombre, N.º de inventario, IP, sistema operativo, área, procesador, RAM, disco, días desde el alta]
+        $servidores = [
+            ['HU-SRV-ARCHIVOS', 'SRV-0001', '10.10.9.2', 'Linux', 'Informática', 'Xeon Silver 4310', '64 GB', '2 TB', 270],
+            ['HU-SRV-HISTORIAS', 'SRV-0002', '10.10.9.3', 'Linux', 'Informática', 'Xeon E-2336', '32 GB', '1 TB', 210],
+            ['HU-SRV-IMAGENES', 'SRV-0003', '10.10.8.5', 'Windows 10', 'Diagnóstico por imágenes', 'Xeon Silver 4314', '64 GB', '2 TB', 90],
+        ];
+        foreach ($servidores as [$nombre, $inv, $ip, $sistema, $areaNombre, $procesador, $ram, $disco, $dias]) {
+            $agregar([
+                'tipo' => Equipo::PC, 'clasificacion' => Equipo::CLASE_SERVIDOR, 'nombre' => $nombre,
+                'numero_inventario' => $inv, 'ip' => $ip, 'sistema_operativo' => $sistema, 'area' => $areaNombre,
+            ], $dias, [
+                $this->proc('Intel', $procesador),
+                ['tipo' => 'Memoria RAM', 'nombre' => 'DDR4', 'marca' => 'Kingston', 'modelo' => $ram],
+                ['tipo' => 'Disco', 'nombre' => 'SSD', 'marca' => 'Samsung', 'modelo' => $disco],
+            ]);
+        }
+
         // Equipos en el Depósito: [equipo (id), días atrás, ubicación, quién lo dio de baja, observaciones]. Conservan su
         // historial.
         foreach ([
@@ -256,6 +274,7 @@ class DatosDeEjemploSeeder extends Seeder
             [43, 'preventivo', 'Actualización del firmware y copia de la configuración.', 'Jorge Pereyra', 110],
             [44, 'correctivo', 'Reinicios por sobrecalentamiento: se limpió y se cambió de lugar.', 'Ignacio Bustos', 22],
             [46, 'preventivo', 'Revisión de la configuración y copia de seguridad.', 'Jorge Pereyra', 8],
+            [48, 'preventivo', 'Revisión de los discos y de las copias de seguridad.', 'Ignacio Bustos', 15],
         ];
         $usuarios = User::pluck('id', 'name');
         foreach ($mantenimientos as $indice => $m) {

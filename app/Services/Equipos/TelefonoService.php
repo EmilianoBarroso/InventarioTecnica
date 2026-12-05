@@ -26,7 +26,7 @@ class TelefonoService extends EquipoBase
     }
 
     /** El teléfono no tiene nombre propio: se lo reconoce por su interno. */
-    protected function limpiarPropio(array $limpio, array $datos): array
+    protected function limpiarPropio(array $limpio, array $datos, ?Equipo $actual): array
     {
         $limpio['nombre'] = 'Interno '.$limpio['interno'];
 

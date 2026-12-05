@@ -23,6 +23,14 @@ class Equipo extends Model
 
     public const TIPOS = [self::PC, self::IMPRESORA, self::TELEFONO, self::ROUTER];
 
+    /** La clasificación de una PC (columna `clasificacion`): un servidor es una PC clasificada como tal. */
+    public const CLASE_PC = 'pc';
+
+    public const CLASE_SERVIDOR = 'servidor';
+
+    /** Equivale a `CLASIFICACIONES` de `resources/js/lib/equipo.js`. */
+    public const CLASIFICACIONES = [self::CLASE_PC => 'PC', self::CLASE_SERVIDOR => 'Servidor'];
+
     public const ALTA = 'alta';
 
     public const REPARACION = 'reparacion';
@@ -30,11 +38,21 @@ class Equipo extends Model
     public const BAJA = 'baja';
 
     protected $fillable = [
-        'tipo', 'nombre', 'numero_inventario', 'ip', 'marca', 'modelo',
+        'tipo', 'clasificacion', 'nombre', 'numero_inventario', 'ip', 'marca', 'modelo',
         'sistema_operativo', 'tipo_telefono', 'interno', 'area_id', 'sector_id', 'toner_id',
         'estado', 'fecha_baja', 'motivo_baja', 'observacion_baja', 'ubicacion_deposito',
         'fecha_reparacion', 'motivo_reparacion',
     ];
+
+    protected static function booted(): void
+    {
+        // Toda PC tiene clasificación: sin indicar otra cosa, es una PC (no un servidor).
+        static::creating(function (self $equipo) {
+            if ($equipo->tipo === self::PC) {
+                $equipo->clasificacion ??= self::CLASE_PC;
+            }
+        });
+    }
 
     protected function casts(): array
     {
@@ -95,6 +113,11 @@ class Equipo extends Model
     public function scopeDeBaja(Builder $consulta): Builder
     {
         return $consulta->where('estado', self::BAJA);
+    }
+
+    public function esServidor(): bool
+    {
+        return $this->clasificacion === self::CLASE_SERVIDOR;
     }
 
     public function estaDeBaja(): bool

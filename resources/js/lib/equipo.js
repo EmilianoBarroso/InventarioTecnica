@@ -16,6 +16,15 @@ export const SISTEMAS_OPERATIVOS = [
 
 export const sistemaOperativo = (valor) => SISTEMAS_OPERATIVOS.find((s) => s.valor === valor)
 
+/** La clasificación de una PC (lista cerrada). Equivale a `Equipo::CLASIFICACIONES`. */
+export const CLASIFICACIONES = [
+  { valor: 'pc', etiqueta: 'PC' },
+  { valor: 'servidor', etiqueta: 'Servidor' },
+]
+
+/** Un servidor es una PC clasificada como tal. */
+export const esServidor = (equipo) => equipo?.clasificacion === 'servidor'
+
 /** Los movimientos de un equipo en el Depósito (las claves equivalen a las constantes de `EquipoMovimiento`). */
 export const MOVIMIENTOS_DEPOSITO = {
   baja: { etiqueta: 'Baja', tono: 'peligro' },

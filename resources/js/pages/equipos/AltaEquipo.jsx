@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from '@/lib/navegacion'
+import { useLocation, useNavigate } from '@/lib/navegacion'
 import AvisoCoincidencias from '@/components/equipos/AvisoCoincidencias'
 import { PasoComponentes, PasoDatos, PasoUbicacion } from '@/components/equipos/PasosAlta'
 import ResumenEquipo from '@/components/equipos/ResumenEquipo'
@@ -12,8 +12,8 @@ import Pasos from '@/components/ui/Pasos'
 import { usePagina, useToast } from '@/hooks/contexto'
 import { useFormulario } from '@/hooks/useFormulario'
 import { buscarCoincidencias } from '@/lib/duplicados'
-import { COMPONENTES_SUGERIDOS, PRINCIPALES, componenteVacio, indicesPrincipales, sugerido } from '@/lib/equipo'
-import { TIPOS, erroresComponentes, erroresDatos, erroresUbicacion, generoDe, valoresVacios } from '@/lib/tipos'
+import { esServidor, COMPONENTES_SUGERIDOS, PRINCIPALES, componenteVacio, indicesPrincipales, sugerido } from '@/lib/equipo'
+import { configDe, delEquipo, TIPOS, erroresComponentes, erroresDatos, erroresUbicacion, generoDe, valoresVacios } from '@/lib/tipos'
 import { normalizar } from '@/lib/utils'
 import { equiposApi } from '@/services/equipos'
 
@@ -21,8 +21,7 @@ import { equiposApi } from '@/services/equipos'
 let ultimaClave = 0
 const conClave = (c) => ({ ...componenteVacio(), ...c, clave: ++ultimaClave, libre: !sugerido(c.tipo) })
 
-function pasosDe(tipo) {
-  const config = TIPOS[tipo]
+function pasosDe(config) {
   return [
     // El paso 1 incluye la ubicación (área) junto a los datos del equipo.
     config.pasoDatos,
@@ -31,9 +30,11 @@ function pasosDe(tipo) {
   ]
 }
 
-function valoresIniciales(tipo, equipo) {
+/** `clasificacion`: con cuál arranca el alta de una PC (la elige la lista, según su filtro). */
+function valoresIniciales(tipo, equipo, clasificacion) {
   const config = TIPOS[tipo]
   const valores = valoresVacios(tipo)
+  if (tipo === 'pc') valores.clasificacion = clasificacion
   if (equipo) {
     for (const c of config.campos) valores[c.campo] = equipo[c.campo] ?? ''
     valores.area = equipo.area
@@ -61,20 +62,37 @@ const huella = ({ componentes = [], ...resto }) =>
 
 const enfocarLuego = (id) => setTimeout(() => document.getElementById(id)?.focus(), 60)
 
+/** Antes de guardar un equipo nuevo de «PC y Servidores»: la clasificación elegida después no se puede cambiar. */
+function AvisoClasificacion({ servidor }) {
+  return (
+    <Alert tono="aviso">
+      Se va a guardar como <strong className="font-semibold">{servidor ? 'servidor' : 'PC'}</strong>. Después no se puede
+      pasar a {servidor ? 'PC' : 'servidor'}: si está mal, volvé al paso 1 y cambialo ahora. Una vez{' '}
+      {servidor ? 'guardado' : 'guardada'}, para corregirlo hay que darlo de baja, que el administrador lo elimine y volver
+      a cargarlo.
+    </Alert>
+  )
+}
+
 function Asistente({ tipo, equipo, ubicaciones, toners, mismos }) {
-  const config = TIPOS[tipo]
   const navigate = useNavigate()
   const toast = useToast()
   const edicion = Boolean(equipo)
   const [paraMantenimiento, setParaMantenimiento] = useState(null)
   const [confirmadaClave, setConfirmadaClave] = useState('')
-  const pasos = pasosDe(tipo)
-  const RESUMEN = pasos.length - 1
-  const PASO_COMPONENTES = config.conComponentes ? 1 : -1
 
-  const [inicio] = useState(() => valoresIniciales(tipo, equipo))
+  const { search } = useLocation()
+  const [inicio] = useState(() => {
+    const pedida = new URLSearchParams(search).get('clasificacion')
+    return valoresIniciales(tipo, equipo, pedida === 'servidor' ? 'servidor' : 'pc')
+  })
   const form = useFormulario(inicio)
   const { valores, setValores, errores, setErrores, errorGeneral, setErrorGeneral, enviando, setEnviando } = form
+  // Las palabras cambian si se está cargando un servidor.
+  const config = configDe(tipo, valores)
+  const pasos = pasosDe(config)
+  const RESUMEN = pasos.length - 1
+  const PASO_COMPONENTES = config.conComponentes ? 1 : -1
 
   const [paso, setPaso] = useState(0)
   const [alcanzado, setAlcanzado] = useState(edicion ? RESUMEN : 0)
@@ -88,10 +106,18 @@ function Asistente({ tipo, equipo, ubicaciones, toners, mismos }) {
     () => buscarCoincidencias(valores, mismos, equipo?.id ?? null, tipo),
     [tipo, valores, mismos, equipo?.id],
   )
-  const g = generoDe(tipo)
+  const g = generoDe(tipo, valores)
   const clave = coincidencias.map((c) => c.equipo.id).join(',')
   // En el alta, si hay parecidas hay que confirmar que es otra PC antes de guardar.
   const pendienteConfirmar = !edicion && coincidencias.length > 0 && confirmadaClave !== clave
+
+  usePagina({
+    titulo: edicion ? config.editar : config.nueva,
+    subtitulo: edicion
+      ? `${equipo.nombre} · ${equipo.numero_inventario}`
+      : `Cargá ${config.articulo} ${config.singular} en ${pasos.length} pasos`,
+    volver: edicion ? `${config.ruta}/${equipo.id}` : config.ruta,
+  })
 
   // Al cambiar de paso: arriba de todo y foco en el título (para lectores de pantalla).
   useEffect(() => {
@@ -213,7 +239,7 @@ function Asistente({ tipo, equipo, ubicaciones, toners, mismos }) {
       else await equiposApi.crear(tipo, valores)
       toast.exito(
         edicion
-          ? `Se guardaron los cambios de ${config.articulo} ${config.singular}.`
+          ? `Se guardaron los cambios ${delEquipo(config)}.`
           : `Se guardó ${config.articulo} ${config.singular}.`,
       )
     } catch (error) {
@@ -247,6 +273,7 @@ function Asistente({ tipo, equipo, ubicaciones, toners, mismos }) {
           <>
             <PasoDatos
               tipo={tipo}
+              edicion={edicion}
               form={form}
               toners={toners}
               equipos={mismos}
@@ -263,6 +290,7 @@ function Asistente({ tipo, equipo, ubicaciones, toners, mismos }) {
         )}
         {paso === PASO_COMPONENTES && (
           <PasoComponentes
+            config={config}
             componentes={valores.componentes}
             errores={errores}
             pcs={mismos}
@@ -295,6 +323,7 @@ function Asistente({ tipo, equipo, ubicaciones, toners, mismos }) {
               </Alert>
             )}
             <ResumenEquipo tipo={tipo} equipo={valores} onEditar={ir} toners={toners} />
+            {tipo === 'pc' && !edicion && <AvisoClasificacion servidor={esServidor(valores)} />}
           </>
         )}
 
@@ -341,7 +370,7 @@ function Asistente({ tipo, equipo, ubicaciones, toners, mismos }) {
       >
         {edicion
           ? 'Los cambios que hiciste no se van a guardar.'
-          : `Lo que cargaste de ${config.articulo} ${config.singular} no se va a guardar.`}
+          : `Lo que cargaste ${delEquipo(config)} no se va a guardar.`}
       </Confirmar>
     </div>
   )
@@ -349,17 +378,6 @@ function Asistente({ tipo, equipo, ubicaciones, toners, mismos }) {
 
 /** Alta por pasos (/…/nuevo) y edición con el mismo asistente (/…/:id/editar). Los datos llegan con la página. */
 export default function AltaEquipo({ tipo, equipo, ubicaciones, toners, equipos }) {
-  const config = TIPOS[tipo]
-  const edicion = Boolean(equipo)
-
-  usePagina({
-    titulo: edicion ? config.editar : config.nueva,
-    subtitulo: edicion
-      ? `${equipo.nombre} · ${equipo.numero_inventario}`
-      : `Cargá ${config.articulo} ${config.singular} en ${pasosDe(tipo).length} pasos`,
-    volver: edicion ? `${config.ruta}/${equipo.id}` : config.ruta,
-  })
-
   return (
     <Asistente
       key={equipo?.id ?? 'nuevo'}

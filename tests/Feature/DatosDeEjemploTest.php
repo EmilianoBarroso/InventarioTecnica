@@ -25,13 +25,16 @@ class DatosDeEjemploTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $this->seed(DatabaseSeeder::class);
 
-        $this->assertDatabaseCount('equipos', 47);
+        $this->assertDatabaseCount('equipos', 50);
         $this->assertDatabaseCount('toner', 6);
-        $this->assertDatabaseCount('mantenimientos', 19);
+        $this->assertDatabaseCount('mantenimientos', 20);
         $this->assertDatabaseCount('areas', 14);
         $this->assertDatabaseCount('users', 3);
         $this->assertSame(3, Equipo::deBaja()->count());
         $this->assertSame(3, Equipo::where('estado', Equipo::REPARACION)->count());
+        $this->assertSame(3, Equipo::where('tipo', Equipo::PC)->where('clasificacion', Equipo::CLASE_SERVIDOR)->count());
+        $this->assertSame(24, Equipo::where('clasificacion', Equipo::CLASE_PC)->count());
+        $this->assertSame(0, Equipo::where('tipo', '!=', Equipo::PC)->whereNotNull('clasificacion')->count());
     }
 
     public function test_cada_equipo_de_ejemplo_del_deposito_tiene_su_ubicacion_y_su_baja_registrada(): void

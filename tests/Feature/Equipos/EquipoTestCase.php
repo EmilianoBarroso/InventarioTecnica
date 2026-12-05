@@ -33,7 +33,7 @@ abstract class EquipoTestCase extends TestCase
     protected function datosPc(array $cambios = []): array
     {
         return $cambios + [
-            'tipo' => 'pc', 'nombre' => 'PC nueva', 'numero_inventario' => 'inf-0002', 'ip' => '10.0.0.2',
+            'tipo' => 'pc', 'clasificacion' => 'pc', 'nombre' => 'PC nueva', 'numero_inventario' => 'inf-0002', 'ip' => '10.0.0.2',
             'sistema_operativo' => 'Windows 11', 'area' => 'Guardia', 'sector' => 'Triage',
             'componentes' => [
                 ['tipo' => 'Procesador', 'nombre' => '', 'marca' => 'Intel', 'modelo' => 'Core i5-12500'],

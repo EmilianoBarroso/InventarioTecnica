@@ -14,7 +14,8 @@ const MAXIMO = 3
  */
 export default function AvisoCoincidencias({ tipo, coincidencias, onMantenimiento, pie, className }) {
   if (coincidencias.length === 0) return null
-  const g = generoDe(tipo)
+  // Las palabras, según la primera coincidencia (puede ser un servidor).
+  const g = generoDe(tipo, coincidencias[0].equipo)
   const hayExacta = coincidencias.some((c) => c.exacta)
   const mostradas = coincidencias.slice(0, MAXIMO)
   const resto = coincidencias.length - mostradas.length
@@ -55,7 +56,7 @@ export default function AvisoCoincidencias({ tipo, coincidencias, onMantenimient
                 tamano="sm"
                 iconoFinal="open_in_new"
               >
-                Ver {g.nombre}
+                Ver {generoDe(tipo, equipo).nombre}
               </Button>
               {onMantenimiento && !estaDeBaja(equipo) && (
                 <Button variante="primario" forma="esquinas" tamano="sm" icono="build" onClick={() => onMantenimiento(equipo)}>

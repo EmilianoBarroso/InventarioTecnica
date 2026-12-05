@@ -8,7 +8,7 @@ import { generoDe } from '@/lib/tipos'
 import { equiposApi } from '@/services/equipos'
 
 function Formulario({ equipo, onCerrar, onGuardado }) {
-  const g = generoDe(equipo.tipo)
+  const g = generoDe(equipo.tipo, equipo)
   const { campo, errores, errorGeneral, enviando, enviar } = useFormulario({
     ubicacion: '',
     observaciones: '',

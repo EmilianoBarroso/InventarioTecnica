@@ -2,7 +2,7 @@ import { router, usePage } from '@inertiajs/react'
 import { useMemo, useState } from 'react'
 import GraficoMensual from '@/components/GraficoMensual'
 import Alert from '@/components/ui/Alert'
-import { SistemaBadge } from '@/components/ui/Badge'
+import { ServidorBadge, SistemaBadge } from '@/components/ui/Badge'
 import Button from '@/components/ui/Button'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { Vacio } from '@/components/ui/Estados'
@@ -10,7 +10,7 @@ import Icon from '@/components/ui/Icon'
 import Segmented from '@/components/ui/Segmented'
 import { Fila, Principal, Tabla, Td, Th } from '@/components/ui/Tabla'
 import { usePagina } from '@/hooks/contexto'
-import { estaDeBaja, estaEnReparacion, ubicacion } from '@/lib/equipo'
+import { esServidor, estaDeBaja, estaEnReparacion, ubicacion } from '@/lib/equipo'
 import { fechaMedia } from '@/lib/fechas'
 import { Link, useLocation } from '@/lib/navegacion'
 import { LISTA_TIPOS, TIPOS, TIPOS_TELEFONO, pluralMin } from '@/lib/tipos'
@@ -100,6 +100,12 @@ const DETALLE = {
       const enReparacion = equipos.filter(estaEnReparacion).length
       return [
         { numero: equipos.length, etiqueta: 'PC de alta', ayuda: 'En el inventario, con las que están en reparación', tono: 'exito', a: '/pc' },
+        {
+          numero: equipos.filter(esServidor).length,
+          etiqueta: 'Servidores',
+          ayuda: 'De alta, contados dentro de PC',
+          a: '/pc?clasificacion=servidor',
+        },
         {
           numero: enReparacion,
           etiqueta: 'En reparación',
@@ -297,7 +303,9 @@ export default function Tablero() {
               <div
                 className={cn(
                   'grid grid-cols-1 gap-4',
-                  tarjetas.length === 2 ? 'sm:grid-cols-2' : tarjetas.length >= 3 && 'sm:grid-cols-3',
+                  tarjetas.length === 2 && 'sm:grid-cols-2',
+                  tarjetas.length === 3 && 'sm:grid-cols-3',
+                  tarjetas.length === 4 && 'sm:grid-cols-2 lg:grid-cols-4',
                 )}
               >
                 {tarjetas.map((t) => (
@@ -330,7 +338,15 @@ export default function Tablero() {
                       <Fila key={e.id}>
                         <Td>
                           <Link to={`${config.ruta}/${e.id}`} className="block rounded-md hover:underline">
-                            <Principal titulo={e.nombre} detalle={`N.º ${e.numero_inventario} · ${ubicacion(e)}`} />
+                            <Principal
+                              titulo={
+                                <>
+                                  {e.nombre}
+                                  {esServidor(e) && <ServidorBadge className="ml-1.5 align-middle" />}
+                                </>
+                              }
+                              detalle={`N.º ${e.numero_inventario} · ${ubicacion(e)}`}
+                            />
                           </Link>
                         </Td>
                         <Td>{detalle.columna.celda(e)}</Td>

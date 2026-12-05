@@ -13,7 +13,7 @@ const SECCIONES = [
     titulo: 'Inventario',
     items: [
       { a: '/', etiqueta: 'Tablero', icono: 'monitoring', exacto: true },
-      { a: '/pc', etiqueta: 'PC', icono: 'computer' },
+      { a: '/pc', etiqueta: 'PC y Servidores', icono: 'computer' },
       { a: '/impresoras', etiqueta: 'Impresoras', icono: 'print' },
       { a: '/toner', etiqueta: 'Tóner', icono: 'inventory_2' },
       { a: '/routers', etiqueta: 'Routers', icono: 'router' },

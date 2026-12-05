@@ -19,11 +19,11 @@ import TextoLargo from '@/components/ui/TextoLargo'
 import { usePagina, useToast } from '@/hooks/contexto'
 import { estaDeBaja, estaEnReparacion } from '@/lib/equipo'
 import { fechaLarga } from '@/lib/fechas'
-import { TIPOS, generoDe } from '@/lib/tipos'
+import { configDe, generoDe } from '@/lib/tipos'
 
 /** Ficha de un equipo de cualquier tipo. En las PC suma el historial de mantenimiento. */
 export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
-  const config = TIPOS[tipo]
+  const config = configDe(tipo, equipo)
   const esPc = tipo === 'pc'
   const esImpresora = tipo === 'impresora'
   const toast = useToast()
@@ -45,7 +45,7 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
 
   const abrirMantenimiento = (mantenimiento = null) => setVentana({ abierta: true, mantenimiento })
 
-  const g = generoDe(tipo)
+  const g = generoDe(tipo, equipo)
   const deBaja = estaDeBaja(equipo)
   const enReparacion = estaEnReparacion(equipo)
   // Las bajas viejas tienen además un motivo.

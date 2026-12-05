@@ -9,19 +9,28 @@ const TONOS = {
   neutro: 'border-brand-text-soft bg-[#f3f3f4] text-brand-text-muted dark:border-white/10 dark:bg-white/5 dark:text-brand-text-muted-dark',
 }
 
-export default function Badge({ tono = 'neutro', grande = false, children, className, title }) {
+export default function Badge({ tono = 'neutro', grande = false, chico = false, children, className, title }) {
   return (
     <span
       title={title}
       className={cn(
         'inline-flex items-center rounded-full border font-semibold whitespace-nowrap',
-        grande ? 'gap-1.5 px-4 py-1.5 text-base' : 'gap-1 px-2.5 py-0.5 text-xs',
+        grande ? 'gap-1.5 px-4 py-1.5 text-base' : chico ? 'gap-1 px-1.5 text-[10px]' : 'gap-1 px-2.5 py-0.5 text-xs',
         TONOS[tono] ?? TONOS.neutro,
         className,
       )}
     >
       {children}
     </span>
+  )
+}
+
+/** La etiqueta que distingue a un servidor en las listas (va junto al nombre o al N.º de inventario). */
+export function ServidorBadge({ className }) {
+  return (
+    <Badge tono="info" chico className={cn('shrink-0', className)}>
+      Servidor
+    </Badge>
   )
 }
 

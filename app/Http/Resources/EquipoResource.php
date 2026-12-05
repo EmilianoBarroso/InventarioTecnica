@@ -25,6 +25,8 @@ class EquipoResource extends JsonResource
         return [
             'id' => $e->id,
             'tipo' => $e->tipo,
+            // Solo en las PC: «pc» o «servidor».
+            'clasificacion' => $e->clasificacion ?? '',
             'nombre' => $e->nombre,
             'numero_inventario' => $e->numero_inventario,
             'ip' => $e->ip ?? '',

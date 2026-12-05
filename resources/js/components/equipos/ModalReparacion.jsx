@@ -6,9 +6,12 @@ import Modal from '@/components/ui/Modal'
 import { useFormulario } from '@/hooks/useFormulario'
 import { MOTIVOS_REPARACION } from '@/lib/equipo'
 import { hoyISO } from '@/lib/fechas'
+import { generoDe } from '@/lib/tipos'
 import { equiposApi } from '@/services/equipos'
 
 function Formulario({ equipo, onCerrar, onGuardado }) {
+  const { config } = generoDe(equipo.tipo, equipo)
+  const f = config.articulo === 'la'
   const { campo, errores, errorGeneral, enviando, enviar } = useFormulario({
     fecha: hoyISO(),
     motivo: '',
@@ -24,8 +27,8 @@ function Formulario({ equipo, onCerrar, onGuardado }) {
       {errorGeneral && <Alert tono="error">{errorGeneral}</Alert>}
 
       <p className="text-sm text-muted">
-        La PC sigue de alta y se le pueden registrar mantenimientos, pero figura «En reparación» en la lista y en el tablero hasta
-        que la marques como reparada.
+        {f ? 'La' : 'El'} {config.singular} sigue de alta y se le pueden registrar mantenimientos, pero figura «En
+        reparación» en la lista y en el tablero hasta que {f ? 'la marques como reparada' : 'lo marques como reparado'}.
       </p>
 
       <Field id="fecha" etiqueta="En reparación desde" requerido error={errores.fecha}>
