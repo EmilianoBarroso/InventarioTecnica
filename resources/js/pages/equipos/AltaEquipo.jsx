@@ -34,7 +34,10 @@ function pasosDe(config) {
 function valoresIniciales(tipo, equipo, clasificacion) {
   const config = TIPOS[tipo]
   const valores = valoresVacios(tipo)
-  if (tipo === 'pc') valores.clasificacion = clasificacion
+  if (tipo === 'pc') {
+    valores.clasificacion = clasificacion
+    valores.ubicacion_fisica = equipo?.ubicacion_fisica ?? ''
+  }
   if (equipo) {
     for (const c of config.campos) valores[c.campo] = equipo[c.campo] ?? ''
     valores.area = equipo.area

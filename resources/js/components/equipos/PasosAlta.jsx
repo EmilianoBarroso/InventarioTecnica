@@ -20,6 +20,7 @@ import { configDe } from '@/lib/tipos'
 import { cn, normalizar } from '@/lib/utils'
 import AvisoCoincidencias from './AvisoCoincidencias'
 import CampoUbicacion from './CampoUbicacion'
+import CampoUbicacionFisica from './CampoUbicacionFisica'
 import ModalEliminarUbicacion from './ModalEliminarUbicacion'
 
 // Los pasos de carga del alta. El último (resumen) es <ResumenEquipo />.
@@ -131,6 +132,7 @@ export function PasoDatos({ tipo, form, toners, equipos = [], coincidencias = []
  * Paso 1 (debajo de los datos): dónde está el equipo. Primero el área y después el sector, que se elige entre
  * los de esa área. Mientras no hay área, el sector está deshabilitado.
  * `ubicaciones`: [{ id, nombre, equipos, sectores: [{ id, nombre, equipos }] }] (las guardadas).
+ * En un servidor se suma «Ubicación física».
  * «Eliminar» quita sin preguntar lo que todavía no se guardó; lo guardado pasa por `ModalEliminarUbicacion`.
  */
 export function PasoUbicacion({ form, ubicaciones, onElegirArea, onElegirSector }) {
@@ -201,6 +203,14 @@ export function PasoUbicacion({ form, ubicaciones, onElegirArea, onElegirSector 
           onElegir={onElegirSector}
           onEliminar={eliminarSector}
         />
+        {esServidor(valores) && (
+          <CampoUbicacionFisica
+            valor={valores.ubicacion_fisica}
+            error={errores.ubicacion_fisica}
+            onCambiar={(v) => form.cambiar('ubicacion_fisica', v)}
+            className="sm:col-span-2"
+          />
+        )}
 
         {areas.length === 0 && !areaPendiente && (
           <Alert tono="info" className="sm:col-span-2">

@@ -54,6 +54,8 @@ export function generoDe(tipo, equipo) {
 export function valoresVacios(tipo) {
   const valores = { area: '', area_nueva: false, sector: '', sector_nuevo: false }
   for (const c of TIPOS[tipo].campos) valores[c.campo] = ''
+  // Solo la piden los servidores (ver `PasoUbicacion`).
+  if (tipo === 'pc') valores.ubicacion_fisica = ''
   return valores
 }
 
@@ -69,11 +71,16 @@ export function erroresDatos(tipo, d) {
   return errores
 }
 
-/** Área y sector (los mismos mensajes que `EquipoBase`). Sin área, el sector todavía no se puede elegir. */
+/**
+ * Área, sector y, en los servidores, la ubicación física (los mismos mensajes que `EquipoBase`).
+ * Sin área, el sector todavía no se puede elegir.
+ */
 export function erroresUbicacion(d) {
-  if (vacio(d.area)) return { area: 'Elegí el área donde está el equipo.' }
-  if (vacio(d.sector)) return { sector: 'Elegí el sector donde está el equipo.' }
-  return {}
+  const errores = {}
+  if (vacio(d.area)) errores.area = 'Elegí el área donde está el equipo.'
+  else if (vacio(d.sector)) errores.sector = 'Elegí el sector donde está el equipo.'
+  if (esServidor(d) && vacio(d.ubicacion_fisica)) errores.ubicacion_fisica = 'Indicá dónde está instalado el servidor.'
+  return errores
 }
 
 /** Los mismos mensajes que `PcService::erroresPropios()`. */

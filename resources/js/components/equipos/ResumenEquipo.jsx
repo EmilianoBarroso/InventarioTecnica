@@ -19,7 +19,7 @@ function DatoUbicacion({ etiqueta, icono, valor, nuevo }) {
   return (
     <div className="flex flex-col items-start gap-1.5">
       <dt className="text-[11px] font-black tracking-[0.06em] text-muted uppercase">{etiqueta}</dt>
-      <dd className="flex items-center gap-2 text-sm font-semibold break-words text-title">
+      <dd className="flex max-w-full items-center gap-2 text-sm font-semibold wrap-anywhere text-title">
         <Icon name={icono} size={20} className="text-muted" />
         {valor || '—'}
       </dd>
@@ -94,6 +94,7 @@ export default function ResumenEquipo({ tipo, equipo, onEditar, toners = [] }) {
               valor={equipo.sector}
               nuevo={equipo.sector_nuevo && 'Sector nuevo: se crea al guardar'}
             />
+            {esServidor(equipo) && <DatoUbicacion etiqueta="Ubicación física" icono="pin_drop" valor={equipo.ubicacion_fisica} />}
           </dl>
         </Card>
       </div>

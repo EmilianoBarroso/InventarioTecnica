@@ -4,8 +4,10 @@ import Alert from '@/components/ui/Alert'
 import Button from '@/components/ui/Button'
 import Modal from '@/components/ui/Modal'
 import { useFormulario } from '@/hooks/useFormulario'
+import { esServidor } from '@/lib/equipo'
 import { equiposApi } from '@/services/equipos'
 import CampoUbicacion from './CampoUbicacion'
+import CampoUbicacionFisica from './CampoUbicacionFisica'
 
 function Formulario({ equipo, onCerrar, onGuardado }) {
   const ubicaciones = usePage().props.ubicaciones ?? []
@@ -15,6 +17,7 @@ function Formulario({ equipo, onCerrar, onGuardado }) {
     area_nueva: false,
     sector: equipo.sector ?? '',
     sector_nuevo: false,
+    ubicacion_fisica: equipo.ubicacion_fisica ?? '',
   })
 
   const areaPendiente = valores.area_nueva && valores.area ? valores.area : null
@@ -23,16 +26,16 @@ function Formulario({ equipo, onCerrar, onGuardado }) {
 
   // Cada área tiene sus sectores: al cambiarla, el sector se vuelve a elegir.
   const elegirArea = (area, nueva) => {
-    setValores((v) => (v.area === area && v.area_nueva === nueva ? v : { area, area_nueva: nueva, sector: '', sector_nuevo: false }))
-    setErrores({})
+    setValores((v) => (v.area === area && v.area_nueva === nueva ? v : { ...v, area, area_nueva: nueva, sector: '', sector_nuevo: false }))
+    setErrores((e) => ({ ubicacion_fisica: e.ubicacion_fisica }))
   }
   const elegirSector = (sector, nuevo) => {
     setValores((v) => ({ ...v, sector, sector_nuevo: nuevo }))
     setErrores((e) => ({ ...e, sector: undefined }))
   }
 
-  const guardar = async ({ area, sector }) => {
-    await equiposApi.darDeAlta(equipo.id, { area, sector })
+  const guardar = async ({ area, sector, ubicacion_fisica }) => {
+    await equiposApi.darDeAlta(equipo.id, { area, sector, ubicacion_fisica })
     onGuardado(equipo)
   }
 
@@ -68,6 +71,17 @@ function Formulario({ equipo, onCerrar, onGuardado }) {
         area={valores.area}
         onElegir={elegirSector}
       />
+      {esServidor(equipo) && (
+        <CampoUbicacionFisica
+          valor={valores.ubicacion_fisica}
+          error={errores.ubicacion_fisica}
+          ayuda="Viene cargada la que tenía."
+          onCambiar={(v) => {
+            setValores((actual) => ({ ...actual, ubicacion_fisica: v }))
+            setErrores((e) => ({ ...e, ubicacion_fisica: undefined }))
+          }}
+        />
+      )}
 
       {(areaPendiente || sectorPendiente) && (
         <Alert tono="info">
@@ -92,7 +106,7 @@ function Formulario({ equipo, onCerrar, onGuardado }) {
 }
 
 /**
- * Ventana para sacar un equipo del Depósito: pide a qué área y sector vuelve. La vuelta queda como un movimiento.
+ * Ventana para sacar un equipo del Depósito: pide a qué área y sector vuelve (y, en un servidor, la ubicación física). La vuelta queda como un movimiento.
  * Lee `ubicaciones` de las props de la página (Depósito, ficha e historial de mantenimiento).
  */
 export default function ModalVolverAlta({ abierto, onCerrar, equipo, onGuardado }) {

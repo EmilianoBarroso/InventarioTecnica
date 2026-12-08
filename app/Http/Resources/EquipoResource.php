@@ -37,6 +37,8 @@ class EquipoResource extends JsonResource
             'interno' => $e->interno ?? '',
             'area' => $e->area->nombre,
             'sector' => $e->sector?->nombre ?? '',
+            // Solo en los servidores: dónde está instalado.
+            'ubicacion_fisica' => $e->ubicacion_fisica ?? '',
             'toner_id' => $e->toner_id,
             'toner' => $e->tipo === Equipo::IMPRESORA && $e->toner
                 ? $e->toner->only(['id', 'marca', 'modelo', 'cantidad', 'minimo'])

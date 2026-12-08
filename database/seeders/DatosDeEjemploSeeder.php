@@ -208,16 +208,16 @@ class DatosDeEjemploSeeder extends Seeder
         }
 
         // Servidores: son PC clasificadas como tales. Van después de los routers para no correr los ids de arriba.
-        // [nombre, N.º de inventario, IP, sistema operativo, área, procesador, RAM, disco, días desde el alta]
+        // [nombre, N.º de inventario, IP, sistema operativo, área, procesador, RAM, disco, días desde el alta, ubicación física]
         $servidores = [
-            ['HU-SRV-ARCHIVOS', 'SRV-0001', '10.10.9.2', 'Linux', 'Informática', 'Xeon Silver 4310', '64 GB', '2 TB', 270],
-            ['HU-SRV-HISTORIAS', 'SRV-0002', '10.10.9.3', 'Linux', 'Informática', 'Xeon E-2336', '32 GB', '1 TB', 210],
-            ['HU-SRV-IMAGENES', 'SRV-0003', '10.10.8.5', 'Windows 10', 'Diagnóstico por imágenes', 'Xeon Silver 4314', '64 GB', '2 TB', 90],
+            ['HU-SRV-ARCHIVOS', 'SRV-0001', '10.10.9.2', 'Linux', 'Informática', 'Xeon Silver 4310', '64 GB', '2 TB', 270, 'Sala de servidores, rack 1'],
+            ['HU-SRV-HISTORIAS', 'SRV-0002', '10.10.9.3', 'Linux', 'Informática', 'Xeon E-2336', '32 GB', '1 TB', 210, 'Sala de servidores, rack 2'],
+            ['HU-SRV-IMAGENES', 'SRV-0003', '10.10.8.5', 'Windows 10', 'Diagnóstico por imágenes', 'Xeon Silver 4314', '64 GB', '2 TB', 90, 'Subsuelo, sala técnica de imágenes'],
         ];
-        foreach ($servidores as [$nombre, $inv, $ip, $sistema, $areaNombre, $procesador, $ram, $disco, $dias]) {
+        foreach ($servidores as [$nombre, $inv, $ip, $sistema, $areaNombre, $procesador, $ram, $disco, $dias, $ubicacionFisica]) {
             $agregar([
                 'tipo' => Equipo::PC, 'clasificacion' => Equipo::CLASE_SERVIDOR, 'nombre' => $nombre,
-                'numero_inventario' => $inv, 'ip' => $ip, 'sistema_operativo' => $sistema, 'area' => $areaNombre,
+                'numero_inventario' => $inv, 'ip' => $ip, 'sistema_operativo' => $sistema, 'area' => $areaNombre, 'ubicacion_fisica' => $ubicacionFisica,
             ], $dias, [
                 $this->proc('Intel', $procesador),
                 ['tipo' => 'Memoria RAM', 'nombre' => 'DDR4', 'marca' => 'Kingston', 'modelo' => $ram],

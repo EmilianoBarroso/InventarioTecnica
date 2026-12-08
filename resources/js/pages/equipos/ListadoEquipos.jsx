@@ -17,6 +17,7 @@ import { POR_PAGINA } from '@/config'
 import { usePagina, useToast } from '@/hooks/contexto'
 import { paginar, useFiltros } from '@/hooks/useFiltros'
 import { esServidor, estaEnReparacion, ubicacion } from '@/lib/equipo'
+import { columnaArea, columnaUbicacionServidor } from '@/lib/tipos/comun'
 import { fechaMedia } from '@/lib/fechas'
 import { configDe, TIPOS, pluralMin } from '@/lib/tipos'
 import { cn, coincide, normalizar, sugerir } from '@/lib/utils'
@@ -115,6 +116,8 @@ export default function ListadoEquipos({ tipo, equipos: datos, enDeposito = 0 })
     [equipos, clasificacion],
   )
   const enReparacion = deLaClase.filter(estaEnReparacion).length
+  const columnas =
+    clasificacion === 'servidor' ? config.columnas.map((c) => (c === columnaArea ? columnaUbicacionServidor : c)) : config.columnas
   // Un `?estado=` viejo (por ejemplo «baja») o que este tipo no tiene cae en «De alta».
   const estado = conReparacion && f.estado === 'reparacion' ? 'reparacion' : 'alta'
 
@@ -284,7 +287,7 @@ export default function ListadoEquipos({ tipo, equipos: datos, enDeposito = 0 })
               <thead>
                 <tr>
                   <Th>{config.columnaNombre ?? config.singular.charAt(0).toUpperCase() + config.singular.slice(1)}</Th>
-                  {config.columnas.map((c) => (
+                  {columnas.map((c) => (
                     <Th key={c.etiqueta} className={cn(c.centro && 'w-px text-center')} title={c.corta ? c.etiqueta : undefined}>
                       {c.insignia === 'sistema' && estado === 'reparacion' ? 'Qué le pasa' : (c.corta ?? c.etiqueta)}
                     </Th>
@@ -330,7 +333,7 @@ export default function ListadoEquipos({ tipo, equipos: datos, enDeposito = 0 })
                         </Badge>
                       )}
                     </Td>
-                    {config.columnas.map((c) => (
+                    {columnas.map((c) => (
                       <Td
                         key={c.etiqueta}
                         className={cn(
@@ -339,7 +342,7 @@ export default function ListadoEquipos({ tipo, equipos: datos, enDeposito = 0 })
                           c.truncar && 'w-[24%] max-w-0',
                           c.truncar && !c.detalle && 'truncate',
                         )}
-                        title={c.truncar ? (c.detalle ? ubicacion(e) : c.valor(e)) : undefined}
+                        title={c.truncar ? (c.titulo?.(e) ?? (c.detalle ? ubicacion(e) : c.valor(e))) : undefined}
                       >
                         {c.detalle ? (
                           // Dos renglones: el área y, debajo, el sector (cada uno con «…» si no entra).

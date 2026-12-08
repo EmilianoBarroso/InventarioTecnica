@@ -1,4 +1,4 @@
-import { estaDeBaja } from '../equipo'
+import { estaDeBaja, ubicacion } from '../equipo'
 
 // Lo que comparten los cuatro tipos de equipo: campos que se repiten, columnas de las listas y el mantenimiento.
 
@@ -69,6 +69,14 @@ export const modelo = (requerido, ejemplo) => ({
 // --- Columnas reutilizables de las listas -----------------------------------
 // El sector va debajo del área, en la misma columna (así la tabla no suma una columna ni scroll horizontal).
 export const columnaArea = { etiqueta: 'Área y sector', valor: (e) => e.area, detalle: (e) => e.sector, truncar: true }
+// Con el filtro «Servidores»: «Área › Sector» y, debajo, dónde está instalado.
+export const columnaUbicacionServidor = {
+  etiqueta: 'Área y sector',
+  valor: ubicacion,
+  detalle: (e) => e.ubicacion_fisica,
+  titulo: (e) => [ubicacion(e), e.ubicacion_fisica].filter(Boolean).join(' · '),
+  truncar: true,
+}
 export const columnaIp = { etiqueta: 'IP', valor: (e) => e.ip || '—', mono: true }
 
 /**

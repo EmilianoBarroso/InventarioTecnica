@@ -13,6 +13,7 @@ class ServidorTest extends EquipoTestCase
         return $this->datosPc($cambios + [
             'clasificacion' => 'servidor', 'nombre' => 'HU-SRV-ARCHIVOS', 'numero_inventario' => 'srv-0001',
             'ip' => '10.0.9.2', 'sistema_operativo' => 'Linux',
+            'ubicacion_fisica' => 'Sala de servidores, rack 2',
         ]);
     }
 
@@ -20,7 +21,7 @@ class ServidorTest extends EquipoTestCase
     {
         return $this->equipo($datos + [
             'clasificacion' => Equipo::CLASE_SERVIDOR, 'nombre' => 'HU-SRV-ARCHIVOS', 'numero_inventario' => 'SRV-0001',
-            'ip' => '10.0.9.2',
+            'ip' => '10.0.9.2', 'ubicacion_fisica' => 'Sala de servidores, rack 2',
         ]);
     }
 
@@ -42,6 +43,7 @@ class ServidorTest extends EquipoTestCase
             'ip' => 'Indicá la IP del equipo.',
             'sistema_operativo' => 'Elegí el sistema operativo.',
             'componentes' => 'Falta el procesador.',
+            'ubicacion_fisica' => 'Indicá dónde está instalado el servidor.',
         ]);
     }
 
@@ -78,6 +80,32 @@ class ServidorTest extends EquipoTestCase
         $this->assertSame(Equipo::CLASE_PC, $pc->fresh()->clasificacion);
     }
 
+    public function test_la_ubicacion_fisica_es_obligatoria_y_corta_en_un_servidor(): void
+    {
+        $this->post('/equipos', $this->datosServidor(['ubicacion_fisica' => '  ']))
+            ->assertSessionHasErrors(['ubicacion_fisica' => 'Indicá dónde está instalado el servidor.']);
+        $this->post('/equipos', $this->datosServidor(['ubicacion_fisica' => str_repeat('a', 121)]))
+            ->assertSessionHasErrors(['ubicacion_fisica' => 'Es demasiado largo (máximo 120 caracteres).']);
+        $this->assertSame(0, Equipo::count());
+
+        $this->post('/equipos', $this->datosServidor())->assertSessionHasNoErrors();
+        $servidor = Equipo::firstOrFail();
+        $this->assertSame('Sala de servidores, rack 2', $servidor->ubicacion_fisica);
+
+        $this->put("/equipos/{$servidor->id}", $this->datosServidor(['ubicacion_fisica' => '']))
+            ->assertSessionHasErrors('ubicacion_fisica');
+        $this->put("/equipos/{$servidor->id}", $this->datosServidor(['ubicacion_fisica' => 'Rack 3']))
+            ->assertSessionHasNoErrors();
+        $this->get("/pc/{$servidor->id}")->assertInertia(fn ($pagina) => $pagina->where('equipo.ubicacion_fisica', 'Rack 3'));
+    }
+
+    public function test_una_pc_no_guarda_ubicacion_fisica(): void
+    {
+        $this->post('/equipos', $this->datosPc(['ubicacion_fisica' => 'Rack 1']))->assertSessionHasNoErrors();
+
+        $this->assertNull(Equipo::firstOrFail()->ubicacion_fisica);
+    }
+
     public function test_la_ficha_y_la_lista_reciben_la_clasificacion(): void
     {
         $servidor = $this->servidor();
@@ -92,9 +120,14 @@ class ServidorTest extends EquipoTestCase
 
         $this->post("/equipos/{$servidor->id}/baja", ['ubicacion' => 'Estante 1'])->assertSessionHasNoErrors();
         $this->get('/deposito')->assertInertia(fn ($pagina) => $pagina->where('equipos.0.clasificacion', 'servidor'));
-        $this->post("/equipos/{$servidor->id}/alta", ['area' => 'Informática', 'sector' => 'Servidores'])
+        $destino = ['area' => 'Informática', 'sector' => 'Servidores'];
+        $this->post("/equipos/{$servidor->id}/alta", $destino)
+            ->assertSessionHasErrors(['ubicacion_fisica' => 'Indicá dónde está instalado el servidor.']);
+        $this->assertTrue($servidor->fresh()->estaDeBaja());
+        $this->post("/equipos/{$servidor->id}/alta", $destino + ['ubicacion_fisica' => 'Rack 5'])
             ->assertSessionHasNoErrors();
 
+        $this->assertSame('Rack 5', $servidor->fresh()->ubicacion_fisica);
         $this->assertTrue($servidor->fresh()->esServidor());
         $this->assertFalse($servidor->fresh()->estaDeBaja());
     }

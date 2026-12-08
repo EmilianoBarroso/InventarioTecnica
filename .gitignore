@@ -16,6 +16,9 @@
 /.phpunit.result.cache
 /.phpactor.json
 /phpstan.neon
+.claude/
+.claudeignore
+CLAUDE.local.md
 
 # IDE
 .vscode/

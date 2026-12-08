@@ -142,6 +142,16 @@ abstract class EquipoBase
         return $errores;
     }
 
+    /** Dónde está instalado un servidor: obligatorio en el alta, la edición y la vuelta del Depósito. */
+    protected function erroresUbicacionFisica(string $valor): array
+    {
+        if ($valor === '') {
+            return ['ubicacion_fisica' => 'Indicá dónde está instalado el servidor.'];
+        }
+
+        return mb_strlen($valor) > 120 ? ['ubicacion_fisica' => 'Es demasiado largo (máximo 120 caracteres).'] : [];
+    }
+
     /** Lo que cada equipo valida además de sus campos (componentes, tóner…). */
     protected function erroresPropios(array $d): array
     {
@@ -298,7 +308,7 @@ abstract class EquipoBase
 
     /**
      * Saca un equipo del Depósito: vuelve al inventario en el área y el sector que se indiquen (se crean si no
-     * existen) y la vuelta queda como un movimiento a nombre de `$usuario`.
+     * existen) y la vuelta queda como un movimiento a nombre de `$usuario`. Un servidor pide además su ubicación física.
      * Si su IP o su interno ya los usa otro equipo, hay que editarlos antes.
      */
     public function darDeAlta(Equipo $equipo, array $datos, ?User $usuario = null): Equipo
@@ -309,6 +319,11 @@ abstract class EquipoBase
 
         $destino = ['area' => Texto::limpio($datos['area'] ?? null), 'sector' => Texto::limpio($datos['sector'] ?? null)];
         $errores = $this->erroresUbicacion($destino);
+        $propias = [];
+        if ($equipo->esServidor()) {
+            $propias['ubicacion_fisica'] = Texto::limpio($datos['ubicacion_fisica'] ?? null);
+            $errores += $this->erroresUbicacionFisica($propias['ubicacion_fisica']);
+        }
 
         $conflictos = $this->erroresUnicos($equipo->only(['tipo', 'ip', 'interno', 'numero_inventario']), $equipo->id);
         if (isset($conflictos['ip']) || isset($conflictos['interno'])) {
@@ -317,12 +332,12 @@ abstract class EquipoBase
         }
         $this->lanzar($errores);
 
-        return DB::transaction(function () use ($equipo, $destino, $usuario) {
+        return DB::transaction(function () use ($equipo, $destino, $propias, $usuario) {
             $ubicaciones = app(UbicacionService::class);
             $area = $ubicaciones->area($destino['area']);
             $sector = $ubicaciones->sector($area, $destino['sector']);
 
-            $equipo->update([
+            $equipo->update($propias + [
                 'estado' => Equipo::ALTA,
                 'area_id' => $area->id, 'sector_id' => $sector->id,
                 'fecha_baja' => null, 'motivo_baja' => null, 'observacion_baja' => null, 'ubicacion_deposito' => null,
@@ -379,7 +394,7 @@ abstract class EquipoBase
     /** Las columnas de `equipos` a partir de los datos limpios (vacío = sin dato). */
     private function columnas(array $d): array
     {
-        $columnas = ['clasificacion', 'nombre', 'numero_inventario', 'ip', 'marca', 'modelo', 'sistema_operativo', 'tipo_telefono', 'interno', 'toner_id'];
+        $columnas = ['clasificacion', 'nombre', 'numero_inventario', 'ip', 'marca', 'modelo', 'sistema_operativo', 'tipo_telefono', 'interno', 'toner_id', 'ubicacion_fisica'];
         $datos = [];
         foreach ($columnas as $columna) {
             if (array_key_exists($columna, $d)) {

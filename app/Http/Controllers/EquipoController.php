@@ -14,6 +14,7 @@ use App\Services\Mantenimientos\MantenimientoBase;
 use App\Support\TiposEquipo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -115,7 +116,7 @@ class EquipoController extends Controller
         EquipoBase::para($equipo->tipo)->eliminar($equipo);
 
         // Desde el Depósito se queda en la misma vista, con sus filtros; desde la ficha (que ya no existe) va al Depósito.
-        return url()->previousPath() === '/deposito' ? back() : redirect('/deposito');
+        return URL::previousPath() === '/deposito' ? back() : redirect('/deposito');
     }
 
     /** Revisa que el N.º de inventario, la IP (y el interno en teléfonos) no estén repetidos, antes de salir del paso 1. */
