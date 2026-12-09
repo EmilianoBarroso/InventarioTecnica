@@ -15,6 +15,11 @@ export const telefono = {
   conComponentes: false,
   // En vez de mantenimiento, lleva un historial con sus intervenciones y cambios.
   conMantenimiento: false,
+  // Al editar, el interno y la ubicación se ven pero no se cambian (equivale a `TelefonoService::camposFijos()`).
+  fijosAlEditar: {
+    interno: 'Se cambia con «Cambiar asignación» desde la ficha, así queda en el historial.',
+    ubicacion: 'Se cambia con «Cambiar asignación» desde la ficha, así queda en el historial.',
+  },
   campos: [
     {
       campo: 'interno',

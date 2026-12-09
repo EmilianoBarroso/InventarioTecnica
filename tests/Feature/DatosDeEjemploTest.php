@@ -25,7 +25,7 @@ class DatosDeEjemploTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $this->seed(DatabaseSeeder::class);
 
-        $this->assertDatabaseCount('equipos', 57);
+        $this->assertDatabaseCount('equipos', 59);
         $this->assertDatabaseCount('toner', 6);
         $this->assertDatabaseCount('mantenimientos', 15);
         $this->assertDatabaseCount('areas', 14);
@@ -47,10 +47,10 @@ class DatosDeEjemploTest extends TestCase
         $this->seed(DatabaseSeeder::class);
 
         // Las cuatro bajas, el cambio de ubicación de una de ellas, la ida y la vuelta de una PC, el registro inicial de
-        // los 12 equipos de red y los 10 teléfonos, los 6 movimientos del router de administración, dos intervenciones y
-        // una modificación de teléfonos.
-        $this->assertDatabaseCount('equipo_movimientos', 38);
-        $this->assertSame(22, EquipoMovimiento::where('tipo', EquipoMovimiento::INGRESO)->count());
+        // los 12 equipos de red y los 12 teléfonos, los 6 movimientos del router de administración, dos intervenciones,
+        // una modificación y un cambio de asignación de teléfonos.
+        $this->assertDatabaseCount('equipo_movimientos', 41);
+        $this->assertSame(24, EquipoMovimiento::where('tipo', EquipoMovimiento::INGRESO)->count());
         $this->assertSame(2, EquipoMovimiento::where('tipo', EquipoMovimiento::INTERVENCION)->count());
         $this->assertSame(7, Equipo::where('numero_inventario', 'RTR-0005')->firstOrFail()->movimientos()->count());
         $this->assertSame(1, EquipoMovimiento::where('tipo', EquipoMovimiento::UBICACION)->count());

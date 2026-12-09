@@ -30,6 +30,8 @@ Inventario de equipos informáticos (Hospital Universitario). Aplicación **MVC 
   - Equipo de red: lleva historial (`equipo_movimientos`). Al editar no cambian área, sector, ubicación física ni IP (`RedService::camposFijos()`): solo con «Editar ubicación» y «Cambiar IP», así queda registrado.
   - Teléfono: interno, N.º de inventario, marca, modelo, IP, área y sector son obligatorios; no distingue analógico/IP. El nombre («Interno 2201») se arma solo.
   - Teléfono: lleva historial (`equipo_movimientos`) con intervenciones, modificaciones de datos y cambios de área, sector o interno.
+  - Teléfono: área, sector e interno no cambian al editar (`TelefonoService::camposFijos()`): solo con «Cambiar asignación» (o al volver del Depósito).
+  - Un sector no se queda sin teléfono: si el último cambia de sector o se da de baja, el reemplazo sale del Depósito o es uno nuevo, y los dos historiales quedan enlazados.
   - Servidor = PC (`tipo` `pc`) con `clasificacion` `servidor` (no se cambia al editar) y `ubicacion_fisica` obligatoria.
   - Ubicación: `Area` → `Sector` (ambos obligatorios; `UbicacionService` busca/crea ignorando mayúsculas y tildes).
 

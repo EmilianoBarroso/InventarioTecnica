@@ -1,5 +1,6 @@
 import Badge from '@/components/ui/Badge'
 import { ubicacion } from '@/lib/equipo'
+import { Link } from '@/lib/navegacion'
 import { Cambio } from './HistorialMovimientos'
 
 const REGISTROS = {
@@ -34,6 +35,24 @@ function Modificaciones({ cambios }) {
   })
 }
 
+/** El otro teléfono de un reemplazo: el que se va dice quién lo reemplaza, y el que llega, a quién. */
+function Reemplazo({ movimiento: m }) {
+  if (!m.relacionado) return null
+  const llega = m.tipo === 'ingreso' || m.tipo === 'alta'
+  return (
+    <div className="mt-0.5">
+      {llega ? 'Reemplaza a: ' : 'Lo reemplaza: '}
+      {m.relacionado_id ? (
+        <Link to={`/telefonos/${m.relacionado_id}`} className="rounded-md font-semibold text-title underline">
+          {m.relacionado}
+        </Link>
+      ) : (
+        m.relacionado
+      )}
+    </div>
+  )
+}
+
 export function DetalleRegistro({ movimiento: m }) {
   if (m.tipo === 'modificacion') return <Modificaciones cambios={m.cambios} />
 
@@ -49,6 +68,8 @@ export function DetalleRegistro({ movimiento: m }) {
             <Cambio antes={m.interno_anterior} ahora={m.interno} />
           </div>
         )}
+        <Reemplazo movimiento={m} />
+        {m.observaciones && <div className="mt-0.5 text-xs text-muted">{m.observaciones}</div>}
       </>
     )
   }
@@ -64,6 +85,7 @@ export function DetalleRegistro({ movimiento: m }) {
   return (
     <>
       <div>{texto}</div>
+      <Reemplazo movimiento={m} />
       {m.tipo !== 'intervencion' && m.observaciones && <div className="mt-0.5 text-xs text-muted">{m.observaciones}</div>}
     </>
   )

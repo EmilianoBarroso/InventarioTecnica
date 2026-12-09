@@ -43,6 +43,9 @@ class EquipoMovimientoResource extends JsonResource
             'interno' => $m->interno ?? '',
             'interno_anterior' => $m->interno_anterior ?? '',
             'cambios' => $m->cambios ?? '',
+            // El otro teléfono de un reemplazo; sin id si ya se eliminó.
+            'relacionado_id' => $m->relacionado_id,
+            'relacionado' => $m->relacionado ?? '',
             'observaciones' => $m->observaciones ?? '',
             'usuario' => self::quien($m),
         ];

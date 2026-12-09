@@ -22,7 +22,7 @@ export const equiposApi = {
   /** Cambia dónde está guardado un equipo del Depósito; queda como un movimiento nuevo. */
   cambiarUbicacionDeposito: (id, datos) => enviar('post', `/equipos/${id}/ubicacion-deposito`, datos),
 
-  /** Saca un equipo del Depósito hacia un área y un sector. Si su IP o su interno ya los usa otro, hay que editarlos antes. */
+  /** Saca un equipo del Depósito hacia un área y un sector. Si su IP ya la usa otro, hay que cambiarla antes. */
   darDeAlta: (id, datos) => enviar('post', `/equipos/${id}/alta`, datos),
 
   /** «Editar ubicación» de un equipo de red; queda en su historial. */
@@ -30,6 +30,9 @@ export const equiposApi = {
 
   /** «Cambiar IP» de un equipo de red; queda en su historial. */
   cambiarIp: (id, datos) => enviar('post', `/equipos/${id}/ip`, datos),
+
+  /** «Cambiar asignación» de un teléfono, con su reemplazo si el sector queda vacío. */
+  cambiarAsignacion: (id, datos) => enviar('post', `/equipos/${id}/asignacion`, datos),
 
   /** «Registrar intervención» de un teléfono; queda en su historial. */
   registrarIntervencion: (id, datos) => enviar('post', `/equipos/${id}/intervencion`, datos),

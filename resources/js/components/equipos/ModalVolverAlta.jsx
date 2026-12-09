@@ -1,6 +1,7 @@
 import AvisoRegistro from '@/components/equipos/AvisoRegistro'
 import Alert from '@/components/ui/Alert'
 import Button from '@/components/ui/Button'
+import { Field, Input } from '@/components/ui/Campos'
 import Modal from '@/components/ui/Modal'
 import { useFormulario } from '@/hooks/useFormulario'
 import { configDe, conMantenimiento } from '@/lib/tipos'
@@ -10,11 +11,12 @@ import CamposDestino, { destinoInicial } from './CamposDestino'
 function Formulario({ equipo, onCerrar, onGuardado }) {
   const config = configDe(equipo.tipo, equipo)
   // Arranca con el área y el sector que tenía antes de ir al Depósito.
-  const form = useFormulario(destinoInicial(equipo))
-  const { errorGeneral, enviando, enviar } = form
+  const esTelefono = equipo.tipo === 'telefono'
+  const form = useFormulario({ ...destinoInicial(equipo), ...(esTelefono && { interno: equipo.interno }) })
+  const { campo, errores, errorGeneral, enviando, enviar } = form
 
-  const guardar = async ({ area, sector, ubicacion_fisica }) => {
-    await equiposApi.darDeAlta(equipo.id, { area, sector, ubicacion_fisica })
+  const guardar = async ({ area, sector, ubicacion_fisica, interno }) => {
+    await equiposApi.darDeAlta(equipo.id, { area, sector, ubicacion_fisica, ...(esTelefono && { interno }) })
     onGuardado(equipo)
   }
 
@@ -34,6 +36,12 @@ function Formulario({ equipo, onCerrar, onGuardado }) {
         cuando="al dar de alta"
       />
 
+      {esTelefono && (
+        <Field id="interno" etiqueta="N.º de interno" requerido error={errores.interno} ayuda="Viene cargado el que tenía.">
+          <Input {...campo('interno', { ayuda: true })} maxLength={20} inputMode="numeric" autoComplete="off" aria-required />
+        </Field>
+      )}
+
       <AvisoRegistro />
 
       <div className="flex flex-wrap justify-end gap-2 pt-1 pb-1">
@@ -49,7 +57,7 @@ function Formulario({ equipo, onCerrar, onGuardado }) {
 }
 
 /**
- * Ventana para sacar un equipo del Depósito: pide a qué área y sector vuelve (y, en servidores, routers y access points, la ubicación física). La vuelta queda como un movimiento.
+ * Ventana para sacar un equipo del Depósito: pide a qué área y sector vuelve (en servidores, routers y access points, también la ubicación física; en teléfonos, el interno). La vuelta queda como un movimiento.
  * Lee `ubicaciones` de las props de la página (Depósito, ficha e historial de mantenimiento).
  */
 export default function ModalVolverAlta({ abierto, onCerrar, equipo, onGuardado }) {

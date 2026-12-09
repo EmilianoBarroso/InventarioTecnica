@@ -260,9 +260,10 @@ abstract class EquipoBase
         }
 
         [$ubicacion, $observaciones, $errores] = $this->datosDelDeposito($datos);
-        $this->lanzar($errores);
+        [$propios, $despues] = $this->alDarDeBaja($equipo, $datos);
+        $this->lanzar($errores + $propios);
 
-        return DB::transaction(function () use ($equipo, $ubicacion, $observaciones, $usuario) {
+        return DB::transaction(function () use ($equipo, $ubicacion, $observaciones, $usuario, $despues) {
             $equipo->update([
                 'estado' => Equipo::BAJA,
                 'fecha_baja' => $this->hoy(),
@@ -274,10 +275,25 @@ abstract class EquipoBase
             ]);
             $this->registrarMovimiento($equipo, EquipoMovimiento::BAJA, [
                 'ubicacion' => $ubicacion, 'observaciones' => $observaciones ?: null,
-            ], $usuario);
+            ] + $despues($usuario), $usuario);
 
             return $equipo;
         });
+    }
+
+    /**
+     * Lo que algún equipo pide además al darlo de baja (ver `TelefonoService`): [errores, qué hacer ya dado de baja].
+     * Lo que devuelva ese cierre va en el movimiento de la baja.
+     */
+    protected function alDarDeBaja(Equipo $equipo, array $datos): array
+    {
+        return [[], fn (?User $usuario) => []];
+    }
+
+    /** Lo que algún equipo pide además al volver del Depósito: [columnas que cambian, errores]. */
+    protected function alVolver(Equipo $equipo, array $datos): array
+    {
+        return [[], []];
     }
 
     /**
@@ -350,6 +366,14 @@ abstract class EquipoBase
         ], $usuario);
     }
 
+    /** Solo los teléfonos tienen «Cambiar asignación» (ver `TelefonoService`). */
+    public function cambiarAsignacion(Equipo $equipo, array $datos, ?User $usuario = null): Equipo
+    {
+        $this->lanzar(['general' => 'La asignación se cambia solo en los teléfonos.']);
+
+        return $equipo;
+    }
+
     /** Solo los teléfonos registran intervenciones (ver `TelefonoService`). */
     public function registrarIntervencion(Equipo $equipo, array $datos, ?User $usuario = null): Equipo
     {
@@ -361,7 +385,7 @@ abstract class EquipoBase
     /**
      * Saca un equipo del Depósito: vuelve al inventario en el área y el sector que se indiquen (se crean si no
      * existen) y la vuelta queda como un movimiento a nombre de `$usuario`. Algunos piden además su ubicación física.
-     * Si su IP o su interno ya los usa otro equipo, hay que editarlos antes.
+     * Si su IP ya la usa otro equipo, hay que cambiarla antes.
      */
     public function darDeAlta(Equipo $equipo, array $datos, ?User $usuario = null): Equipo
     {
@@ -377,21 +401,23 @@ abstract class EquipoBase
             $errores += $this->erroresUbicacionFisica($propias['ubicacion_fisica'], Equipo::queEs($equipo->clasificacion));
         }
 
-        $conflictos = $this->erroresUnicos($equipo->only(['tipo', 'ip', 'interno', 'numero_inventario']), $equipo->id);
-        if (isset($conflictos['ip']) || isset($conflictos['interno'])) {
-            [$que, $aviso] = isset($conflictos['ip']) ? ['la IP', $conflictos['ip']] : ['el interno', $conflictos['interno']];
+        [$nuevas, $erroresNuevas] = $this->alVolver($equipo, $datos);
+        $errores += $erroresNuevas;
+
+        $conflictos = $this->erroresUnicos($equipo->only(['tipo', 'ip', 'numero_inventario']), $equipo->id);
+        if (isset($conflictos['ip'])) {
             // Lo que la edición no toca (la IP de un equipo de red) se cambia desde la ficha.
-            $accion = isset($conflictos['ip']) && in_array('ip', $this->camposFijos(), true) ? 'Cambiá' : 'Editá';
-            $errores['general'] = "$aviso $accion $que antes de volver a dar de alta.";
+            $accion = in_array('ip', $this->camposFijos(), true) ? 'Cambiá' : 'Editá';
+            $errores['general'] = "{$conflictos['ip']} $accion la IP antes de volver a dar de alta.";
         }
         $this->lanzar($errores);
 
-        return DB::transaction(function () use ($equipo, $destino, $propias, $usuario) {
+        return DB::transaction(function () use ($equipo, $destino, $propias, $nuevas, $usuario) {
             $ubicaciones = app(UbicacionService::class);
             $area = $ubicaciones->area($destino['area']);
             $sector = $ubicaciones->sector($area, $destino['sector']);
 
-            $equipo->update($propias + [
+            $equipo->update($propias + $nuevas + [
                 'estado' => Equipo::ALTA,
                 'area_id' => $area->id, 'sector_id' => $sector->id,
                 'fecha_baja' => null, 'motivo_baja' => null, 'observacion_baja' => null, 'ubicacion_deposito' => null,
@@ -463,7 +489,7 @@ abstract class EquipoBase
     }
 
     /** Las columnas de `equipos` a partir de los datos limpios (vacío = sin dato). */
-    private function columnas(array $d): array
+    protected function columnas(array $d): array
     {
         $columnas = ['clasificacion', 'nombre', 'numero_inventario', 'ip', 'marca', 'modelo', 'puertos', 'wifi', 'sistema_operativo', 'interno', 'toner_id', 'ubicacion_fisica'];
         $datos = [];

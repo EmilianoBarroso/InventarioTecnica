@@ -243,9 +243,11 @@ function Asistente({ tipo, equipo, ubicaciones, toners, mismos }) {
 
     if (paso === 0) {
       const encontrados = { ...erroresDatos(tipo, valores), ...erroresUbicacion(tipo, valores) }
-      // Al editar no se revisa lo que no se puede cambiar (la IP y la ubicación de un equipo de red).
+      // Al editar no se revisa lo que no se puede cambiar (ver `fijosAlEditar` de cada tipo).
       if (edicion && config.fijosAlEditar) {
-        for (const campo of ['ip', 'area', 'sector', 'ubicacion_fisica']) delete encontrados[campo]
+        for (const fijo of Object.keys(config.fijosAlEditar)) {
+          for (const campo of fijo === 'ubicacion' ? ['area', 'sector', 'ubicacion_fisica'] : [fijo]) delete encontrados[campo]
+        }
       }
       if (Object.keys(encontrados).length) return mostrarErrores(encontrados)
       setEnviando(true)

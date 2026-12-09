@@ -41,6 +41,7 @@ class HistorialTelefonoTest extends EquipoTestCase
     public function test_registra_una_intervencion_tambien_en_el_deposito(): void
     {
         $telefono = $this->telefono();
+        $this->telefono(['interno' => '2202', 'numero_inventario' => 'TEL-0002', 'ip' => '10.20.1.2']);
 
         $this->post("/equipos/{$telefono->id}/intervencion", ['descripcion' => '  Se cambió el cable.  '])->assertSessionHasNoErrors();
 
@@ -86,23 +87,10 @@ class HistorialTelefonoTest extends EquipoTestCase
         $this->assertDatabaseCount('equipo_movimientos', 2);
     }
 
-    public function test_cambiar_la_asignacion_al_editar_queda_con_lo_anterior_y_lo_nuevo(): void
-    {
-        $telefono = $this->telefono();
-
-        $this->put("/equipos/{$telefono->id}", $this->datos(['sector' => 'Box 2', 'interno' => '2299']))->assertSessionHasNoErrors();
-
-        $registro = $telefono->movimientos()->first();
-        $this->assertSame(
-            [EquipoMovimiento::TRASLADO, 'Box 1', 'Box 2', '2201', '2299'],
-            [$registro->tipo, $registro->sector_anterior, $registro->sector, $registro->interno_anterior, $registro->interno],
-        );
-        $this->assertDatabaseCount('equipo_movimientos', 2);
-    }
-
     public function test_la_baja_y_la_vuelta_llevan_area_e_interno(): void
     {
         $telefono = $this->telefono();
+        $this->telefono(['interno' => '2202', 'numero_inventario' => 'TEL-0002', 'ip' => '10.20.1.2']);
 
         $this->post("/equipos/{$telefono->id}/baja", ['ubicacion' => 'Estante 2']);
         $this->post("/equipos/{$telefono->id}/alta", ['area' => 'Quirófano', 'sector' => 'Sala 1'])->assertSessionHasNoErrors();

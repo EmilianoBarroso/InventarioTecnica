@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from '@/lib/navegacion'
 import ModalBaja from '@/components/equipos/ModalBaja'
+import ModalCambiarAsignacion from '@/components/equipos/ModalCambiarAsignacion'
 import ModalIntervencion from '@/components/equipos/ModalIntervencion'
 import ModalReparada from '@/components/equipos/ModalReparada'
 import ModalReparacion from '@/components/equipos/ModalReparacion'
@@ -106,6 +107,7 @@ function Listado({ tipo, equipos: datos, enDeposito = 0 }) {
   const [aReparar, setAReparar] = useState(null)
   const [aMarcarReparada, setAMarcarReparada] = useState(null)
   const [aIntervenir, setAIntervenir] = useState(null)
+  const [aAsignar, setAAsignar] = useState(null)
 
   const equipos = useMemo(() => datos ?? [], [datos])
 
@@ -411,6 +413,7 @@ function Listado({ tipo, equipos: datos, enDeposito = 0 }) {
                         <MenuFila
                           etiqueta={`Más acciones de ${e.nombre}`}
                           items={[
+                            esTelefono && { etiqueta: 'Cambiar asignación', icono: 'swap_horiz', onClick: () => setAAsignar(e) },
                             esTelefono && { etiqueta: 'Registrar intervención', icono: 'build', onClick: () => setAIntervenir(e) },
                             { etiqueta: 'Editar', icono: 'edit', a: `${config.ruta}/${e.id}/editar` },
                             conReparacion
@@ -482,15 +485,26 @@ function Listado({ tipo, equipos: datos, enDeposito = 0 }) {
       )}
 
       {esTelefono && (
-        <ModalIntervencion
-          abierto={Boolean(aIntervenir)}
-          onCerrar={() => setAIntervenir(null)}
-          equipo={aIntervenir}
-          onGuardado={(equipo) => {
-            toast.exito(`Se registró la intervención de «${equipo.nombre}».`)
-            setAIntervenir(null)
-          }}
-        />
+        <>
+          <ModalCambiarAsignacion
+            abierto={Boolean(aAsignar)}
+            onCerrar={() => setAAsignar(null)}
+            equipo={aAsignar}
+            onGuardado={(equipo) => {
+              toast.exito(`Se cambió la asignación de «${equipo.nombre}».`)
+              setAAsignar(null)
+            }}
+          />
+          <ModalIntervencion
+            abierto={Boolean(aIntervenir)}
+            onCerrar={() => setAIntervenir(null)}
+            equipo={aIntervenir}
+            onGuardado={(equipo) => {
+              toast.exito(`Se registró la intervención de «${equipo.nombre}».`)
+              setAIntervenir(null)
+            }}
+          />
+        </>
       )}
     </Card>
   )

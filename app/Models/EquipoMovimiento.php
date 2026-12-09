@@ -42,6 +42,7 @@ class EquipoMovimiento extends Model
         'equipo_id', 'tipo', 'fecha', 'ubicacion', 'area', 'sector', 'observaciones', 'user_id', 'usuario',
         'area_anterior', 'sector_anterior', 'ubicacion_fisica', 'ubicacion_fisica_anterior', 'ip', 'ip_anterior',
         'interno', 'interno_anterior', 'cambios',
+        'relacionado_id', 'relacionado',
     ];
 
     protected function casts(): array

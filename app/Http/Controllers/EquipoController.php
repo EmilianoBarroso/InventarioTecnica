@@ -41,6 +41,15 @@ class EquipoController extends Controller
         );
     }
 
+    /**
+     * Todos los teléfonos, para «Cambiar asignación» y la baja: dicen si un sector se queda sin teléfono y cuáles del
+     * Depósito pueden reemplazarlo.
+     */
+    private function telefonos(string $tipo)
+    {
+        return $tipo === Equipo::TELEFONO ? $this->deTipo($tipo) : [];
+    }
+
     /** La ficha o la edición solo existen en la ruta de su propio tipo (/pc/5, no /impresoras/5). */
     private function delTipo(string $tipo, Equipo $equipo): Equipo
     {
@@ -62,8 +71,9 @@ class EquipoController extends Controller
             // La lista muestra solo los activos; los de baja están en el Depósito.
             'equipos' => $this->deTipo($tipo, soloActivos: true),
             'enDeposito' => Equipo::deTipo($tipo)->deBaja()->count(),
-            // Para «Editar ubicación», desde la lista de equipos de red.
-            'ubicaciones' => $tipo === Equipo::RED ? app(UbicacionService::class)->ubicaciones() : [],
+            // Para «Editar ubicación» (equipos de red) y «Cambiar asignación» (teléfonos), desde la lista.
+            'ubicaciones' => in_array($tipo, [Equipo::RED, Equipo::TELEFONO], true) ? app(UbicacionService::class)->ubicaciones() : [],
+            'telefonos' => $this->telefonos($tipo),
             'sugerencias' => $this->sugerencias($tipo),
             // La ventana de mantenimiento sugiere componentes de todas las PC cargadas, también las del Depósito.
             'pcs' => $tipo === Equipo::PC ? $this->deTipo($tipo) : [],
@@ -116,6 +126,7 @@ class EquipoController extends Controller
                 )
                 : [],
             'sugerencias' => $this->sugerencias($tipo),
+            'telefonos' => $this->telefonos($tipo),
             // Las PC cargadas: la ventana de mantenimiento sugiere componentes a partir de ellas.
             'pcs' => $tipo === Equipo::PC ? $this->deTipo($tipo) : [],
         ]);
@@ -164,6 +175,14 @@ class EquipoController extends Controller
     public function baja(Request $request, Equipo $equipo): RedirectResponse
     {
         EquipoBase::para($equipo->tipo)->darDeBaja($equipo, $request->all(), $request->user());
+
+        return back();
+    }
+
+    /** «Cambiar asignación» (teléfonos). */
+    public function asignacion(Request $request, Equipo $equipo): RedirectResponse
+    {
+        EquipoBase::para($equipo->tipo)->cambiarAsignacion($equipo, $request->all(), $request->user());
 
         return back();
     }

@@ -67,7 +67,7 @@ class DatosDeEjemploSeeder extends Seeder
     public function run(): void
     {
         // Los ids de los equipos se asignan en orden (PC 1–24, impresoras 25–32, teléfonos 33–42, routers 43–47,
-        // servidores 48–50, switches 51–53, access points 54–57), porque las bajas, las reparaciones y los mantenimientos de abajo los usan.
+        // servidores 48–50, switches 51–53, access points 54–57, teléfonos de reemplazo 58–59), porque las bajas, las reparaciones y los mantenimientos de abajo los usan.
         $this->vaciar();
 
         // Los técnicos de los mantenimientos son usuarios del sistema: se cargan acá para que «Restablecer» siempre los tenga.
@@ -287,6 +287,33 @@ class DatosDeEjemploSeeder extends Seeder
             'cambios' => 'Modelo: T30P → T31P',
         ] + $this->foto($equipos[38 - 1]));
 
+        // Dos teléfonos nuevos, para que ningún sector quede sin teléfono. Van al final para no correr los ids: el 58
+        // ocupa el lugar del 34, que se fue a Quirófano, y el 59 el del 36, que está en el Depósito. Cada uno heredó el
+        // interno del que reemplaza.
+        // [reemplaza (id), N.º de inventario, marca, modelo, IP, área, días]
+        foreach ([[34, 'TEL-0011', 'Yealink', 'T31P', '10.20.1.3', 'Guardia', 25], [36, 'TEL-0012', 'Yealink', 'T31P', '10.20.8.2', 'Internación 2.º piso', 45]] as [$id, $inv, $marca, $modelo, $ip, $areaNombre, $dias]) {
+            $anterior = $equipos[$id - 1];
+            $agregar([
+                'tipo' => Equipo::TELEFONO, 'nombre' => "Interno {$anterior->interno}", 'interno' => $anterior->interno,
+                'numero_inventario' => $inv, 'marca' => $marca, 'modelo' => $modelo, 'ip' => $ip, 'area' => $areaNombre,
+            ], $dias);
+            $equipos[array_key_last($equipos)]->forceFill(['sector_id' => $anterior->sector_id, 'updated_at' => $this->dia($dias)])->save();
+        }
+        [$enGuardia, $enInternacion] = array_slice($equipos, -2);
+
+        $seVa = $equipos[34 - 1];
+        $antes = ['area_anterior' => $seVa->area->nombre, 'sector_anterior' => $seVa->sector->nombre, 'interno_anterior' => $seVa->interno];
+        $quirofano = $area('Quirófano');
+        $seVa->forceFill([
+            'area_id' => $quirofano['id'], 'sector_id' => $quirofano['sectores']['Quirófano 2'],
+            'interno' => '2302', 'nombre' => 'Interno 2302', 'updated_at' => $this->dia(25),
+        ])->save();
+        $seVa->load(['area', 'sector']);
+        $this->registro($seVa, EquipoMovimiento::TRASLADO, 25, '10:40', 'Jorge Pereyra', $antes + $this->enlace($enGuardia) + $this->foto($seVa));
+        foreach ([[$enGuardia, $seVa, 25], [$enInternacion, $equipos[36 - 1], 45]] as [$nuevo, $anterior, $dias]) {
+            $this->registro($nuevo, EquipoMovimiento::INGRESO, $dias, '10:40', 'Jorge Pereyra', ['ip' => $nuevo->ip] + $this->enlace($anterior) + $this->foto($nuevo));
+        }
+
         // Equipos en el Depósito: [equipo (id), días atrás, ubicación, quién lo dio de baja, observaciones]. Conservan su
         // historial.
         foreach ([
@@ -300,7 +327,7 @@ class DatosDeEjemploSeeder extends Seeder
                 'estado' => Equipo::BAJA, 'fecha_baja' => $this->dia($dias), 'ubicacion_deposito' => $ubicacionDeposito,
                 'observacion_baja' => $observaciones, 'updated_at' => $this->dia($dias),
             ])->save();
-            $this->movimiento($equipo, EquipoMovimiento::BAJA, $dias, $ubicacionDeposito, $observaciones, $quien);
+            $this->movimiento($equipo, EquipoMovimiento::BAJA, $dias, $ubicacionDeposito, $observaciones, $quien, $id === 36 ? $this->enlace($enInternacion) : []);
         }
         $this->conCambioDeUbicacion($equipos[28 - 1]);
         $this->conVueltaDelDeposito($equipos[5 - 1]);
@@ -367,12 +394,12 @@ class DatosDeEjemploSeeder extends Seeder
     }
 
     /** Un movimiento en el Depósito, registrado a media mañana del día en que se hizo. */
-    private function movimiento(Equipo $equipo, string $tipo, int $dias, string $ubicacion, string $observaciones, string $quien): void
+    private function movimiento(Equipo $equipo, string $tipo, int $dias, string $ubicacion, string $observaciones, string $quien, array $extra = []): void
     {
         $movimiento = $equipo->movimientos()->make([
             'tipo' => $tipo, 'fecha' => $this->dia($dias), 'ubicacion' => $ubicacion,
             'observaciones' => $observaciones, 'user_id' => User::where('name', $quien)->value('id'), 'usuario' => $quien,
-        ] + ($equipo->tipo === Equipo::TELEFONO ? $this->foto($equipo) : []));
+        ] + $extra + ($equipo->tipo === Equipo::TELEFONO ? $this->foto($equipo) : []));
         $movimiento->created_at = $this->dia($dias)->setTime(10, 30);
         $movimiento->save();
     }
@@ -381,6 +408,12 @@ class DatosDeEjemploSeeder extends Seeder
     private function foto(Equipo $equipo): array
     {
         return ['area' => $equipo->area->nombre, 'sector' => $equipo->sector->nombre, 'interno' => $equipo->interno];
+    }
+
+    /** Lo que un movimiento guarda del otro teléfono de un reemplazo. */
+    private function enlace(Equipo $otro): array
+    {
+        return ['relacionado_id' => $otro->id, 'relacionado' => "{$otro->nombre} · {$otro->numero_inventario}"];
     }
 
     /** Un movimiento del historial de un equipo de red o de un teléfono, con la hora en que se registró. */

@@ -342,7 +342,7 @@ class DepositoTest extends EquipoTestCase
         $this->equipo(['tipo' => Equipo::TELEFONO, 'numero_inventario' => 'TEL-0002', 'ip' => null, 'interno' => '2201']);
 
         $this->post("/equipos/{$viejo->id}/alta", ['area' => 'Guardia', 'sector' => 'Triage'])->assertSessionHasErrors([
-            'general' => 'Ese interno ya lo tiene el teléfono N.º TEL-0002. Editá el interno antes de volver a dar de alta.',
+            'interno' => 'Ese interno ya lo tiene el teléfono N.º TEL-0002: indicá otro.',
         ]);
 
         $this->assertTrue($viejo->fresh()->estaDeBaja());

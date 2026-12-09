@@ -5,6 +5,7 @@ import ConfirmarEliminacion from '@/components/equipos/ConfirmarEliminacion'
 import HistorialMovimientos from '@/components/equipos/HistorialMovimientos'
 import HistorialTelefono from '@/components/equipos/HistorialTelefono'
 import ModalBaja from '@/components/equipos/ModalBaja'
+import ModalCambiarAsignacion from '@/components/equipos/ModalCambiarAsignacion'
 import ModalCambiarIp from '@/components/equipos/ModalCambiarIp'
 import ModalCambiarUbicacion from '@/components/equipos/ModalCambiarUbicacion'
 import ModalIntervencion from '@/components/equipos/ModalIntervencion'
@@ -58,6 +59,7 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
   const [moviendo, setMoviendo] = useState(false)
   const [cambiandoIp, setCambiandoIp] = useState(false)
   const [interviniendo, setInterviniendo] = useState(false)
+  const [asignando, setAsignando] = useState(false)
 
   // Desde «Ver historial» de la lista se llega con #historial.
   useEffect(() => {
@@ -92,7 +94,11 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
   // Lo propio de los equipos de red de alta y de los teléfonos: va en «Acciones rápidas» y en el menú.
   const historial = { etiqueta: 'Ver historial', icono: 'history', onClick: verHistorial }
   const rapidas = esTelefono
-    ? [{ etiqueta: 'Registrar intervención', icono: 'build', onClick: () => setInterviniendo(true) }, historial]
+    ? [
+        !deBaja && { etiqueta: 'Cambiar asignación', icono: 'swap_horiz', onClick: () => setAsignando(true) },
+        { etiqueta: 'Registrar intervención', icono: 'build', onClick: () => setInterviniendo(true) },
+        historial,
+      ].filter(Boolean)
     : esRed && !deBaja
       ? [
           historial,
@@ -255,15 +261,26 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
       )}
 
       {esTelefono && (
-        <ModalIntervencion
-          abierto={interviniendo}
-          onCerrar={() => setInterviniendo(false)}
-          equipo={equipo}
-          onGuardado={() => {
-            toast.exito(`Se registró la intervención de «${equipo.nombre}».`)
-            setInterviniendo(false)
-          }}
-        />
+        <>
+          <ModalCambiarAsignacion
+            abierto={asignando}
+            onCerrar={() => setAsignando(false)}
+            equipo={equipo}
+            onGuardado={() => {
+              toast.exito(`Se cambió la asignación de «${equipo.nombre}».`)
+              setAsignando(false)
+            }}
+          />
+          <ModalIntervencion
+            abierto={interviniendo}
+            onCerrar={() => setInterviniendo(false)}
+            equipo={equipo}
+            onGuardado={() => {
+              toast.exito(`Se registró la intervención de «${equipo.nombre}».`)
+              setInterviniendo(false)
+            }}
+          />
+        </>
       )}
 
       <ConfirmarEliminacion

@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react'
 import AvisoRegistro from '@/components/equipos/AvisoRegistro'
 import Alert from '@/components/ui/Alert'
 import Button from '@/components/ui/Button'
@@ -6,16 +7,23 @@ import Modal from '@/components/ui/Modal'
 import { useFormulario } from '@/hooks/useFormulario'
 import { generoDe } from '@/lib/tipos'
 import { equiposApi } from '@/services/equipos'
+import ReemplazoTelefono, { datosReemplazo, quedaSinTelefono, reemplazoInicial } from './ReemplazoTelefono'
 
 function Formulario({ equipo, onCerrar, onGuardado }) {
   const g = generoDe(equipo.tipo, equipo)
-  const { campo, errores, errorGeneral, enviando, enviar } = useFormulario({
+  const telefonos = usePage().props.telefonos ?? []
+  const esTelefono = equipo.tipo === 'telefono'
+  const form = useFormulario({
     ubicacion: '',
     observaciones: '',
+    ...(esTelefono && reemplazoInicial(equipo, telefonos)),
   })
+  const { valores, campo, errores, errorGeneral, enviando, enviar } = form
+  // El último teléfono de un sector no se va sin reemplazo.
+  const pideReemplazo = esTelefono && quedaSinTelefono(equipo, telefonos)
 
-  const guardar = async (valores) => {
-    await equiposApi.darDeBaja(equipo.id, valores)
+  const guardar = async ({ ubicacion, observaciones }) => {
+    await equiposApi.darDeBaja(equipo.id, { ubicacion, observaciones, ...(pideReemplazo && { reemplazo: datosReemplazo(valores) }) })
     onGuardado(equipo)
   }
 
@@ -25,7 +33,7 @@ function Formulario({ equipo, onCerrar, onGuardado }) {
 
       <p className="text-sm text-muted">
         {g.este} {g.config.singular} sale del inventario activo y pasa a la sección Depósito, con todos sus datos y su
-        historial. Su IP{equipo.tipo === 'telefono' ? ' y su interno quedan libres' : ' queda libre'} para otro equipo.
+        historial. Su IP{esTelefono ? ' y su interno quedan libres' : ' queda libre'} para otro equipo.
       </p>
 
       <Field id="ubicacion" etiqueta="Ubicación física" requerido error={errores.ubicacion} ayuda="Por ahora se escribe a mano.">
@@ -35,6 +43,10 @@ function Formulario({ equipo, onCerrar, onGuardado }) {
       <Field id="observaciones" etiqueta="Observaciones" error={errores.observaciones} ayuda="Opcional.">
         <Textarea {...campo('observaciones', { ayuda: true })} rows={2} maxLength={300} />
       </Field>
+
+      {pideReemplazo && (
+        <ReemplazoTelefono form={form} equipo={equipo} ayudaInterno="El interno queda libre: lo toma el reemplazo, o indicá otro." />
+      )}
 
       <AvisoRegistro />
 
