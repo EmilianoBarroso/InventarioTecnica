@@ -9,6 +9,12 @@ use App\Models\Sector;
 /** Eliminar áreas y sectores: solo si no tienen equipos (ni de alta ni de baja). */
 class UbicacionTest extends EquipoTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->administrador();
+    }
+
     public function test_un_area_sin_equipos_se_elimina_con_sus_sectores(): void
     {
         $area = Area::create(['nombre' => 'Pediatría']);

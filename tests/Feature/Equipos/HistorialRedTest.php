@@ -180,6 +180,7 @@ class HistorialRedTest extends EquipoTestCase
     {
         $equipo = $this->router();
         $area = $equipo->area;
+        $this->administrador();
 
         $this->delete("/areas/{$area->id}", ['destino_area' => 'Farmacia', 'destino_sector' => 'Dispensa'])
             ->assertSessionHasNoErrors();

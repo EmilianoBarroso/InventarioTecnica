@@ -31,6 +31,8 @@ class TonerTest extends TonerTestCase
             'toner_id' => $toner->id,
         ]);
 
+        $this->administrador();
+
         $this->delete("/toner/{$toner->id}")->assertSessionHasErrors('general');
         $this->assertDatabaseCount('toner', 1);
 

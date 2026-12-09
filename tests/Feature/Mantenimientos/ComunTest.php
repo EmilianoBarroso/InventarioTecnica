@@ -287,6 +287,7 @@ class ComunTest extends MantenimientoTestCase
     public function test_eliminar_un_mantenimiento(): void
     {
         $this->post('/mantenimientos', $this->datos());
+        $this->administrador();
 
         $this->delete('/mantenimientos/'.Mantenimiento::first()->id)->assertSessionHasNoErrors();
 

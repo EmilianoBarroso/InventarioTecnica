@@ -201,6 +201,7 @@ class StockTonerTest extends TonerTestCase
     {
         $toner = $this->toner(['cantidad' => 0]);
         $this->comprar($toner);
+        $this->administrador();
 
         $this->delete("/toner/{$toner->id}")->assertSessionHasErrors(['general' => 'No se puede eliminar «HP CF258A»: tiene compras o instalaciones registradas.']);
         $this->assertDatabaseCount('toner', 1);

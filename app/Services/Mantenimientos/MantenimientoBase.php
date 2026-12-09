@@ -10,6 +10,7 @@ use App\Services\Concerns\ValidaDatos;
 use App\Support\Texto;
 use App\Support\TiposEquipo;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * Lo que es igual en el mantenimiento de los cuatro equipos: equipo del tipo correcto y no de baja, tipo,
@@ -46,7 +47,7 @@ abstract class MantenimientoBase
         $tecnico = User::find((int) ($datos['tecnico_id'] ?? 0));
 
         $fecha = $actual ? $actual->fecha->toDateString() : $this->hoy();
-        if ($actual && $usuario?->esAdministrador() && filled($datos['fecha'] ?? null)) {
+        if ($actual && $usuario && Gate::forUser($usuario)->allows('administrar') && filled($datos['fecha'] ?? null)) {
             $fecha = trim((string) $datos['fecha']);
         }
 

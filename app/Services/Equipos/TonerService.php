@@ -207,11 +207,9 @@ class TonerService
         });
     }
 
-    /** Solo el administrador. No se puede si el stock quedaría negativo. */
-    public function eliminarCompra(TonerCompra $compra, ?User $usuario = null): void
+    /** No se puede si el stock quedaría negativo. El permiso (administrador) lo pide la ruta. */
+    public function eliminarCompra(TonerCompra $compra): void
     {
-        abort_unless($usuario?->esAdministrador(), 403, 'Solo un administrador puede eliminar una compra.');
-
         DB::transaction(function () use ($compra) {
             $toner = Toner::lockForUpdate()->findOrFail($compra->toner_id);
             $quedaria = $this->calcularStock($toner) - $compra->cantidad;
@@ -303,13 +301,11 @@ class TonerService
     }
 
     /**
-     * Solo el administrador y solo la última instalación de la impresora: devuelve la unidad al stock, reabre el
+     * Solo la última instalación de la impresora (el permiso de administrador lo pide la ruta): devuelve la unidad al stock, reabre el
      * registro anterior (sin fecha, contador final ni páginas) y la impresora vuelve a usar el tóner de antes.
      */
-    public function anularInstalacion(TonerUtilizacion $utilizacion, ?User $usuario = null): void
+    public function anularInstalacion(TonerUtilizacion $utilizacion): void
     {
-        abort_unless($usuario?->esAdministrador(), 403, 'Solo un administrador puede anular una instalación.');
-
         DB::transaction(function () use ($utilizacion) {
             $utilizacion = TonerUtilizacion::lockForUpdate()->findOrFail($utilizacion->id);
             if ($utilizacion->equipo_id === null) {

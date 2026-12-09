@@ -19,6 +19,14 @@ abstract class EquipoTestCase extends TestCase
         $this->actingAs(User::factory()->create());
     }
 
+    protected function administrador(): User
+    {
+        $admin = User::factory()->administrador()->create();
+        $this->actingAs($admin);
+
+        return $admin;
+    }
+
     protected function equipo(array $datos = []): Equipo
     {
         // El área «Guardia» se crea solo si no se pasa otra.

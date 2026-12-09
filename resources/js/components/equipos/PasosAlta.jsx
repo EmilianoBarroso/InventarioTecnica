@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useAuth } from '@/hooks/contexto'
 import Alert from '@/components/ui/Alert'
 import Badge from '@/components/ui/Badge'
 import Button from '@/components/ui/Button'
@@ -151,13 +152,15 @@ export function PasoDatos({ tipo, form, toners, equipos = [], coincidencias = []
  * los de esa área. Mientras no hay área, el sector está deshabilitado.
  * `ubicaciones`: [{ id, nombre, equipos, sectores: [{ id, nombre, equipos }] }] (las guardadas).
  * En servidores, routers y access points se suma «Ubicación física».
- * «Eliminar» quita sin preguntar lo que todavía no se guardó; lo guardado pasa por `ModalEliminarUbicacion`.
+ * «Eliminar» quita sin preguntar lo que todavía no se guardó; lo guardado pasa por `ModalEliminarUbicacion` y es solo
+ * del administrador (para el usuario común, el botón no aparece).
  * Al editar un equipo de red la ubicación se ve pero no se cambia.
  */
 export function PasoUbicacion({ tipo, form, ubicaciones, onElegirArea, onElegirSector, edicion = false }) {
   const { errores, valores } = form
   const { ubicacionFisica, fijosAlEditar } = configDe(tipo, valores)
   const [aEliminar, setAEliminar] = useState(null)
+  const administrador = useAuth()?.usuario?.administrador
   const area = valores.area
   const areaPendiente = valores.area_nueva && area ? area : null
   const sectorPendiente = valores.sector_nuevo && valores.sector ? valores.sector : null
@@ -223,7 +226,7 @@ export function PasoUbicacion({ tipo, form, ubicaciones, onElegirArea, onElegirS
           ayuda="Elegila de la lista."
           placeholder="Elegí un área…"
           onElegir={onElegirArea}
-          onEliminar={eliminarArea}
+          onEliminar={areaPendiente || administrador ? eliminarArea : undefined}
         />
         <CampoUbicacion
           que="sector"
@@ -237,7 +240,7 @@ export function PasoUbicacion({ tipo, form, ubicaciones, onElegirArea, onElegirS
           deshabilitado={!area}
           area={area}
           onElegir={onElegirSector}
-          onEliminar={eliminarSector}
+          onEliminar={sectorPendiente || administrador ? eliminarSector : undefined}
         />
         {ubicacionFisica && (
           <CampoUbicacionFisica

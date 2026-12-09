@@ -14,7 +14,7 @@ import Paginacion from '@/components/ui/Paginacion'
 import Segmented from '@/components/ui/Segmented'
 import { Fila, Principal, Tabla, Td, Th } from '@/components/ui/Tabla'
 import { POR_PAGINA } from '@/config'
-import { usePagina, useToast } from '@/hooks/contexto'
+import { useAuth, usePagina, useToast } from '@/hooks/contexto'
 import { paginar, useFiltros } from '@/hooks/useFiltros'
 import { Link, useNavigate } from '@/lib/navegacion'
 import { moneda, numero } from '@/lib/numeros'
@@ -28,6 +28,7 @@ const FILTROS = { q: '', estado: 'todos' }
 export default function Toner() {
   usePagina({ titulo: 'Impresoras y tóner', subtitulo: 'Stock de tóner, sus compras y en qué impresoras se instala' })
   const toast = useToast()
+  const administrador = useAuth()?.usuario?.administrador
   const navigate = useNavigate()
   const { toners: datos, impresoras, cantidadImpresoras } = usePage().props
   const [f, setFiltro] = useFiltros(FILTROS)
@@ -85,6 +86,9 @@ export default function Toner() {
     <>
       <Button as={Link} to="/toner/historial" variante="contorno" forma="esquinas" icono="history">
         Historial
+      </Button>
+      <Button as={Link} to="/toner/estadisticas" variante="contorno" forma="esquinas" icono="bar_chart">
+        Estadísticas
       </Button>
       {instalar}
       {nuevo}
@@ -202,8 +206,8 @@ export default function Toner() {
                           items={[
                             { etiqueta: 'Ver ficha', icono: 'visibility', onClick: () => navigate(`/toner/${t.id}`) },
                             { etiqueta: 'Editar', icono: 'edit', onClick: () => setEdicion({ abierta: true, toner: t }) },
-                            'separador',
-                            { etiqueta: 'Eliminar', icono: 'delete', peligro: true, onClick: () => setAEliminar(t) },
+                            ...(administrador ? ['separador'] : []),
+                            { etiqueta: 'Eliminar', icono: 'delete', peligro: true, oculto: !administrador, onClick: () => setAEliminar(t) },
                           ]}
                         />
                       </div>

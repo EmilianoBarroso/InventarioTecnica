@@ -11,6 +11,7 @@ use App\Models\Equipo;
 use App\Models\Toner;
 use App\Models\TonerCompra;
 use App\Models\TonerUtilizacion;
+use App\Services\Equipos\EstadisticasTonerService;
 use App\Services\Equipos\TonerService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,7 @@ use Inertia\Response;
 /** Tóner: stock con sus compras e instalaciones. Vive junto a las impresoras (pestañas «Impresoras · Tóner»). */
 class TonerController extends Controller
 {
-    public function __construct(private TonerService $toner) {}
+    public function __construct(private TonerService $toner, private EstadisticasTonerService $estadisticas) {}
 
     public function index(): Response
     {
@@ -43,6 +44,15 @@ class TonerController extends Controller
             ),
             'toners' => TonerResource::collection(Toner::with('impresoras')->orderBy('marca')->orderBy('modelo')->get()),
             'impresoras' => ImpresoraTonerResource::deAlta(),
+        ]);
+    }
+
+    /** Consumo, rendimiento, costo por página y reposición en un período (por defecto, los últimos 6 meses). */
+    public function estadisticas(Request $request): Response
+    {
+        return Inertia::render('toner/Estadisticas', [
+            'estadisticas' => $this->estadisticas->calcular($request->query('desde'), $request->query('hasta')),
+            'toners' => TonerResource::collection(Toner::with('impresoras')->orderBy('marca')->orderBy('modelo')->get()),
         ]);
     }
 
@@ -86,9 +96,9 @@ class TonerController extends Controller
         return back();
     }
 
-    public function eliminarCompra(Request $request, TonerCompra $compra): RedirectResponse
+    public function eliminarCompra(TonerCompra $compra): RedirectResponse
     {
-        $this->toner->eliminarCompra($compra, $request->user());
+        $this->toner->eliminarCompra($compra);
 
         return back();
     }
@@ -100,9 +110,9 @@ class TonerController extends Controller
         return back();
     }
 
-    public function anularInstalacion(Request $request, TonerUtilizacion $utilizacion): RedirectResponse
+    public function anularInstalacion(TonerUtilizacion $utilizacion): RedirectResponse
     {
-        $this->toner->anularInstalacion($utilizacion, $request->user());
+        $this->toner->anularInstalacion($utilizacion);
 
         return back();
     }

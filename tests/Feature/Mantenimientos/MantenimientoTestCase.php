@@ -16,6 +16,15 @@ abstract class MantenimientoTestCase extends TestCase
 
     protected Equipo $pc;
 
+    /** Cambia la sesión a la de un administrador (eliminar es solo suyo). */
+    protected function administrador(): User
+    {
+        $admin = User::factory()->administrador()->create();
+        $this->actingAs($admin);
+
+        return $admin;
+    }
+
     /** El técnico que figura en los mantenimientos que se registran (no es quien tiene la sesión). */
     protected User $tecnico;
 

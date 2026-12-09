@@ -103,6 +103,7 @@ class HistorialTelefonoTest extends EquipoTestCase
     public function test_al_eliminar_un_area_queda_el_traslado(): void
     {
         $telefono = $this->telefono();
+        $this->administrador();
 
         $this->delete("/areas/{$telefono->area_id}", ['destino_area' => 'Quirófano', 'destino_sector' => 'Sala 1'])
             ->assertSessionHasNoErrors();

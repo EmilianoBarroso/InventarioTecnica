@@ -8,7 +8,7 @@ import Icon from '@/components/ui/Icon'
 import { MenuFila } from '@/components/ui/Menu'
 import { Confirmar } from '@/components/ui/Modal'
 import { Fila, Principal, Tabla, Td, Th } from '@/components/ui/Tabla'
-import { useToast } from '@/hooks/contexto'
+import { useAuth, useToast } from '@/hooks/contexto'
 import { esServidor, estaDeBaja, ubicacion } from '@/lib/equipo'
 import { fechaCorta, fechaMedia } from '@/lib/fechas'
 import { TIPOS } from '@/lib/tipos'
@@ -35,6 +35,7 @@ export default function TablaMantenimientos({ items, tipo = 'pc', sinPc = false,
   // Por ejemplo, una impresora «En reparación» está en el proveedor: no se le registran mantenimientos hasta que vuelve.
   const bloqueado = (equipo) => Boolean(TIPOS[equipo.tipo]?.mantenimiento.bloqueado(equipo))
   const toast = useToast()
+  const administrador = useAuth()?.usuario?.administrador
   const [aEliminar, setAEliminar] = useState(null)
   const [eliminando, setEliminando] = useState(false)
   const [aDarDeAlta, setADarDeAlta] = useState(null)
@@ -148,8 +149,8 @@ export default function TablaMantenimientos({ items, tipo = 'pc', sinPc = false,
                         ? [{ etiqueta: 'Marcar como reparada', icono: 'build_circle', onClick: () => setAMarcarReparada(m.equipo) }, 'separador']
                         : []),
                       { etiqueta: 'Editar', icono: 'edit', onClick: () => onEditar(m) },
-                      'separador',
-                      { etiqueta: 'Eliminar', icono: 'delete', peligro: true, onClick: () => setAEliminar(m) },
+                      ...(administrador ? ['separador'] : []),
+                      { etiqueta: 'Eliminar', icono: 'delete', peligro: true, oculto: !administrador, onClick: () => setAEliminar(m) },
                     ]}
                   />
                 </div>

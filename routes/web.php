@@ -35,6 +35,18 @@ Route::middleware('auth')->group(function () {
         Route::post('/tecnicos/{user}/contrasena', [TecnicoController::class, 'contrasena'])->whereNumber('user');
     });
 
+    // Eliminar y anular: solo el administrador (el usuario común registra y edita, no borra).
+    Route::middleware('can:administrar')->group(function () {
+        Route::delete('/equipos/{equipo}', [EquipoController::class, 'destroy']);
+        // Áreas y sectores: se crean al guardar un equipo; acá solo se eliminan (sus equipos pasan antes a otro lugar).
+        Route::delete('/areas/{area}', [UbicacionController::class, 'destroyArea']);
+        Route::delete('/sectores/{sector}', [UbicacionController::class, 'destroySector']);
+        Route::delete('/mantenimientos/{mantenimiento}', [MantenimientoController::class, 'destroy']);
+        Route::delete('/toner/{toner}', [TonerController::class, 'destroy']);
+        Route::delete('/toner/compras/{compra}', [TonerController::class, 'eliminarCompra']);
+        Route::delete('/toner/instalaciones/{utilizacion}', [TonerController::class, 'anularInstalacion'])->whereNumber('utilizacion');
+    });
+
     Route::get('/', TableroController::class);
     Route::redirect('/equipos', '/pc');
     Route::get('/deposito', DepositoController::class);
@@ -61,7 +73,6 @@ Route::middleware('auth')->group(function () {
     Route::post('/equipos', [EquipoController::class, 'store']);
     Route::post('/equipos/verificar', [EquipoController::class, 'verificar']);
     Route::put('/equipos/{equipo}', [EquipoController::class, 'update']);
-    Route::delete('/equipos/{equipo}', [EquipoController::class, 'destroy']);
     Route::post('/equipos/{equipo}/baja', [EquipoController::class, 'baja']);
     Route::post('/equipos/{equipo}/alta', [EquipoController::class, 'alta']);
     Route::post('/equipos/{equipo}/ubicacion-deposito', [EquipoController::class, 'ubicacionDeposito']);
@@ -72,24 +83,17 @@ Route::middleware('auth')->group(function () {
     Route::post('/equipos/{equipo}/reparacion', [EquipoController::class, 'reparacion']);
     Route::delete('/equipos/{equipo}/reparacion', [EquipoController::class, 'reparada']);
 
-    // Áreas y sectores: se crean al guardar un equipo; acá solo se eliminan (sus equipos pasan antes a otro lugar).
-    Route::delete('/areas/{area}', [UbicacionController::class, 'destroyArea']);
-    Route::delete('/sectores/{sector}', [UbicacionController::class, 'destroySector']);
-
     Route::post('/mantenimientos', [MantenimientoController::class, 'store']);
     Route::put('/mantenimientos/{mantenimiento}', [MantenimientoController::class, 'update']);
-    Route::delete('/mantenimientos/{mantenimiento}', [MantenimientoController::class, 'destroy']);
 
     Route::get('/toner', [TonerController::class, 'index']);
     Route::get('/toner/historial', [TonerController::class, 'historial']);
+    Route::get('/toner/estadisticas', [TonerController::class, 'estadisticas']);
     Route::get('/toner/{toner}', [TonerController::class, 'show'])->whereNumber('toner');
     Route::post('/toner', [TonerController::class, 'store']);
     Route::put('/toner/{toner}', [TonerController::class, 'update']);
-    Route::delete('/toner/{toner}', [TonerController::class, 'destroy']);
     Route::post('/toner/{toner}/compras', [TonerController::class, 'compra']);
-    Route::delete('/toner/compras/{compra}', [TonerController::class, 'eliminarCompra']);
     Route::post('/toner/instalaciones', [TonerController::class, 'instalar']);
-    Route::delete('/toner/instalaciones/{utilizacion}', [TonerController::class, 'anularInstalacion'])->whereNumber('utilizacion');
 
     // Cualquier otra dirección: la pantalla «No encontramos esa página» (ver bootstrap/app.php).
     Route::fallback(fn () => abort(404));
