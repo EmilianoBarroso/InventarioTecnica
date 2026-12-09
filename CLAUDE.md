@@ -26,6 +26,7 @@ Inventario de equipos informáticos (Hospital Universitario). Aplicación **MVC 
   - N.º de inventario e IP son únicos entre **todos** los tipos; el interno solo entre teléfonos. La baja libera IP e interno, **no** el N.º de inventario.
   - Nunca se borra un equipo en uso: pasa a estado **baja** (se ve en `/deposito`, `Equipo::sinBaja()` filtra activos). «En reparación» sigue contando como **de alta**.
   - Equipo de red (`tipo` `red`, ruta `/equipos-de-red`) **no tiene mantenimiento** (`TiposEquipo::conMantenimiento()`, `conMantenimiento: false` en JS).
+  - Equipo de red: `clasificacion` `router` | `switch` | `access_point` (no se cambia al editar). Bocas en router y switch, Wi-Fi en router, `ubicacion_fisica` obligatoria en router y access point.
   - Servidor = PC (`tipo` `pc`) con `clasificacion` `servidor` (no se cambia al editar) y `ubicacion_fisica` obligatoria.
   - Ubicación: `Area` → `Sector` (ambos obligatorios; `UbicacionService` busca/crea ignorando mayúsculas y tildes).
 

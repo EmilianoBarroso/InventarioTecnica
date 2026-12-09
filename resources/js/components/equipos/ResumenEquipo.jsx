@@ -6,8 +6,9 @@ import Icon from '@/components/ui/Icon'
 import { Principal, Tabla, Td, Th } from '@/components/ui/Tabla'
 import { esServidor, CAMPOS_COMPONENTE, iconoComponente, indicesPrincipales } from '@/lib/equipo'
 import { TIPOS_TELEFONO, configDe, delEquipo } from '@/lib/tipos'
+import ResumenRed from './ResumenRed'
 
-function BotonEditar({ onClick, que }) {
+export function BotonEditar({ onClick, que }) {
   return (
     <Button variante="fantasma" forma="esquinas" tamano="sm" icono="edit" onClick={onClick} aria-label={`Editar ${que}`}>
       Editar
@@ -50,10 +51,15 @@ function valorDe(campo, equipo, toner) {
 }
 
 /**
- * Resumen de un equipo de cualquier tipo: datos, ubicación y (en las PC) componentes.
+ * Resumen de un equipo de cualquier tipo: datos, ubicación y (en las PC) componentes. Los equipos de red tienen sus
+ * propias tarjetas (`ResumenRed`).
  * Se usa en el último paso del alta (con `onEditar` para volver a cada paso) y en la ficha.
  */
-export default function ResumenEquipo({ tipo, equipo, onEditar, toners = [] }) {
+export default function ResumenEquipo(props) {
+  return props.tipo === 'red' ? <ResumenRed {...props} /> : <Resumen {...props} />
+}
+
+function Resumen({ tipo, equipo, onEditar, toners = [] }) {
   const config = configDe(tipo, equipo)
   // Los principales (procesador…) primero, como en el formulario; después los otros en el orden en que se cargaron.
   const todos = equipo.componentes ?? []

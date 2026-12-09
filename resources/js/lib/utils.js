@@ -75,3 +75,10 @@ export function buscarParecida(escrito, lista) {
   })
   return parecida ? { nombre: parecida, exacta: false } : null
 }
+
+/** Nombres únicos (sin importar mayúsculas ni tildes), ordenados. */
+export function unicos(nombres) {
+  const mapa = new Map()
+  for (const n of nombres) if (n && !mapa.has(normalizar(n))) mapa.set(normalizar(n), n)
+  return [...mapa.values()].sort((a, b) => a.localeCompare(b, 'es'))
+}

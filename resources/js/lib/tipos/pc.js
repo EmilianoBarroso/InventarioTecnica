@@ -58,13 +58,14 @@ export const pc = {
   mantenimiento: { ...MANTENIMIENTO_COMUN, placeholderBuscar: 'Nombre, técnico, IP, N.º…' },
 }
 
-/** Lo que cambia cuando la PC es un servidor: las palabras. Los campos y las reglas son los mismos. */
+/** Lo que cambia cuando la PC es un servidor: las palabras y la ubicación física. Los campos son los mismos. */
 export const servidor = {
   ...pc,
   singular: 'servidor',
   articulo: 'el',
   nueva: 'Nuevo servidor',
   editar: 'Editar servidor',
+  ubicacionFisica: { ejemplo: 'Ej.: Sala de servidores, rack 2' },
   pasoDatos: { ...pc.pasoDatos, titulo: 'Datos del servidor' },
   campos: pc.campos.map((c) =>
     c.campo === 'nombre'

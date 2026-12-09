@@ -19,6 +19,7 @@ import TextoLargo from '@/components/ui/TextoLargo'
 import { usePagina, useToast } from '@/hooks/contexto'
 import { estaDeBaja, estaEnReparacion } from '@/lib/equipo'
 import { fechaLarga } from '@/lib/fechas'
+import { Link } from '@/lib/navegacion'
 import { configDe, conMantenimiento, generoDe } from '@/lib/tipos'
 
 /** Ficha de un equipo de cualquier tipo, con su historial de mantenimiento (salvo en los equipos de red). */
@@ -26,6 +27,7 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
   const config = configDe(tipo, equipo)
   const esPc = tipo === 'pc'
   const esImpresora = tipo === 'impresora'
+  const esRed = tipo === 'red'
   const mantiene = conMantenimiento(config)
   const toast = useToast()
   const administrador = Boolean(usePage().props.auth.user?.administrador)
@@ -41,7 +43,8 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
     titulo: equipo.nombre,
     subtitulo: `N.º de inventario ${equipo.numero_inventario} · cargado el ${fechaLarga(equipo.created_at).toLowerCase()}`,
     // Un equipo de baja ya no está en la lista de su tipo: se vuelve al Depósito.
-    volver: estaDeBaja(equipo) ? '/deposito' : config.ruta,
+    // En los equipos de red, la lista se abre en la pestaña de su tipo.
+    volver: estaDeBaja(equipo) ? '/deposito' : esRed ? `${config.ruta}?clasificacion=${equipo.clasificacion}` : config.ruta,
   })
 
   const abrirMantenimiento = (mantenimiento = null) => setVentana({ abierta: true, mantenimiento })
@@ -57,6 +60,26 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
     .filter(Boolean)
     .join(' · ')
 
+  // En los equipos de red, «Editar» y la baja van como botones; en el resto, dentro de «Acciones».
+  const cambiarEstado = deBaja
+    ? { etiqueta: 'Volver a dar de alta', icono: 'unarchive', onClick: () => setVolviendoAlta(true) }
+    : { etiqueta: 'Dar de baja', icono: 'archive', onClick: () => setDandoDeBaja(true) }
+  const acciones = [
+    !esRed && { etiqueta: 'Editar', icono: 'edit', a: `${config.ruta}/${equipo.id}/editar` },
+    (esPc || esImpresora) && !deBaja
+      ? enReparacion
+        ? { etiqueta: 'Marcar como reparada', icono: 'build_circle', onClick: () => setConfirmandoReparada(true) }
+        : esPc
+          ? { etiqueta: 'Enviar a reparación', icono: 'build_circle', onClick: () => setReparando(true) }
+          : null
+      : null,
+    deBaja ? { etiqueta: 'Cambiar ubicación', icono: 'edit_location_alt', onClick: () => setCambiandoUbicacion(true) } : null,
+    !esRed && cambiarEstado,
+    ...(deBaja && administrador
+      ? ['separador', { etiqueta: 'Eliminar definitivamente', icono: 'delete_forever', peligro: true, onClick: () => setEliminando(true) }]
+      : []),
+  ].filter(Boolean)
+
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-5">
       <div className="flex flex-wrap justify-end gap-2">
@@ -65,31 +88,25 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
             {esImpresora ? 'Enviar a reparación' : 'Mantenimiento'}
           </Button>
         )}
-        <Menu
-          items={[
-            { etiqueta: 'Editar', icono: 'edit', a: `${config.ruta}/${equipo.id}/editar` },
-            (esPc || esImpresora) && !deBaja
-              ? enReparacion
-                ? { etiqueta: 'Marcar como reparada', icono: 'build_circle', onClick: () => setConfirmandoReparada(true) }
-                : esPc
-                  ? { etiqueta: 'Enviar a reparación', icono: 'build_circle', onClick: () => setReparando(true) }
-                  : null
-              : null,
-            deBaja ? { etiqueta: 'Cambiar ubicación', icono: 'edit_location_alt', onClick: () => setCambiandoUbicacion(true) } : null,
-            deBaja
-              ? { etiqueta: 'Volver a dar de alta', icono: 'unarchive', onClick: () => setVolviendoAlta(true) }
-              : { etiqueta: 'Dar de baja', icono: 'archive', onClick: () => setDandoDeBaja(true) },
-            ...(deBaja && administrador
-              ? ['separador', { etiqueta: 'Eliminar definitivamente', icono: 'delete_forever', peligro: true, onClick: () => setEliminando(true) }]
-              : []),
-          ]}
-        >
-          {(props) => (
-            <Button variante="contorno" forma="esquinas" iconoFinal="expand_more" {...props}>
-              Acciones
+        {esRed && (
+          <>
+            <Button as={Link} to={`${config.ruta}/${equipo.id}/editar`} forma="esquinas" icono="edit">
+              Editar
             </Button>
-          )}
-        </Menu>
+            <Button variante="contorno" forma="esquinas" icono={cambiarEstado.icono} onClick={cambiarEstado.onClick}>
+              {cambiarEstado.etiqueta}
+            </Button>
+          </>
+        )}
+        {acciones.length > 0 && (
+          <Menu items={acciones}>
+            {(props) => (
+              <Button variante="contorno" forma="esquinas" iconoFinal="expand_more" {...props}>
+                {esRed ? 'Más opciones' : 'Acciones'}
+              </Button>
+            )}
+          </Menu>
+        )}
       </div>
 
       {deBaja && (
@@ -115,7 +132,9 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
             {equipo.responsable_baja ? `${g.dada} de baja por ${equipo.responsable_baja}` : 'Sin registrar quién hizo la baja'}
           </p>
           {observacionesBaja && <TextoLargo className="mt-0.5">{observacionesBaja}</TextoLargo>}
-          {mantiene && <p className="mt-0.5">Conserva su historial, pero no se le pueden registrar mantenimientos.</p>}
+          <p className="mt-0.5">
+            {mantiene ? 'Conserva su historial, pero no se le pueden registrar mantenimientos.' : 'Conserva sus datos y su historial.'}
+          </p>
         </Alert>
       )}
 

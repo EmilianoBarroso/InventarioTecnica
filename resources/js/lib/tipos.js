@@ -1,7 +1,7 @@
 import { esServidor, PRINCIPALES, camposObligatorios, esIpValida } from './equipo'
 import { impresora } from './tipos/impresora'
 import { pc, servidor } from './tipos/pc'
-import { red } from './tipos/red'
+import { red, VARIANTES_RED } from './tipos/red'
 import { telefono } from './tipos/telefono'
 import { normalizar } from './utils'
 
@@ -18,8 +18,15 @@ export const TIPOS = { pc, impresora, telefono, red }
 
 export const LISTA_TIPOS = Object.values(TIPOS)
 
-/** La configuración que le corresponde a un equipo: la de su tipo o, si es un servidor, la de la PC con sus palabras. */
-export const configDe = (tipo, equipo) => (tipo === 'pc' && esServidor(equipo) ? servidor : TIPOS[tipo])
+/**
+ * La configuración que le corresponde a un equipo: la de su tipo o, si es un servidor o un equipo de red de un tipo ya
+ * elegido, la de ese con sus palabras.
+ */
+export function configDe(tipo, equipo) {
+  if (tipo === 'pc' && esServidor(equipo)) return servidor
+  if (tipo === 'red') return VARIANTES_RED[equipo?.clasificacion] ?? red
+  return TIPOS[tipo]
+}
 
 /** Los equipos de red no tienen mantenimiento (ver `TiposEquipo::conMantenimiento()`). */
 export const conMantenimiento = (config) => config.conMantenimiento !== false
@@ -57,8 +64,8 @@ export function generoDe(tipo, equipo) {
 export function valoresVacios(tipo) {
   const valores = { area: '', area_nueva: false, sector: '', sector_nuevo: false }
   for (const c of TIPOS[tipo].campos) valores[c.campo] = ''
-  // Solo la piden los servidores (ver `PasoUbicacion`).
-  if (tipo === 'pc') valores.ubicacion_fisica = ''
+  // La piden los servidores, routers y access points (ver `PasoUbicacion`).
+  if (tipo === 'pc' || tipo === 'red') valores.ubicacion_fisica = ''
   return valores
 }
 
@@ -69,20 +76,26 @@ export function erroresDatos(tipo, d) {
     if (c.requerido && vacio(d[c.campo])) errores[c.campo] = c.error ?? `Completá ${c.etiqueta.toLowerCase()}.`
     else if (c.campo === 'ip' && !vacio(d.ip) && !esIpValida(d.ip)) {
       errores.ip = 'Revisá la IP: son cuatro números del 0 al 255 separados por puntos.'
+    } else if (c.validar && !vacio(d[c.campo])) {
+      const error = c.validar(d[c.campo])
+      if (error) errores[c.campo] = error
     }
   }
   return errores
 }
 
 /**
- * Área, sector y, en los servidores, la ubicación física (los mismos mensajes que `EquipoBase`).
+ * Área, sector y, en servidores, routers y access points, la ubicación física (los mismos mensajes que `EquipoBase`).
  * Sin área, el sector todavía no se puede elegir.
  */
-export function erroresUbicacion(d) {
+export function erroresUbicacion(tipo, d) {
   const errores = {}
   if (vacio(d.area)) errores.area = 'Elegí el área donde está el equipo.'
   else if (vacio(d.sector)) errores.sector = 'Elegí el sector donde está el equipo.'
-  if (esServidor(d) && vacio(d.ubicacion_fisica)) errores.ubicacion_fisica = 'Indicá dónde está instalado el servidor.'
+  const config = configDe(tipo, d)
+  if (config.ubicacionFisica && vacio(d.ubicacion_fisica)) {
+    errores.ubicacion_fisica = `Indicá dónde está instalado ${config.articulo} ${config.singular}.`
+  }
   return errores
 }
 

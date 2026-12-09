@@ -10,10 +10,10 @@ import Icon from '@/components/ui/Icon'
 import Segmented from '@/components/ui/Segmented'
 import { Fila, Principal, Tabla, Td, Th } from '@/components/ui/Tabla'
 import { usePagina } from '@/hooks/contexto'
-import { esServidor, estaDeBaja, estaEnReparacion, ubicacion } from '@/lib/equipo'
+import { CLASIFICACIONES_RED, esServidor, estaDeBaja, estaEnReparacion, tipoDeRed, ubicacion } from '@/lib/equipo'
 import { fechaMedia } from '@/lib/fechas'
 import { Link, useLocation } from '@/lib/navegacion'
-import { LISTA_TIPOS, TIPOS, TIPOS_TELEFONO, pluralMin } from '@/lib/tipos'
+import { LISTA_TIPOS, TIPOS, TIPOS_TELEFONO, configDe, pluralMin } from '@/lib/tipos'
 import { estaBajo } from '@/lib/toner'
 import { cn, normalizar } from '@/lib/utils'
 
@@ -185,23 +185,24 @@ const DETALLE = {
     anioTitulo: 'Equipos de red cargados por mes, en los últimos 12 meses',
     unidad: ['equipo de red', 'equipos de red'],
     vacio: 'Todavía no hay equipos de red cargados',
-    vacioAyuda: 'Cuando cargues equipos de red, acá vas a ver en qué áreas están y de qué marca son.',
-    columna: { titulo: 'Modelo', celda: (e) => [e.marca, e.modelo].filter(Boolean).join(' ') || '—' },
-    // Una tarjeta por marca (las 3 con más equipos).
-    tarjetas: (equipos) => {
-      const marcas = new Map()
-      for (const e of equipos) {
-        const clave = normalizar(e.marca)
-        if (!clave) continue
-        const actual = marcas.get(clave) ?? { marca: e.marca, cantidad: 0 }
-        actual.cantidad += 1
-        marcas.set(clave, actual)
-      }
-      return [...marcas.values()]
-        .sort((a, b) => b.cantidad - a.cantidad || a.marca.localeCompare(b.marca, 'es'))
-        .slice(0, 3)
-        .map((m) => ({ numero: m.cantidad, etiqueta: m.marca, ayuda: m.cantidad === 1 ? 'Equipo de esta marca' : 'Equipos de esta marca' }))
-    },
+    vacioAyuda: 'Cuando cargues equipos de red, acá vas a ver en qué áreas están y de qué tipo son.',
+    columna: { titulo: 'Tipo', celda: (e) => <span className="whitespace-nowrap">{tipoDeRed(e) || '—'}</span> },
+    // Una tarjeta por tipo de equipo (cada una lleva a su pestaña) y la del Depósito.
+    tarjetas: (equipos, _toners, deBaja) => [
+      ...CLASIFICACIONES_RED.map(({ valor }) => ({
+        numero: equipos.filter((e) => e.clasificacion === valor).length,
+        etiqueta: configDe('red', { clasificacion: valor }).plural,
+        ayuda: 'De alta',
+        a: `/equipos-de-red?clasificacion=${valor}`,
+      })),
+      {
+        numero: deBaja,
+        etiqueta: 'En el Depósito',
+        ayuda: 'Fuera del inventario, con su historial',
+        tono: deBaja ? 'aviso' : 'neutro',
+        a: '/deposito?tipo=red',
+      },
+    ],
   },
 }
 

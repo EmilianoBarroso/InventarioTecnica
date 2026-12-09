@@ -22,6 +22,16 @@ export const CLASIFICACIONES = [
   { valor: 'servidor', etiqueta: 'Servidor' },
 ]
 
+/** El tipo de un equipo de red (lista cerrada, en la misma columna). Equivale a `Equipo::CLASIFICACIONES_RED`. */
+export const CLASIFICACIONES_RED = [
+  { valor: 'router', etiqueta: 'Router' },
+  { valor: 'switch', etiqueta: 'Switch' },
+  { valor: 'access_point', etiqueta: 'Access Point' },
+]
+
+/** «Switch», «Access Point». */
+export const tipoDeRed = (equipo) => CLASIFICACIONES_RED.find((c) => c.valor === equipo?.clasificacion)?.etiqueta ?? ''
+
 /** Un servidor es una PC clasificada como tal. */
 export const esServidor = (equipo) => equipo?.clasificacion === 'servidor'
 

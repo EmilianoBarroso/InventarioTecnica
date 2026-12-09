@@ -49,7 +49,7 @@ class PcService extends EquipoBase
             $limpio['clasificacion'] = $actual->clasificacion;
         }
         // La ubicación física es solo de los servidores: en una PC queda vacía, aunque llegue.
-        $limpio['ubicacion_fisica'] = $limpio['clasificacion'] === Equipo::CLASE_SERVIDOR
+        $limpio['ubicacion_fisica'] = $this->pideUbicacionFisica($limpio)
             ? Texto::limpio($datos['ubicacion_fisica'] ?? null)
             : null;
         $limpio['componentes'] = collect($datos['componentes'] ?? [])
@@ -74,10 +74,6 @@ class PcService extends EquipoBase
     {
         $errores = [];
         $componentes = $d['componentes'] ?? [];
-
-        if (($d['clasificacion'] ?? '') === Equipo::CLASE_SERVIDOR) {
-            $errores += $this->erroresUbicacionFisica((string) ($d['ubicacion_fisica'] ?? ''));
-        }
 
         foreach (array_keys(ComponentesPrincipales::PRINCIPALES) as $tipo) {
             $config = ComponentesPrincipales::de($tipo);

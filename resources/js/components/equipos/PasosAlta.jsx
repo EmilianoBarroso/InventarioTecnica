@@ -7,7 +7,6 @@ import { Card, CardHeader } from '@/components/ui/Card'
 import Icon from '@/components/ui/Icon'
 import Segmented from '@/components/ui/Segmented'
 import {
-  esServidor,
   COMPONENTES_SUGERIDOS,
   camposObligatorios,
   iconoComponente,
@@ -25,23 +24,28 @@ import ModalEliminarUbicacion from './ModalEliminarUbicacion'
 
 // Los pasos de carga del alta. El último (resumen) es <ResumenEquipo />.
 
-/** PC o servidor: se elige en el alta; en la edición ya no se puede cambiar. */
+/** Opciones a la vista («Sí · No»), sin ninguna elegida hasta que se toque una. */
+function CampoOpciones({ campo: c, form }) {
+  return (
+    <div id={c.campo} tabIndex={-1} className="self-start">
+      <Segmented etiqueta={c.etiqueta} valor={form.valores[c.campo]} onCambiar={(v) => form.cambiar(c.campo, v)} opciones={c.opciones} />
+    </div>
+  )
+}
+
+/** PC o servidor (o el tipo de equipo de red): se elige en el alta; en la edición ya no se puede cambiar. */
 function CampoClasificacion({ campo: c, form, edicion }) {
   if (edicion) {
     return (
       <div id={c.campo} className="flex h-10 items-center">
         <Badge tono="info">
           <Icon name="lock" size={16} />
-          {esServidor(form.valores) ? 'Servidor' : 'PC'}
+          {c.opciones.find((o) => o.valor === form.valores[c.campo])?.etiqueta}
         </Badge>
       </div>
     )
   }
-  return (
-    <div id={c.campo} tabIndex={-1} className="self-start">
-      <Segmented etiqueta={c.etiqueta} valor={form.valores.clasificacion} onCambiar={(v) => form.cambiar(c.campo, v)} opciones={c.opciones} />
-    </div>
-  )
+  return <CampoOpciones campo={c} form={form} />
 }
 
 const AYUDA_CLASIFICACION_FIJA =
@@ -49,6 +53,7 @@ const AYUDA_CLASIFICACION_FIJA =
 
 function CampoDinamico({ campo: c, form, toners, edicion, lista = c.lista }) {
   if (c.tipo === 'clasificacion') return <CampoClasificacion campo={c} form={form} edicion={edicion} />
+  if (c.tipo === 'opciones') return <CampoOpciones campo={c} form={form} />
 
   const props = form.campo(c.campo, { ayuda: Boolean(c.ayuda) })
   const comun = { ...props, 'aria-required': c.requerido || undefined }
@@ -132,11 +137,12 @@ export function PasoDatos({ tipo, form, toners, equipos = [], coincidencias = []
  * Paso 1 (debajo de los datos): dónde está el equipo. Primero el área y después el sector, que se elige entre
  * los de esa área. Mientras no hay área, el sector está deshabilitado.
  * `ubicaciones`: [{ id, nombre, equipos, sectores: [{ id, nombre, equipos }] }] (las guardadas).
- * En un servidor se suma «Ubicación física».
+ * En servidores, routers y access points se suma «Ubicación física».
  * «Eliminar» quita sin preguntar lo que todavía no se guardó; lo guardado pasa por `ModalEliminarUbicacion`.
  */
-export function PasoUbicacion({ form, ubicaciones, onElegirArea, onElegirSector }) {
+export function PasoUbicacion({ tipo, form, ubicaciones, onElegirArea, onElegirSector }) {
   const { errores, valores } = form
+  const { ubicacionFisica } = configDe(tipo, valores)
   const [aEliminar, setAEliminar] = useState(null)
   const area = valores.area
   const areaPendiente = valores.area_nueva && area ? area : null
@@ -203,8 +209,9 @@ export function PasoUbicacion({ form, ubicaciones, onElegirArea, onElegirSector 
           onElegir={onElegirSector}
           onEliminar={eliminarSector}
         />
-        {esServidor(valores) && (
+        {ubicacionFisica && (
           <CampoUbicacionFisica
+            ejemplo={ubicacionFisica.ejemplo}
             valor={valores.ubicacion_fisica}
             error={errores.ubicacion_fisica}
             onCambiar={(v) => form.cambiar('ubicacion_fisica', v)}

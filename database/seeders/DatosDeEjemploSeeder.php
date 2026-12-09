@@ -66,8 +66,8 @@ class DatosDeEjemploSeeder extends Seeder
 
     public function run(): void
     {
-        // Los ids de los equipos se asignan en orden (PC 1–24, impresoras 25–32, teléfonos 33–42, equipos de red 43–47,
-        // servidores 48–50), porque las bajas, las reparaciones y los mantenimientos de abajo los usan.
+        // Los ids de los equipos se asignan en orden (PC 1–24, impresoras 25–32, teléfonos 33–42, routers 43–47,
+        // servidores 48–50, switches 51–53, access points 54–57), porque las bajas, las reparaciones y los mantenimientos de abajo los usan.
         $this->vaciar();
 
         // Los técnicos de los mantenimientos son usuarios del sistema: se cargan acá para que «Restablecer» siempre los tenga.
@@ -192,18 +192,19 @@ class DatosDeEjemploSeeder extends Seeder
             ], $dias);
         }
 
-        // [nombre, N.º de inventario, marca, modelo, IP, área, días]
+        // [nombre, N.º de inventario, marca, modelo, IP, área, días, bocas, Wi-Fi, ubicación física]
         $routers = [
-            ['Router de borde', 'RTR-0001', 'MikroTik', 'RB4011iGS+', '10.10.254.1', 'Informática', 330],
-            ['Router de guardia', 'RTR-0002', 'TP-Link', 'ER605', '10.10.254.2', 'Guardia', 300],
-            ['Router de quirófano', 'RTR-0003', 'TP-Link', 'ER605', '10.10.254.3', 'Quirófano', 290],
-            ['Router de internación', 'RTR-0004', 'Ubiquiti', 'EdgeRouter X', '10.10.254.4', 'Internación 2.º piso', 200],
-            ['Router de administración', 'RTR-0005', 'Ubiquiti', 'EdgeRouter X', '10.10.254.5', 'Administración', 90],
+            ['Router de borde', 'RTR-0001', 'MikroTik', 'RB4011iGS+', '10.10.254.1', 'Informática', 330, 10, false, 'Sala de servidores'],
+            ['Router de guardia', 'RTR-0002', 'TP-Link', 'ER605', '10.10.254.2', 'Guardia', 300, 5, false, 'Cuarto de monitoreo, planta baja'],
+            ['Router de quirófano', 'RTR-0003', 'TP-Link', 'ER605', '10.10.254.3', 'Quirófano', 290, 5, false, 'Sala de equipos del quirófano'],
+            ['Router de internación', 'RTR-0004', 'Ubiquiti', 'EdgeRouter X', '10.10.254.4', 'Internación 2.º piso', 200, 5, true, 'Rack de piso, 2.º piso'],
+            ['Router de administración', 'RTR-0005', 'Ubiquiti', 'EdgeRouter X', '10.10.254.5', 'Administración', 90, 8, true, 'Rack principal, planta baja'],
         ];
-        foreach ($routers as [$nombre, $inv, $marca, $modelo, $ip, $areaNombre, $dias]) {
+        foreach ($routers as [$nombre, $inv, $marca, $modelo, $ip, $areaNombre, $dias, $puertos, $wifi, $ubicacionFisica]) {
             $agregar([
-                'tipo' => Equipo::RED, 'nombre' => $nombre, 'numero_inventario' => $inv, 'marca' => $marca,
-                'modelo' => $modelo, 'ip' => $ip, 'area' => $areaNombre,
+                'tipo' => Equipo::RED, 'clasificacion' => Equipo::CLASE_ROUTER, 'nombre' => $nombre,
+                'numero_inventario' => $inv, 'marca' => $marca, 'modelo' => $modelo, 'ip' => $ip, 'area' => $areaNombre,
+                'puertos' => $puertos, 'wifi' => $wifi, 'ubicacion_fisica' => $ubicacionFisica,
             ], $dias);
         }
 
@@ -223,6 +224,36 @@ class DatosDeEjemploSeeder extends Seeder
                 ['tipo' => 'Memoria RAM', 'nombre' => 'DDR4', 'marca' => 'Kingston', 'modelo' => $ram],
                 ['tipo' => 'Disco', 'nombre' => 'SSD', 'marca' => 'Samsung', 'modelo' => $disco],
             ]);
+        }
+
+        // Switches (51–53) y access points (54–57), también después para no correr los ids.
+        // [nombre, N.º de inventario, marca, modelo, IP, área, días, bocas]
+        $switches = [
+            ['Switch de informática', 'SW-0001', 'Cisco', 'CBS350-24T', '10.10.253.1', 'Informática', 250, 24],
+            ['Switch de laboratorio', 'SW-0002', 'TP-Link', 'TL-SG1024D', '10.10.253.2', 'Laboratorio', 150, 24],
+            ['Switch de guardia', 'SW-0003', 'D-Link', 'DGS-1016D', '10.10.253.3', 'Guardia', 10, 16],
+        ];
+        foreach ($switches as [$nombre, $inv, $marca, $modelo, $ip, $areaNombre, $dias, $puertos]) {
+            $agregar([
+                'tipo' => Equipo::RED, 'clasificacion' => Equipo::CLASE_SWITCH, 'nombre' => $nombre,
+                'numero_inventario' => $inv, 'marca' => $marca, 'modelo' => $modelo, 'ip' => $ip, 'area' => $areaNombre,
+                'puertos' => $puertos,
+            ], $dias);
+        }
+
+        // [nombre, N.º de inventario, marca, modelo, IP, área, días, ubicación física]
+        $accessPoints = [
+            ['AP de guardia', 'AP-0001', 'Ubiquiti', 'UniFi 6 Lite', '10.10.252.1', 'Guardia', 220, 'Techo del pasillo, frente al box 1'],
+            ['AP de consultorios', 'AP-0002', 'Ubiquiti', 'UniFi 6 Lite', '10.10.252.2', 'Consultorios externos', 160, 'Techo de la sala de espera'],
+            ['AP de internación', 'AP-0003', 'TP-Link', 'EAP245', '10.10.252.3', 'Internación 3.er piso', 100, 'Pasillo, junto a la habitación 12'],
+            ['AP de aula', 'AP-0004', 'TP-Link', 'EAP225', '10.10.252.4', 'Aula de docencia', 3, 'Pared del fondo del aula'],
+        ];
+        foreach ($accessPoints as [$nombre, $inv, $marca, $modelo, $ip, $areaNombre, $dias, $ubicacionFisica]) {
+            $agregar([
+                'tipo' => Equipo::RED, 'clasificacion' => Equipo::CLASE_ACCESS_POINT, 'nombre' => $nombre,
+                'numero_inventario' => $inv, 'marca' => $marca, 'modelo' => $modelo, 'ip' => $ip, 'area' => $areaNombre,
+                'ubicacion_fisica' => $ubicacionFisica,
+            ], $dias);
         }
 
         // Equipos en el Depósito: [equipo (id), días atrás, ubicación, quién lo dio de baja, observaciones]. Conservan su

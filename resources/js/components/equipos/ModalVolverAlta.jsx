@@ -4,14 +4,14 @@ import Alert from '@/components/ui/Alert'
 import Button from '@/components/ui/Button'
 import Modal from '@/components/ui/Modal'
 import { useFormulario } from '@/hooks/useFormulario'
-import { esServidor } from '@/lib/equipo'
-import { conMantenimiento, TIPOS } from '@/lib/tipos'
+import { configDe, conMantenimiento } from '@/lib/tipos'
 import { equiposApi } from '@/services/equipos'
 import CampoUbicacion from './CampoUbicacion'
 import CampoUbicacionFisica from './CampoUbicacionFisica'
 
 function Formulario({ equipo, onCerrar, onGuardado }) {
   const ubicaciones = usePage().props.ubicaciones ?? []
+  const config = configDe(equipo.tipo, equipo)
   // Arranca con el área y el sector que tenía antes de ir al Depósito.
   const { valores, setValores, errores, setErrores, errorGeneral, enviando, enviar } = useFormulario({
     area: equipo.area ?? '',
@@ -45,7 +45,7 @@ function Formulario({ equipo, onCerrar, onGuardado }) {
       {errorGeneral && <Alert tono="error">{errorGeneral}</Alert>}
 
       <p className="text-sm text-muted">
-        Va a volver a aparecer en la lista{conMantenimiento(TIPOS[equipo.tipo]) && ' y se le podrán registrar mantenimientos'}. Indicá dónde queda.
+        Va a volver a aparecer en la lista{conMantenimiento(config) && ' y se le podrán registrar mantenimientos'}. Indicá dónde queda.
       </p>
 
       <CampoUbicacion
@@ -72,8 +72,9 @@ function Formulario({ equipo, onCerrar, onGuardado }) {
         area={valores.area}
         onElegir={elegirSector}
       />
-      {esServidor(equipo) && (
+      {config.ubicacionFisica && (
         <CampoUbicacionFisica
+          ejemplo={config.ubicacionFisica.ejemplo}
           valor={valores.ubicacion_fisica}
           error={errores.ubicacion_fisica}
           ayuda="Viene cargada la que tenía."
@@ -107,7 +108,7 @@ function Formulario({ equipo, onCerrar, onGuardado }) {
 }
 
 /**
- * Ventana para sacar un equipo del Depósito: pide a qué área y sector vuelve (y, en un servidor, la ubicación física). La vuelta queda como un movimiento.
+ * Ventana para sacar un equipo del Depósito: pide a qué área y sector vuelve (y, en servidores, routers y access points, la ubicación física). La vuelta queda como un movimiento.
  * Lee `ubicaciones` de las props de la página (Depósito, ficha e historial de mantenimiento).
  */
 export default function ModalVolverAlta({ abierto, onCerrar, equipo, onGuardado }) {

@@ -31,6 +31,18 @@ class Equipo extends Model
     /** Equivale a `CLASIFICACIONES` de `resources/js/lib/equipo.js`. */
     public const CLASIFICACIONES = [self::CLASE_PC => 'PC', self::CLASE_SERVIDOR => 'Servidor'];
 
+    /** El tipo de equipo de red (misma columna `clasificacion`). */
+    public const CLASE_ROUTER = 'router';
+
+    public const CLASE_SWITCH = 'switch';
+
+    public const CLASE_ACCESS_POINT = 'access_point';
+
+    /** Equivale a `CLASIFICACIONES_RED` de `resources/js/lib/equipo.js`. */
+    public const CLASIFICACIONES_RED = [
+        self::CLASE_ROUTER => 'Router', self::CLASE_SWITCH => 'Switch', self::CLASE_ACCESS_POINT => 'Access Point',
+    ];
+
     public const ALTA = 'alta';
 
     public const REPARACION = 'reparacion';
@@ -38,7 +50,7 @@ class Equipo extends Model
     public const BAJA = 'baja';
 
     protected $fillable = [
-        'tipo', 'clasificacion', 'nombre', 'numero_inventario', 'ip', 'marca', 'modelo',
+        'tipo', 'clasificacion', 'nombre', 'numero_inventario', 'ip', 'marca', 'modelo', 'puertos', 'wifi',
         'sistema_operativo', 'tipo_telefono', 'interno', 'area_id', 'sector_id', 'ubicacion_fisica', 'toner_id',
         'estado', 'fecha_baja', 'motivo_baja', 'observacion_baja', 'ubicacion_deposito',
         'fecha_reparacion', 'motivo_reparacion',
@@ -56,7 +68,7 @@ class Equipo extends Model
 
     protected function casts(): array
     {
-        return ['fecha_baja' => 'date', 'fecha_reparacion' => 'date'];
+        return ['fecha_baja' => 'date', 'fecha_reparacion' => 'date', 'puertos' => 'integer', 'wifi' => 'boolean'];
     }
 
     public function area(): BelongsTo
@@ -113,6 +125,18 @@ class Equipo extends Model
     public function scopeDeBaja(Builder $consulta): Builder
     {
         return $consulta->where('estado', self::BAJA);
+    }
+
+    /** «el servidor», «el access point»: para los mensajes que dependen de la clasificación. */
+    public static function queEs(?string $clasificacion): ?string
+    {
+        return match ($clasificacion) {
+            self::CLASE_SERVIDOR => 'el servidor',
+            self::CLASE_ROUTER => 'el router',
+            self::CLASE_SWITCH => 'el switch',
+            self::CLASE_ACCESS_POINT => 'el access point',
+            default => null,
+        };
     }
 
     public function esServidor(): bool

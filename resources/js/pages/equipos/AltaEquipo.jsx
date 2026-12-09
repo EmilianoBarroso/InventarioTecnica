@@ -12,7 +12,16 @@ import Pasos from '@/components/ui/Pasos'
 import { usePagina, useToast } from '@/hooks/contexto'
 import { useFormulario } from '@/hooks/useFormulario'
 import { buscarCoincidencias } from '@/lib/duplicados'
-import { esServidor, COMPONENTES_SUGERIDOS, PRINCIPALES, componenteVacio, indicesPrincipales, sugerido } from '@/lib/equipo'
+import {
+  CLASIFICACIONES,
+  CLASIFICACIONES_RED,
+  COMPONENTES_SUGERIDOS,
+  PRINCIPALES,
+  componenteVacio,
+  esServidor,
+  indicesPrincipales,
+  sugerido,
+} from '@/lib/equipo'
 import { configDe, delEquipo, TIPOS, erroresComponentes, erroresDatos, erroresUbicacion, generoDe, valoresVacios } from '@/lib/tipos'
 import { normalizar } from '@/lib/utils'
 import { equiposApi } from '@/services/equipos'
@@ -30,12 +39,21 @@ function pasosDe(config) {
   ]
 }
 
-/** `clasificacion`: con cuál arranca el alta de una PC (la elige la lista, según su filtro). */
-function valoresIniciales(tipo, equipo, clasificacion) {
+/**
+ * Con qué clasificación arranca el alta, según el filtro o la pestaña de la lista (`?clasificacion=`). Entrando directo,
+ * una PC es «PC» y a un equipo de red no le viene ninguna.
+ */
+function clasificacionInicial(tipo, pedida) {
+  const lista = tipo === 'pc' ? CLASIFICACIONES : CLASIFICACIONES_RED
+  if (lista.some((c) => c.valor === pedida)) return pedida
+  return tipo === 'pc' ? 'pc' : ''
+}
+
+function valoresIniciales(tipo, equipo, pedida) {
   const config = TIPOS[tipo]
   const valores = valoresVacios(tipo)
-  if (tipo === 'pc') {
-    valores.clasificacion = clasificacion
+  if (tipo === 'pc' || tipo === 'red') {
+    valores.clasificacion = clasificacionInicial(tipo, pedida)
     valores.ubicacion_fisica = equipo?.ubicacion_fisica ?? ''
   }
   if (equipo) {
@@ -65,8 +83,18 @@ const huella = ({ componentes = [], ...resto }) =>
 
 const enfocarLuego = (id) => setTimeout(() => document.getElementById(id)?.focus(), 60)
 
-/** Antes de guardar un equipo nuevo de «PC y Servidores»: la clasificación elegida después no se puede cambiar. */
-function AvisoClasificacion({ servidor }) {
+/** Antes de guardar un equipo nuevo de «PC y Servidores» o de red: lo que se eligió después no se puede cambiar. */
+function AvisoClasificacion({ tipo, valores }) {
+  if (tipo === 'red') {
+    return (
+      <Alert tono="aviso">
+        Se va a guardar como <strong className="font-semibold">{configDe(tipo, valores).singular}</strong>. Después no se
+        puede cambiar el tipo de equipo: si está mal, volvé al paso 1 y cambialo ahora. Una vez guardado, para corregirlo
+        hay que darlo de baja, que el administrador lo elimine y volver a cargarlo.
+      </Alert>
+    )
+  }
+  const servidor = esServidor(valores)
   return (
     <Alert tono="aviso">
       Se va a guardar como <strong className="font-semibold">{servidor ? 'servidor' : 'PC'}</strong>. Después no se puede
@@ -85,13 +113,10 @@ function Asistente({ tipo, equipo, ubicaciones, toners, mismos }) {
   const [confirmadaClave, setConfirmadaClave] = useState('')
 
   const { search } = useLocation()
-  const [inicio] = useState(() => {
-    const pedida = new URLSearchParams(search).get('clasificacion')
-    return valoresIniciales(tipo, equipo, pedida === 'servidor' ? 'servidor' : 'pc')
-  })
+  const [inicio] = useState(() => valoresIniciales(tipo, equipo, new URLSearchParams(search).get('clasificacion')))
   const form = useFormulario(inicio)
   const { valores, setValores, errores, setErrores, errorGeneral, setErrorGeneral, enviando, setEnviando } = form
-  // Las palabras cambian si se está cargando un servidor.
+  // Las palabras cambian si se está cargando un servidor o según el tipo de equipo de red.
   const config = configDe(tipo, valores)
   const pasos = pasosDe(config)
   const RESUMEN = pasos.length - 1
@@ -114,12 +139,16 @@ function Asistente({ tipo, equipo, ubicaciones, toners, mismos }) {
   // En el alta, si hay parecidas hay que confirmar que es otra PC antes de guardar.
   const pendienteConfirmar = !edicion && coincidencias.length > 0 && confirmadaClave !== clave
 
+  // En los equipos de red, la lista se abre en la pestaña del tipo que se estaba cargando.
+  const lista = tipo === 'red' && valores.clasificacion ? `${config.ruta}?clasificacion=${valores.clasificacion}` : config.ruta
+  const volver = edicion ? `${config.ruta}/${equipo.id}` : lista
+
   usePagina({
     titulo: edicion ? config.editar : config.nueva,
     subtitulo: edicion
       ? `${equipo.nombre} · ${equipo.numero_inventario}`
       : `Cargá ${config.articulo} ${config.singular} en ${pasos.length} pasos`,
-    volver: edicion ? `${config.ruta}/${equipo.id}` : config.ruta,
+    volver,
   })
 
   // Al cambiar de paso: arriba de todo y foco en el título (para lectores de pantalla).
@@ -213,7 +242,7 @@ function Asistente({ tipo, equipo, ubicaciones, toners, mismos }) {
     setErrorGeneral('')
 
     if (paso === 0) {
-      const encontrados = { ...erroresDatos(tipo, valores), ...erroresUbicacion(valores) }
+      const encontrados = { ...erroresDatos(tipo, valores), ...erroresUbicacion(tipo, valores) }
       if (Object.keys(encontrados).length) return mostrarErrores(encontrados)
       setEnviando(true)
       try {
@@ -252,7 +281,6 @@ function Asistente({ tipo, equipo, ubicaciones, toners, mismos }) {
     }
   }
 
-  const volver = edicion ? `${config.ruta}/${equipo.id}` : config.ruta
   const cancelar = () => (sucio ? setConfirmarSalida(true) : navigate(volver))
 
   return (
@@ -284,6 +312,7 @@ function Asistente({ tipo, equipo, ubicaciones, toners, mismos }) {
               onMantenimiento={setParaMantenimiento}
             />
             <PasoUbicacion
+              tipo={tipo}
               form={form}
               ubicaciones={ubicaciones}
               onElegirArea={elegirArea}
@@ -326,7 +355,7 @@ function Asistente({ tipo, equipo, ubicaciones, toners, mismos }) {
               </Alert>
             )}
             <ResumenEquipo tipo={tipo} equipo={valores} onEditar={ir} toners={toners} />
-            {tipo === 'pc' && !edicion && <AvisoClasificacion servidor={esServidor(valores)} />}
+            {(tipo === 'pc' || tipo === 'red') && !edicion && <AvisoClasificacion tipo={tipo} valores={valores} />}
           </>
         )}
 

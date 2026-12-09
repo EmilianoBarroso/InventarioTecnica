@@ -25,7 +25,7 @@ class DatosDeEjemploTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $this->seed(DatabaseSeeder::class);
 
-        $this->assertDatabaseCount('equipos', 50);
+        $this->assertDatabaseCount('equipos', 57);
         $this->assertDatabaseCount('toner', 6);
         $this->assertDatabaseCount('mantenimientos', 17);
         $this->assertDatabaseCount('areas', 14);
@@ -34,7 +34,11 @@ class DatosDeEjemploTest extends TestCase
         $this->assertSame(3, Equipo::where('estado', Equipo::REPARACION)->count());
         $this->assertSame(3, Equipo::where('tipo', Equipo::PC)->where('clasificacion', Equipo::CLASE_SERVIDOR)->count());
         $this->assertSame(24, Equipo::where('clasificacion', Equipo::CLASE_PC)->count());
-        $this->assertSame(0, Equipo::where('tipo', '!=', Equipo::PC)->whereNotNull('clasificacion')->count());
+        $this->assertSame(0, Equipo::whereNotIn('tipo', [Equipo::PC, Equipo::RED])->whereNotNull('clasificacion')->count());
+        $this->assertEquals(
+            ['access_point' => 4, 'router' => 5, 'switch' => 3],
+            Equipo::deTipo(Equipo::RED)->groupBy('clasificacion')->selectRaw('clasificacion, count(*) as total')->pluck('total', 'clasificacion')->all(),
+        );
     }
 
     public function test_cada_equipo_de_ejemplo_del_deposito_tiene_su_ubicacion_y_su_baja_registrada(): void

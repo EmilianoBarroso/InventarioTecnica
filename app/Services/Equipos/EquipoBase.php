@@ -120,7 +120,12 @@ abstract class EquipoBase
             }
         }
 
-        return $errores + $this->erroresUbicacion($d) + $this->erroresPropios($d) + $this->erroresUnicos($d, $ignorarId);
+        $errores += $this->erroresUbicacion($d);
+        if ($this->pideUbicacionFisica($d)) {
+            $errores += $this->erroresUbicacionFisica((string) ($d['ubicacion_fisica'] ?? ''), Equipo::queEs($d['clasificacion']));
+        }
+
+        return $errores + $this->erroresPropios($d) + $this->erroresUnicos($d, $ignorarId);
     }
 
     /** El área y el sector donde está el equipo, los dos obligatorios. */
@@ -142,11 +147,17 @@ abstract class EquipoBase
         return $errores;
     }
 
-    /** Dónde está instalado un servidor: obligatorio en el alta, la edición y la vuelta del Depósito. */
-    protected function erroresUbicacionFisica(string $valor): array
+    /** Los servidores, routers y access points dicen además dónde están instalados. */
+    protected function pideUbicacionFisica(array $d): bool
+    {
+        return in_array($d['clasificacion'] ?? '', [Equipo::CLASE_SERVIDOR, Equipo::CLASE_ROUTER, Equipo::CLASE_ACCESS_POINT], true);
+    }
+
+    /** La ubicación física: obligatoria en el alta, la edición y la vuelta del Depósito. */
+    private function erroresUbicacionFisica(string $valor, string $que): array
     {
         if ($valor === '') {
-            return ['ubicacion_fisica' => 'Indicá dónde está instalado el servidor.'];
+            return ['ubicacion_fisica' => "Indicá dónde está instalado $que."];
         }
 
         return mb_strlen($valor) > 120 ? ['ubicacion_fisica' => 'Es demasiado largo (máximo 120 caracteres).'] : [];
@@ -308,7 +319,7 @@ abstract class EquipoBase
 
     /**
      * Saca un equipo del Depósito: vuelve al inventario en el área y el sector que se indiquen (se crean si no
-     * existen) y la vuelta queda como un movimiento a nombre de `$usuario`. Un servidor pide además su ubicación física.
+     * existen) y la vuelta queda como un movimiento a nombre de `$usuario`. Algunos piden además su ubicación física.
      * Si su IP o su interno ya los usa otro equipo, hay que editarlos antes.
      */
     public function darDeAlta(Equipo $equipo, array $datos, ?User $usuario = null): Equipo
@@ -320,9 +331,9 @@ abstract class EquipoBase
         $destino = ['area' => Texto::limpio($datos['area'] ?? null), 'sector' => Texto::limpio($datos['sector'] ?? null)];
         $errores = $this->erroresUbicacion($destino);
         $propias = [];
-        if ($equipo->esServidor()) {
+        if ($this->pideUbicacionFisica($equipo->only('clasificacion'))) {
             $propias['ubicacion_fisica'] = Texto::limpio($datos['ubicacion_fisica'] ?? null);
-            $errores += $this->erroresUbicacionFisica($propias['ubicacion_fisica']);
+            $errores += $this->erroresUbicacionFisica($propias['ubicacion_fisica'], Equipo::queEs($equipo->clasificacion));
         }
 
         $conflictos = $this->erroresUnicos($equipo->only(['tipo', 'ip', 'interno', 'numero_inventario']), $equipo->id);
@@ -394,12 +405,16 @@ abstract class EquipoBase
     /** Las columnas de `equipos` a partir de los datos limpios (vacío = sin dato). */
     private function columnas(array $d): array
     {
-        $columnas = ['clasificacion', 'nombre', 'numero_inventario', 'ip', 'marca', 'modelo', 'sistema_operativo', 'tipo_telefono', 'interno', 'toner_id', 'ubicacion_fisica'];
+        $columnas = ['clasificacion', 'nombre', 'numero_inventario', 'ip', 'marca', 'modelo', 'puertos', 'wifi', 'sistema_operativo', 'tipo_telefono', 'interno', 'toner_id', 'ubicacion_fisica'];
         $datos = [];
         foreach ($columnas as $columna) {
             if (array_key_exists($columna, $d)) {
                 $datos[$columna] = ($d[$columna] === '' || $d[$columna] === null) ? null : $d[$columna];
             }
+        }
+        // En el formulario el Wi-Fi es «si» o «no».
+        if (isset($datos['wifi'])) {
+            $datos['wifi'] = $datos['wifi'] === 'si';
         }
         // El área y el sector se crean si no existían (el sector, dentro de esa área).
         $ubicacion = app(UbicacionService::class);

@@ -59,6 +59,10 @@ class EquipoController extends Controller
             // La lista muestra solo los activos; los de baja están en el Depósito.
             'equipos' => $this->deTipo($tipo, soloActivos: true),
             'enDeposito' => Equipo::deTipo($tipo)->deBaja()->count(),
+            // Las pestañas de los equipos de red muestran además cuántos hay en el Depósito de cada tipo.
+            'enDepositoPorClase' => $tipo === Equipo::RED
+                ? Equipo::deTipo($tipo)->deBaja()->groupBy('clasificacion')->selectRaw('clasificacion, count(*) as total')->pluck('total', 'clasificacion')
+                : [],
             'sugerencias' => $this->sugerencias($tipo),
             // La ventana de mantenimiento sugiere componentes de todas las PC cargadas, también las del Depósito.
             'pcs' => $tipo === Equipo::PC ? $this->deTipo($tipo) : [],

@@ -59,8 +59,8 @@ class ServidorTest extends EquipoTestCase
     public function test_los_otros_equipos_no_tienen_clasificacion(): void
     {
         $this->post('/equipos', [
-            'tipo' => 'red', 'clasificacion' => 'servidor', 'nombre' => 'Router', 'numero_inventario' => 'RTR-0001',
-            'marca' => 'TP-Link', 'modelo' => 'ER605', 'ip' => '10.0.0.9', 'area' => 'Guardia', 'sector' => 'Triage',
+            'tipo' => 'impresora', 'clasificacion' => 'servidor', 'nombre' => 'Impresora', 'numero_inventario' => 'IMP-0001',
+            'marca' => 'HP', 'modelo' => 'M404dn', 'ip' => '10.0.0.9', 'area' => 'Guardia', 'sector' => 'Triage',
         ])->assertSessionHasNoErrors();
 
         $this->assertNull(Equipo::firstOrFail()->clasificacion);

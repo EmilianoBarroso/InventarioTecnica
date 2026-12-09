@@ -25,19 +25,22 @@ class EquipoResource extends JsonResource
         return [
             'id' => $e->id,
             'tipo' => $e->tipo,
-            // Solo en las PC: «pc» o «servidor».
+            // En las PC, «pc» o «servidor»; en los equipos de red, su tipo.
             'clasificacion' => $e->clasificacion ?? '',
             'nombre' => $e->nombre,
             'numero_inventario' => $e->numero_inventario,
             'ip' => $e->ip ?? '',
             'marca' => $e->marca ?? '',
             'modelo' => $e->modelo ?? '',
+            // Solo en los equipos de red: las bocas (routers y switches) y si tiene Wi-Fi (routers).
+            'puertos' => (string) ($e->puertos ?? ''),
+            'wifi' => $e->wifi === null ? '' : ($e->wifi ? 'si' : 'no'),
             'sistema_operativo' => $e->sistema_operativo ?? '',
             'tipo_telefono' => $e->tipo_telefono ?? '',
             'interno' => $e->interno ?? '',
             'area' => $e->area->nombre,
             'sector' => $e->sector?->nombre ?? '',
-            // Solo en los servidores: dónde está instalado.
+            // Solo en servidores, routers y access points: dónde está instalado.
             'ubicacion_fisica' => $e->ubicacion_fisica ?? '',
             'toner_id' => $e->toner_id,
             'toner' => $e->tipo === Equipo::IMPRESORA && $e->toner
