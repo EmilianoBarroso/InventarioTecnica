@@ -83,6 +83,9 @@ export default function Toner() {
   )
   const acciones = (
     <>
+      <Button as={Link} to="/toner/historial" variante="contorno" forma="esquinas" icono="history">
+        Historial
+      </Button>
       {instalar}
       {nuevo}
     </>

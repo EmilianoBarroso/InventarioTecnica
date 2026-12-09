@@ -477,7 +477,8 @@ abstract class EquipoBase
 
     /**
      * Elimina definitivamente un equipo del Depósito, sin dejar ningún registro: con él se borran sus componentes,
-     * mantenimientos y movimientos (borrado en cascada). Uno que está en uso primero se da de baja.
+     * mantenimientos y movimientos (borrado en cascada); los registros de tóner de una impresora no se borran: quedan con su
+     * nombre y N.º guardados, para no cambiar el stock ni las estadísticas. Uno que está en uso primero se da de baja.
      */
     public function eliminar(Equipo $equipo): void
     {

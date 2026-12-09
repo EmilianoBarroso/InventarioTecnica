@@ -301,4 +301,38 @@ class TonerService
             return $nueva;
         });
     }
+
+    /**
+     * Solo el administrador y solo la última instalación de la impresora: devuelve la unidad al stock, reabre el
+     * registro anterior (sin fecha, contador final ni páginas) y la impresora vuelve a usar el tóner de antes.
+     */
+    public function anularInstalacion(TonerUtilizacion $utilizacion, ?User $usuario = null): void
+    {
+        abort_unless($usuario?->esAdministrador(), 403, 'Solo un administrador puede anular una instalación.');
+
+        DB::transaction(function () use ($utilizacion) {
+            $utilizacion = TonerUtilizacion::lockForUpdate()->findOrFail($utilizacion->id);
+            if ($utilizacion->equipo_id === null) {
+                $this->lanzar(['general' => 'No se puede anular: la impresora ya no existe.']);
+            }
+            $impresora = Equipo::lockForUpdate()->find($utilizacion->equipo_id);
+            $ultima = (int) TonerUtilizacion::where('equipo_id', $utilizacion->equipo_id)->max('id');
+            if ($ultima !== $utilizacion->id) {
+                $this->lanzar(['general' => 'Solo se puede anular la última instalación de la impresora.']);
+            }
+
+            $anterior = TonerUtilizacion::where('equipo_id', $utilizacion->equipo_id)
+                ->where('id', '<', $utilizacion->id)->orderByDesc('id')->first();
+            $anterior?->update(['fecha_reemplazo' => null, 'contador_final' => null, 'paginas' => null]);
+
+            // Si la impresora ya usa otro tóner (se lo cambiaron a mano), no se toca.
+            if ($impresora && $impresora->toner_id === $utilizacion->toner_id) {
+                $impresora->update(['toner_id' => $utilizacion->toner_anterior_id]);
+            }
+
+            $toner = Toner::lockForUpdate()->findOrFail($utilizacion->toner_id);
+            $utilizacion->delete();
+            $this->recalcular($toner);
+        });
+    }
 }

@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Equipos\GuardarEquipoRequest;
 use App\Http\Resources\EquipoMovimientoResource;
 use App\Http\Resources\EquipoResource;
+use App\Http\Resources\ImpresoraTonerResource;
 use App\Http\Resources\MantenimientoResource;
 use App\Http\Resources\TonerResource;
+use App\Http\Resources\TonerUtilizacionResource;
 use App\Models\Equipo;
 use App\Models\EquipoMovimiento;
 use App\Models\Toner;
@@ -50,6 +52,19 @@ class EquipoController extends Controller
         return $tipo === Equipo::TELEFONO ? $this->deTipo($tipo) : [];
     }
 
+    /** Solo en las impresoras: los modelos de tóner y las impresoras de alta con su tóner instalado. */
+    private function datosDeToner(string $tipo): array
+    {
+        if ($tipo !== Equipo::IMPRESORA) {
+            return ['toners' => [], 'impresoras' => []];
+        }
+
+        return [
+            'toners' => TonerResource::collection(Toner::with('impresoras')->orderBy('marca')->orderBy('modelo')->get()),
+            'impresoras' => ImpresoraTonerResource::deAlta(),
+        ];
+    }
+
     /** La ficha o la edición solo existen en la ruta de su propio tipo (/pc/5, no /impresoras/5). */
     private function delTipo(string $tipo, Equipo $equipo): Equipo
     {
@@ -73,6 +88,8 @@ class EquipoController extends Controller
             'enDeposito' => Equipo::deTipo($tipo)->deBaja()->count(),
             // La cantidad de la pestaña «Tóner», que está junto a las impresoras.
             'cantidadToner' => $tipo === Equipo::IMPRESORA ? Toner::count() : 0,
+            // «Cambiar tóner» desde la lista de impresoras.
+            ...$this->datosDeToner($tipo),
             // Para «Editar ubicación» (equipos de red) y «Cambiar asignación» (teléfonos), desde la lista.
             'ubicaciones' => in_array($tipo, [Equipo::RED, Equipo::TELEFONO], true) ? app(UbicacionService::class)->ubicaciones() : [],
             'telefonos' => $this->telefonos($tipo),
@@ -129,6 +146,11 @@ class EquipoController extends Controller
                 : [],
             'sugerencias' => $this->sugerencias($tipo),
             'telefonos' => $this->telefonos($tipo),
+            // En las impresoras: su historial de tóner y lo que necesita «Cambiar tóner».
+            ...$this->datosDeToner($tipo),
+            'utilizaciones' => $tipo === Equipo::IMPRESORA
+                ? TonerUtilizacionResource::collection($equipo->utilizacionesToner()->with('toner')->conEsUltima()->get())
+                : [],
             // Las PC cargadas: la ventana de mantenimiento sugiere componentes a partir de ellas.
             'pcs' => $tipo === Equipo::PC ? $this->deTipo($tipo) : [],
         ]);

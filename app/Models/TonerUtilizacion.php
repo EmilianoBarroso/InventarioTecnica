@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -24,6 +25,12 @@ class TonerUtilizacion extends Model
             'fecha_instalacion' => 'date', 'fecha_reemplazo' => 'date', 'contador_inicial' => 'integer',
             'contador_final' => 'integer', 'paginas' => 'integer',
         ];
+    }
+
+    /** Suma `es_ultima`: es la última instalación de su impresora, la única que el administrador puede anular. */
+    public function scopeConEsUltima(Builder $consulta): Builder
+    {
+        return $consulta->selectRaw('toner_utilizaciones.*, (toner_utilizaciones.equipo_id is not null and toner_utilizaciones.id = (select max(u2.id) from toner_utilizaciones u2 where u2.equipo_id = toner_utilizaciones.equipo_id)) as es_ultima');
     }
 
     public function toner(): BelongsTo

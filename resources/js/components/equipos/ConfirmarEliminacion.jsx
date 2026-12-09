@@ -34,8 +34,8 @@ export default function ConfirmarEliminacion({ abierto, onCerrar, equipo, onElim
       <p className="wrap-break-word">
         Vas a eliminar definitivamente <strong className="font-semibold text-title">«{equipo?.nombre}»</strong> (N.º{' '}
         {equipo?.numero_inventario}) con {equipo?.tipo === 'pc' && 'sus componentes, '}
-        {equipo && conMantenimiento(TIPOS[equipo.tipo]) && 'su historial de mantenimiento y '}sus movimientos. No queda ningún
-        registro y no se puede deshacer.
+        {equipo && conMantenimiento(TIPOS[equipo.tipo]) && 'su historial de mantenimiento y '}sus movimientos.{' '}
+        {equipo?.tipo === 'impresora' ? 'Los registros de tóner quedan con su nombre. ' : 'No queda ningún registro. '}No se puede deshacer.
       </p>
     </Confirmar>
   )

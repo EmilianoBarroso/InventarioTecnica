@@ -69,6 +69,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/mantenimientos/{mantenimiento}', [MantenimientoController::class, 'destroy']);
 
     Route::get('/toner', [TonerController::class, 'index']);
+    Route::get('/toner/historial', [TonerController::class, 'historial']);
     Route::get('/toner/{toner}', [TonerController::class, 'show'])->whereNumber('toner');
     Route::post('/toner', [TonerController::class, 'store']);
     Route::put('/toner/{toner}', [TonerController::class, 'update']);
@@ -76,6 +77,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/toner/{toner}/compras', [TonerController::class, 'compra']);
     Route::delete('/toner/compras/{compra}', [TonerController::class, 'eliminarCompra']);
     Route::post('/toner/instalaciones', [TonerController::class, 'instalar']);
+    Route::delete('/toner/instalaciones/{utilizacion}', [TonerController::class, 'anularInstalacion'])->whereNumber('utilizacion');
 
     // Cualquier otra dirección: la pantalla «No encontramos esa página» (ver bootstrap/app.php).
     Route::fallback(fn () => abort(404));

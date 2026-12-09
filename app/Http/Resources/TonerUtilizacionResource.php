@@ -17,6 +17,7 @@ class TonerUtilizacionResource extends JsonResource
             'id' => $u->id,
             'toner_id' => $u->toner_id,
             'equipo_id' => $u->equipo_id,
+            'toner' => $this->whenLoaded('toner', fn () => "{$u->toner->marca} {$u->toner->modelo}"),
             'impresora' => $u->impresora,
             'fecha_instalacion' => $u->fecha_instalacion->toDateString(),
             'contador_inicial' => $u->contador_inicial,
@@ -25,6 +26,8 @@ class TonerUtilizacionResource extends JsonResource
             'paginas' => $u->paginas,
             'en_uso' => $u->fecha_reemplazo === null,
             'usuario' => $u->usuario,
+            // Solo si se pidió con `conEsUltima()`; el botón «Anular» además es solo del administrador.
+            'anulable' => (bool) ($u->getAttributes()['es_ultima'] ?? false),
         ];
     }
 }

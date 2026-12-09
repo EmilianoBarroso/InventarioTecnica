@@ -3,6 +3,7 @@ import { Link, useNavigate } from '@/lib/navegacion'
 import ModalBaja from '@/components/equipos/ModalBaja'
 import ModalCambiarAsignacion from '@/components/equipos/ModalCambiarAsignacion'
 import ModalIntervencion from '@/components/equipos/ModalIntervencion'
+import ModalInstalarToner from '@/components/toner/ModalInstalarToner'
 import ModalReparada from '@/components/equipos/ModalReparada'
 import ModalReparacion from '@/components/equipos/ModalReparacion'
 import PestanasImpresoras from '@/components/equipos/PestanasImpresoras'
@@ -90,7 +91,7 @@ export default function ListadoEquipos(props) {
   return props.tipo === 'red' ? <ListadoRed {...props} /> : <Listado {...props} />
 }
 
-function Listado({ tipo, equipos: datos, enDeposito = 0, cantidadToner = 0 }) {
+function Listado({ tipo, equipos: datos, enDeposito = 0, cantidadToner = 0, toners = [], impresoras = [] }) {
   const config = TIPOS[tipo]
   const esPc = tipo === 'pc'
   const esImpresora = tipo === 'impresora'
@@ -109,8 +110,11 @@ function Listado({ tipo, equipos: datos, enDeposito = 0, cantidadToner = 0 }) {
   const [aMarcarReparada, setAMarcarReparada] = useState(null)
   const [aIntervenir, setAIntervenir] = useState(null)
   const [aAsignar, setAAsignar] = useState(null)
+  const [aCambiarToner, setACambiarToner] = useState(null)
 
   const equipos = useMemo(() => datos ?? [], [datos])
+  // Solo las impresoras de alta admiten «Cambiar tóner» (no las que están en reparación).
+  const impresoraDeAlta = (e) => impresoras.find((i) => i.id === e.id)
 
   const areas = useMemo(() => unicos(equipos.map((e) => e.area)), [equipos])
   // Los sectores del área elegida que tienen equipos en esta lista.
@@ -416,6 +420,11 @@ function Listado({ tipo, equipos: datos, enDeposito = 0, cantidadToner = 0 }) {
                         <MenuFila
                           etiqueta={`Más acciones de ${e.nombre}`}
                           items={[
+                            esImpresora && impresoraDeAlta(e) && {
+                              etiqueta: impresoraDeAlta(e).instalado ? 'Cambiar tóner' : 'Instalar tóner',
+                              icono: 'print',
+                              onClick: () => setACambiarToner(impresoraDeAlta(e)),
+                            },
                             esTelefono && { etiqueta: 'Cambiar asignación', icono: 'swap_horiz', onClick: () => setAAsignar(e) },
                             esTelefono && { etiqueta: 'Registrar intervención', icono: 'build', onClick: () => setAIntervenir(e) },
                             { etiqueta: 'Editar', icono: 'edit', a: `${config.ruta}/${e.id}/editar` },
@@ -470,6 +479,20 @@ function Listado({ tipo, equipos: datos, enDeposito = 0, cantidadToner = 0 }) {
           setAMarcarReparada(null)
         }}
       />
+
+      {esImpresora && (
+        <ModalInstalarToner
+          abierto={Boolean(aCambiarToner)}
+          onCerrar={() => setACambiarToner(null)}
+          impresoras={impresoras}
+          toners={toners}
+          impresora={aCambiarToner}
+          onGuardado={(_, t) => {
+            toast.exito(`Se instaló ${t.marca} ${t.modelo} en «${aCambiarToner.nombre}».`)
+            setACambiarToner(null)
+          }}
+        />
+      )}
 
       {mantiene && (
         <ModalMantenimiento

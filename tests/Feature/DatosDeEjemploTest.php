@@ -202,7 +202,7 @@ class DatosDeEjemploTest extends TestCase
 
         foreach ([
             '/', '/pc', '/pc/1', '/pc/1/editar', '/pc/nuevo', '/pc/mantenimientos', '/impresoras', '/impresoras/25', '/telefonos',
-            '/telefonos/33', '/telefonos/historial', '/equipos-de-red', '/equipos-de-red/43', '/toner', '/toner/1',
+            '/telefonos/33', '/telefonos/historial', '/equipos-de-red', '/equipos-de-red/43', '/toner', '/toner/1', '/toner/historial',
         ] as $ruta) {
             $this->get($ruta)->assertOk();
         }

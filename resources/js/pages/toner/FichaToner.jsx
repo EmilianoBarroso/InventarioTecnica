@@ -2,6 +2,7 @@ import { usePage } from '@inertiajs/react'
 import { useMemo, useState } from 'react'
 import ModalInstalarToner from '@/components/toner/ModalInstalarToner'
 import { ModalCompra, ModalToner } from '@/components/toner/ModalesToner'
+import TablaUtilizacion from '@/components/toner/TablaUtilizacion'
 import Badge from '@/components/ui/Badge'
 import Button from '@/components/ui/Button'
 import { Card, CardHeader, Datos } from '@/components/ui/Card'
@@ -23,7 +24,7 @@ import { tonerApi } from '@/services/toner'
 export default function FichaToner({ toner, compras, utilizaciones, impresoras }) {
   usePagina({
     titulo: `${toner.marca} ${toner.modelo}`,
-    subtitulo: 'Stock, compras e instalaciones de este tóner',
+    subtitulo: 'Stock, compras y utilización de este tóner',
     volver: '/toner',
   })
   const toast = useToast()
@@ -37,6 +38,9 @@ export default function FichaToner({ toner, compras, utilizaciones, impresoras }
   const [eliminando, setEliminando] = useState(false)
 
   const bajo = estaBajo(toner)
+  // Rendimiento promedio: las páginas de las unidades ya reemplazadas.
+  const cerradas = utilizaciones.filter((u) => !u.en_uso && u.paginas !== null)
+  const rendimiento = cerradas.length ? Math.round(cerradas.reduce((suma, u) => suma + u.paginas, 0) / cerradas.length) : null
   const lista = pestana === 'compras' ? compras : utilizaciones
   const { items, pagina: actual, total } = useMemo(() => paginar(lista, pagina, POR_PAGINA), [lista, pagina])
 
@@ -92,6 +96,7 @@ export default function FichaToner({ toner, compras, utilizaciones, impresoras }
               { etiqueta: 'Stock inicial', valor: numero(toner.stock_inicial) },
               { etiqueta: 'Compradas', valor: numero(toner.compradas) },
               { etiqueta: 'Consumidas', valor: numero(toner.consumidas) },
+              { etiqueta: 'Rendimiento promedio', valor: rendimiento === null ? 'Sin reemplazos' : `${numero(rendimiento)} páginas por unidad` },
               {
                 etiqueta: 'Sirve en',
                 ancho: true,
@@ -122,7 +127,7 @@ export default function FichaToner({ toner, compras, utilizaciones, impresoras }
           }}
           opciones={[
             { valor: 'compras', etiqueta: 'Compras', icono: 'shopping_cart', cantidad: compras.length },
-            { valor: 'instalaciones', etiqueta: 'Instalaciones', icono: 'print', cantidad: utilizaciones.length },
+            { valor: 'utilizacion', etiqueta: 'Utilización', icono: 'print', cantidad: utilizaciones.length },
           ]}
         />
 
@@ -169,46 +174,7 @@ export default function FichaToner({ toner, compras, utilizaciones, impresoras }
             </tbody>
           </Tabla>
         ) : (
-          <Tabla etiqueta="Instalaciones del tóner">
-            <thead>
-              <tr>
-                <Th>Impresora</Th>
-                <Th>Instalado</Th>
-                <Th>Reemplazado</Th>
-                <Th className="text-right">Páginas impresas</Th>
-                <Th>Registró</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((u) => (
-                <Fila key={u.id}>
-                  <Td>
-                    {u.equipo_id ? (
-                      <Link to={`/impresoras/${u.equipo_id}`} className="rounded-md font-semibold text-title hover:underline">
-                        {u.impresora}
-                      </Link>
-                    ) : (
-                      <span className="font-semibold text-title">{u.impresora}</span>
-                    )}
-                  </Td>
-                  <Td className="whitespace-nowrap">
-                    {fechaCorta(u.fecha_instalacion)} · {numero(u.contador_inicial)}
-                  </Td>
-                  <Td className="whitespace-nowrap">
-                    {u.en_uso ? (
-                      <Badge tono="exito">En uso</Badge>
-                    ) : (
-                      <>
-                        {fechaCorta(u.fecha_reemplazo)} · {numero(u.contador_final)}
-                      </>
-                    )}
-                  </Td>
-                  <Td className="text-right tabular-nums">{u.en_uso ? '—' : numero(u.paginas)}</Td>
-                  <Td>{u.usuario}</Td>
-                </Fila>
-              ))}
-            </tbody>
-          </Tabla>
+          <TablaUtilizacion items={items} conImpresora etiqueta="Utilización del tóner" />
         )}
 
         <Paginacion pagina={actual} total={total} porPagina={POR_PAGINA} onCambiar={setPagina} />

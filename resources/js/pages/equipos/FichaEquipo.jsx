@@ -15,6 +15,8 @@ import MovimientosDeposito from '@/components/equipos/MovimientosDeposito'
 import ModalUbicacionDeposito from '@/components/equipos/ModalUbicacionDeposito'
 import ModalVolverAlta from '@/components/equipos/ModalVolverAlta'
 import ResumenEquipo from '@/components/equipos/ResumenEquipo'
+import ModalInstalarToner from '@/components/toner/ModalInstalarToner'
+import TonerImpresora from '@/components/toner/TonerImpresora'
 import Alert from '@/components/ui/Alert'
 import ModalMantenimiento from '@/components/mantenimiento/ModalMantenimiento'
 import TablaMantenimientos from '@/components/mantenimiento/TablaMantenimientos'
@@ -40,7 +42,7 @@ function verHistorial() {
  * Ficha de un equipo de cualquier tipo, con su historial de mantenimiento. Los equipos de red y los teléfonos no
  * tienen: muestran su propio historial y «Acciones rápidas» (los de red, solo estando de alta).
  */
-export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
+export default function FichaEquipo({ tipo, equipo, mantenimientos, toners = [], impresoras = [], utilizaciones = [] }) {
   const config = configDe(tipo, equipo)
   const esPc = tipo === 'pc'
   const esImpresora = tipo === 'impresora'
@@ -60,6 +62,7 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
   const [cambiandoIp, setCambiandoIp] = useState(false)
   const [interviniendo, setInterviniendo] = useState(false)
   const [asignando, setAsignando] = useState(false)
+  const [cambiandoToner, setCambiandoToner] = useState(false)
 
   // Desde «Ver historial» de la lista se llega con #historial.
   useEffect(() => {
@@ -79,6 +82,8 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
   const g = generoDe(tipo, equipo)
   const deBaja = estaDeBaja(equipo)
   const enReparacion = estaEnReparacion(equipo)
+  // El tóner solo se cambia con la impresora de alta (en el Depósito o en reparación está fuera de servicio).
+  const impresoraDeAlta = esImpresora ? (impresoras.find((i) => i.id === equipo.id) ?? null) : null
   // Las bajas viejas tienen además un motivo.
   const observacionesBaja = [
     equipo.motivo_baja && `Motivo: ${equipo.motivo_baja}`,
@@ -109,6 +114,9 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
   const acciones = [
     !esRed && { etiqueta: 'Editar', icono: 'edit', a: `${config.ruta}/${equipo.id}/editar` },
     ...rapidas,
+    impresoraDeAlta
+      ? { etiqueta: impresoraDeAlta.instalado ? 'Cambiar tóner' : 'Instalar tóner', icono: 'print', onClick: () => setCambiandoToner(true) }
+      : null,
     (esPc || esImpresora) && !deBaja
       ? enReparacion
         ? { etiqueta: 'Marcar como reparada', icono: 'build_circle', onClick: () => setConfirmandoReparada(true) }
@@ -204,6 +212,10 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
 
       <ResumenEquipo tipo={tipo} equipo={equipo} lateral={rapidas.length > 0 && <AccionesRapidas acciones={rapidas} />} />
 
+      {esImpresora && (
+        <TonerImpresora utilizaciones={utilizaciones} puedeCambiar={Boolean(impresoraDeAlta)} onCambiar={() => setCambiandoToner(true)} />
+      )}
+
       {mantiene && (
         <Card>
           <CardHeader
@@ -281,6 +293,20 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
             }}
           />
         </>
+      )}
+
+      {esImpresora && (
+        <ModalInstalarToner
+          abierto={cambiandoToner}
+          onCerrar={() => setCambiandoToner(false)}
+          impresoras={impresoras}
+          toners={toners}
+          impresora={impresoraDeAlta}
+          onGuardado={(_, t) => {
+            toast.exito(`Se instaló ${t.marca} ${t.modelo} en «${equipo.nombre}».`)
+            setCambiandoToner(false)
+          }}
+        />
       )}
 
       <ConfirmarEliminacion

@@ -11,4 +11,6 @@ export const tonerApi = {
   eliminarCompra: (id) => enviar('delete', `/toner/compras/${id}`),
   /** Instala un tóner en una impresora y baja el stock. `datos`: { equipo_id, toner_id, fecha, contador, paginas? }. */
   instalar: (datos) => enviar('post', '/toner/instalaciones', datos),
+  /** Solo el administrador, y solo la última instalación de la impresora: devuelve la unidad al stock. */
+  anularInstalacion: (id) => enviar('delete', `/toner/instalaciones/${id}`),
 }
