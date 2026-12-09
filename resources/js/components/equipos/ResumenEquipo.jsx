@@ -5,7 +5,8 @@ import { Vacio } from '@/components/ui/Estados'
 import Icon from '@/components/ui/Icon'
 import { Principal, Tabla, Td, Th } from '@/components/ui/Tabla'
 import { esServidor, CAMPOS_COMPONENTE, iconoComponente, indicesPrincipales } from '@/lib/equipo'
-import { TIPOS_TELEFONO, configDe, delEquipo } from '@/lib/tipos'
+import { configDe, delEquipo } from '@/lib/tipos'
+import { cn } from '@/lib/utils'
 import ResumenRed from './ResumenRed'
 
 export function BotonEditar({ onClick, que }) {
@@ -41,8 +42,6 @@ function valorDe(campo, equipo, toner) {
       return equipo.sistema_operativo && <SistemaBadge sistema={equipo.sistema_operativo} />
     case 'ip':
       return equipo.ip && <span className="font-mono tabular-nums">{equipo.ip}</span>
-    case 'tipo_telefono':
-      return TIPOS_TELEFONO.find((t) => t.valor === equipo.tipo_telefono)?.etiqueta
     case 'toner_id':
       return toner && `${toner.marca} ${toner.modelo} · stock ${toner.cantidad}`
     default:
@@ -59,20 +58,24 @@ export default function ResumenEquipo(props) {
   return props.tipo === 'red' ? <ResumenRed {...props} /> : <Resumen {...props} />
 }
 
-function Resumen({ tipo, equipo, onEditar, toners = [] }) {
+function Resumen({ tipo, equipo, onEditar, toners = [], lateral }) {
   const config = configDe(tipo, equipo)
   // Los principales (procesador…) primero, como en el formulario; después los otros en el orden en que se cargaron.
   const todos = equipo.componentes ?? []
   const principales = indicesPrincipales(todos)
   const componentes = [...principales, ...todos.map((_, i) => i).filter((i) => !principales.includes(i))].map((i) => todos[i])
   const toner = equipo.toner ?? toners.find((t) => String(t.id) === String(equipo.toner_id)) ?? null
-  const items = config.campos
-    .filter((c) => !c.visible || c.visible(equipo))
-    .map((c) => ({ etiqueta: c.etiqueta, valor: valorDe(c, equipo, toner), ancho: c.ancho }))
+  const dato = (c) => ({ etiqueta: c.etiqueta, valor: valorDe(c, equipo, toner), ancho: c.ancho })
+  // Con `grupos` (teléfonos), algunos datos van junto al área y el sector, en la tarjeta «Asignación».
+  const { grupos } = config
+  const delGrupo = (nombres) => nombres.map((n) => dato(config.campos.find((c) => c.campo === n)))
+  const items = grupos ? delGrupo(grupos.datos) : config.campos.filter((c) => !c.visible || c.visible(equipo)).map(dato)
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div
+        className={cn('grid gap-5', lateral ? 'lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)]' : 'lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]')}
+      >
         <Card>
           <CardHeader
             icono={config.icono}
@@ -88,12 +91,19 @@ function Resumen({ tipo, equipo, onEditar, toners = [] }) {
         <Card>
           <CardHeader
             icono="location_on"
-            titulo="Ubicación"
+            titulo={grupos ? 'Asignación' : 'Ubicación'}
             nivel={3}
-            acciones={onEditar && <BotonEditar onClick={() => onEditar(0)} que="la ubicación" />}
+            acciones={onEditar && <BotonEditar onClick={() => onEditar(0)} que={grupos ? 'la asignación' : 'la ubicación'} />}
           />
           <dl className="flex flex-col gap-4 px-5 pb-5">
-            <DatoUbicacion etiqueta="Área" icono="apartment" valor={equipo.area} nuevo={equipo.area_nueva && 'Área nueva: se crea al guardar'} />
+            {grupos &&
+              delGrupo(grupos.asignacion).map((d) => <DatoUbicacion key={d.etiqueta} etiqueta={d.etiqueta} icono={config.icono} valor={d.valor} />)}
+            <DatoUbicacion
+              etiqueta={grupos ? 'Área asignada' : 'Área'}
+              icono="apartment"
+              valor={equipo.area}
+              nuevo={equipo.area_nueva && 'Área nueva: se crea al guardar'}
+            />
             <DatoUbicacion
               etiqueta="Sector"
               icono="meeting_room"
@@ -103,6 +113,7 @@ function Resumen({ tipo, equipo, onEditar, toners = [] }) {
             {esServidor(equipo) && <DatoUbicacion etiqueta="Ubicación física" icono="pin_drop" valor={equipo.ubicacion_fisica} />}
           </dl>
         </Card>
+        {lateral}
       </div>
 
       {config.conComponentes && (

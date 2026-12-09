@@ -208,8 +208,8 @@ abstract class EquipoBase
             ->get(['id', 'tipo', 'nombre', 'numero_inventario', 'ip', 'interno', 'estado']);
     }
 
-    /** Si el alta, los cambios de ubicación y los de IP quedan como movimientos (solo los equipos de red). */
-    protected function llevaHistorial(): bool
+    /** Si lleva historial: el alta y los cambios quedan como movimientos (equipos de red y teléfonos). */
+    public function llevaHistorial(): bool
     {
         return false;
     }
@@ -236,7 +236,7 @@ abstract class EquipoBase
         });
     }
 
-    public function actualizar(Equipo $equipo, array $d): Equipo
+    public function actualizar(Equipo $equipo, array $d, ?User $usuario = null): Equipo
     {
         return DB::transaction(function () use ($equipo, $d) {
             $equipo->update($this->columnas(Arr::except($d, $this->camposFijos())));
@@ -333,7 +333,29 @@ abstract class EquipoBase
             'fecha' => $this->hoy(),
             'user_id' => $usuario?->id,
             'usuario' => $usuario->name ?? EquipoMovimiento::SIN_REGISTRAR,
-        ]);
+        ] + $this->instantanea($equipo));
+    }
+
+    /** Cómo estaba el equipo en el momento del movimiento; se suma a cada uno (ver `TelefonoService`). */
+    public function instantanea(Equipo $equipo): array
+    {
+        return [];
+    }
+
+    /** El movimiento de un cambio de ubicación. También cuando el equipo se mueve porque se elimina su área o sector. */
+    public function registrarTraslado(Equipo $equipo, array $datos, ?User $usuario): void
+    {
+        $this->registrarMovimiento($equipo, EquipoMovimiento::TRASLADO, $datos + [
+            'ubicacion_fisica' => $equipo->ubicacion_fisica,
+        ], $usuario);
+    }
+
+    /** Solo los teléfonos registran intervenciones (ver `TelefonoService`). */
+    public function registrarIntervencion(Equipo $equipo, array $datos, ?User $usuario = null): Equipo
+    {
+        $this->lanzar(['general' => 'Las intervenciones se registran solo en los teléfonos.']);
+
+        return $equipo;
     }
 
     /**
@@ -443,7 +465,7 @@ abstract class EquipoBase
     /** Las columnas de `equipos` a partir de los datos limpios (vacío = sin dato). */
     private function columnas(array $d): array
     {
-        $columnas = ['clasificacion', 'nombre', 'numero_inventario', 'ip', 'marca', 'modelo', 'puertos', 'wifi', 'sistema_operativo', 'tipo_telefono', 'interno', 'toner_id', 'ubicacion_fisica'];
+        $columnas = ['clasificacion', 'nombre', 'numero_inventario', 'ip', 'marca', 'modelo', 'puertos', 'wifi', 'sistema_operativo', 'interno', 'toner_id', 'ubicacion_fisica'];
         $datos = [];
         foreach ($columnas as $columna) {
             if (array_key_exists($columna, $d)) {

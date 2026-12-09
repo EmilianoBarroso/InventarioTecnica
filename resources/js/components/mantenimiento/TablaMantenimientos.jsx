@@ -15,10 +15,9 @@ import { TIPOS } from '@/lib/tipos'
 import { mantenimientosApi } from '@/services/mantenimientos'
 import * as ColumnasImpresora from './columnas/ColumnasImpresora'
 import * as ColumnasPc from './columnas/ColumnasPc'
-import * as ColumnasTelefono from './columnas/ColumnasTelefono'
 
 // Las columnas propias de cada equipo (entre el equipo y las acciones).
-const COLUMNAS = { pc: ColumnasPc, impresora: ColumnasImpresora, telefono: ColumnasTelefono }
+const COLUMNAS = { pc: ColumnasPc, impresora: ColumnasImpresora }
 
 /**
  * Tabla de mantenimientos con editar y eliminar. Lo común (fecha, equipo, acciones) está acá; las columnas de cada

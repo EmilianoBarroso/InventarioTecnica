@@ -1,7 +1,7 @@
 import { Card, CardHeader } from '@/components/ui/Card'
 import Icon from '@/components/ui/Icon'
 
-/** Tarjeta de la ficha de un equipo de red de alta. `acciones`: [{ etiqueta, icono, onClick }]. */
+/** Tarjeta de la ficha de un equipo de red de alta o de un teléfono. `acciones`: [{ etiqueta, icono, onClick }]. */
 export default function AccionesRapidas({ acciones }) {
   return (
     <Card>

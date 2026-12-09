@@ -17,7 +17,7 @@ import { paginar, useFiltros } from '@/hooks/useFiltros'
 import { CLASIFICACIONES_RED, tipoDeRed, ubicacion } from '@/lib/equipo'
 import { Link, useNavigate } from '@/lib/navegacion'
 import { configDe, TIPOS } from '@/lib/tipos'
-import { cn, coincide, normalizar, sugerir, unicos } from '@/lib/utils'
+import { coincide, normalizar, sugerir, unicos } from '@/lib/utils'
 
 const FILTROS = { q: '', area: '', sector: '', clasificacion: 'router' }
 
@@ -33,27 +33,8 @@ function DosLineas({ arriba, abajo }) {
   )
 }
 
-/** Tarjeta de resumen, debajo de la lista. Con `a`, se toca para ver esos equipos. */
-function Resumen({ etiqueta, numero, ayuda, a }) {
-  const contenido = (
-    <>
-      <p className="text-sm font-semibold text-title">{etiqueta}</p>
-      <p className="mt-2 text-[28px] leading-none font-black text-title tabular-nums">{numero}</p>
-      <p className="mt-1.5 text-xs text-muted">{ayuda}</p>
-    </>
-  )
-  const clases = 'block rounded-2xl border border-line-soft bg-card p-5 shadow-[0_1px_3px_rgba(0,40,74,0.06)] dark:shadow-none'
-  return a ? (
-    <Link to={a} className={cn(clases, 'transition-colors hover:border-primary-bright')}>
-      {contenido}
-    </Link>
-  ) : (
-    <div className={clases}>{contenido}</div>
-  )
-}
-
-/** Equipos de red: una pestaña por tipo (routers, switches y access points), su lista y sus cantidades. */
-export default function ListadoRed({ equipos: datos, enDepositoPorClase = {} }) {
+/** Equipos de red: una pestaña por tipo (routers, switches y access points), con su lista. */
+export default function ListadoRed({ equipos: datos }) {
   const base = TIPOS.red
   usePagina({ titulo: base.plural, subtitulo: base.subtitulo })
   const toast = useToast()
@@ -67,7 +48,6 @@ export default function ListadoRed({ equipos: datos, enDepositoPorClase = {} }) 
   const clasificacion = CLASIFICACIONES_RED.some((c) => c.valor === f.clasificacion) ? f.clasificacion : 'router'
   const config = configDe('red', { clasificacion })
   const deLaClase = useMemo(() => equipos.filter((e) => e.clasificacion === clasificacion), [equipos, clasificacion])
-  const enDeposito = Number(enDepositoPorClase[clasificacion] ?? 0)
 
   const areas = useMemo(() => unicos(deLaClase.map((e) => e.area)), [deLaClase])
   const sectores = useMemo(
@@ -283,17 +263,6 @@ export default function ListadoRed({ equipos: datos, enDepositoPorClase = {} }) 
           </>
         )}
       </Card>
-
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Resumen etiqueta={config.plural} numero={deLaClase.length + enDeposito} ayuda="total registrados" />
-        <Resumen etiqueta="De alta" numero={deLaClase.length} ayuda="en el inventario" />
-        <Resumen
-          etiqueta="En el Depósito"
-          numero={enDeposito}
-          ayuda={enDeposito > 0 ? 'tocá para verlos' : 'ninguno'}
-          a={enDeposito > 0 ? '/deposito?tipo=red' : undefined}
-        />
-      </div>
 
       <ModalCambiarUbicacion
         abierto={Boolean(aMover)}

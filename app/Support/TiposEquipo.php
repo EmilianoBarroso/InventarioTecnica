@@ -31,10 +31,10 @@ class TiposEquipo
         return $tipo === false ? null : $tipo;
     }
 
-    /** Los equipos de red no tienen mantenimiento: ni historial, ni pantallas, ni reglas. */
+    /** Los teléfonos y los equipos de red no tienen mantenimiento: ni historial, ni pantallas, ni reglas. */
     public static function conMantenimiento(string $tipo): bool
     {
-        return $tipo !== Equipo::RED;
+        return in_array($tipo, [Equipo::PC, Equipo::IMPRESORA], true);
     }
 
     /** «la PC», «el teléfono»: para los mensajes. */

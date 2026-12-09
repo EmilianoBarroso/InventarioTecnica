@@ -2,10 +2,9 @@ import Modal from '@/components/ui/Modal'
 import { TIPOS } from '@/lib/tipos'
 import FormularioImpresora from './formularios/FormularioImpresora'
 import FormularioPc from './formularios/FormularioPc'
-import FormularioTelefono from './formularios/FormularioTelefono'
 
 // El formulario de cada equipo (las piezas comunes están en formularios/CamposComunes.jsx).
-const FORMULARIOS = { pc: FormularioPc, impresora: FormularioImpresora, telefono: FormularioTelefono }
+const FORMULARIOS = { pc: FormularioPc, impresora: FormularioImpresora }
 
 /**
  * Alta y edición de un mantenimiento de un equipo (PC, impresora o teléfono).

@@ -29,13 +29,14 @@ abstract class GuardarMantenimientoRequest extends FormRequest
         }
 
         if (! TiposEquipo::conMantenimiento($tipo)) {
-            throw ValidationException::withMessages(['equipo_id' => 'Los equipos de red no tienen mantenimiento.']);
+            throw ValidationException::withMessages(['equipo_id' => $tipo === Equipo::TELEFONO
+                ? 'Los teléfonos no tienen mantenimiento.'
+                : 'Los equipos de red no tienen mantenimiento.']);
         }
 
         return app(match ($tipo) {
             Equipo::PC => GuardarMantenimientoPcRequest::class,
             Equipo::IMPRESORA => GuardarMantenimientoImpresoraRequest::class,
-            Equipo::TELEFONO => GuardarMantenimientoTelefonoRequest::class,
         });
     }
 

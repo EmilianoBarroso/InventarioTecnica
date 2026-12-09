@@ -123,16 +123,6 @@ class EquipoRedTest extends EquipoTestCase
         $this->assertFalse($switch->refresh()->estaDeBaja());
     }
 
-    public function test_la_lista_trae_cuantos_hay_en_el_deposito_de_cada_tipo(): void
-    {
-        $this->equipo(['tipo' => Equipo::RED, 'clasificacion' => 'switch', 'estado' => Equipo::BAJA]);
-
-        $this->get('/equipos-de-red')->assertInertia(fn (Pagina $pagina) => $pagina
-            ->where('enDepositoPorClase.switch', 1)
-            ->missing('enDepositoPorClase.router')
-        );
-    }
-
     public function test_no_tiene_historial_de_mantenimiento(): void
     {
         $this->get('/equipos-de-red')->assertOk();

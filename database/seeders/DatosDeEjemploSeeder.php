@@ -171,23 +171,23 @@ class DatosDeEjemploSeeder extends Seeder
             ], $dias);
         }
 
-        // [tipo, N.º de interno, N.º de inventario, marca, modelo, IP, área, días]
+        // [N.º de interno, N.º de inventario, marca, modelo, IP, área, días]
         $telefonos = [
-            ['analogico', '2201', 'TEL-0001', 'Panasonic', 'KX-T7730', null, 'Guardia', 310],
-            ['ip', '2202', 'TEL-0002', 'Grandstream', 'GXP1625', '10.20.1.2', 'Guardia', 305],
-            ['ip', '2301', 'TEL-0003', 'Grandstream', 'GXP1625', '10.20.2.1', 'Quirófano', 280],
-            ['analogico', '2410', 'TEL-0004', 'Panasonic', 'KX-T7730', null, 'Internación 2.º piso', 240],
-            ['analogico', '2510', 'TEL-0005', 'Panasonic', 'KX-T7730', null, 'Internación 3.er piso', 235],
-            ['ip', '2601', 'TEL-0006', 'Yealink', 'T31P', '10.20.4.1', 'Consultorios externos', 180],
-            ['analogico', '2701', 'TEL-0007', 'Panasonic', 'KX-TS500', null, 'Laboratorio', 140],
-            ['analogico', '2801', 'TEL-0008', 'Panasonic', 'KX-TS500', null, 'Farmacia', 135],
-            ['ip', '2901', 'TEL-0009', 'Yealink', 'T31P', '10.20.7.1', 'Administración', 60],
-            ['ip', '2101', 'TEL-0010', 'Yealink', 'T31P', '10.20.0.1', 'Admisión', 20],
+            ['2201', 'TEL-0001', 'Panasonic', 'KX-T7730', '10.20.1.1', 'Guardia', 310],
+            ['2202', 'TEL-0002', 'Grandstream', 'GXP1625', '10.20.1.2', 'Guardia', 305],
+            ['2301', 'TEL-0003', 'Grandstream', 'GXP1625', '10.20.2.1', 'Quirófano', 280],
+            ['2410', 'TEL-0004', 'Panasonic', 'KX-T7730', '10.20.8.1', 'Internación 2.º piso', 240],
+            ['2510', 'TEL-0005', 'Panasonic', 'KX-T7730', '10.20.3.1', 'Internación 3.er piso', 235],
+            ['2601', 'TEL-0006', 'Yealink', 'T31P', '10.20.4.1', 'Consultorios externos', 180],
+            ['2701', 'TEL-0007', 'Panasonic', 'KX-TS500', '10.20.5.1', 'Laboratorio', 140],
+            ['2801', 'TEL-0008', 'Panasonic', 'KX-TS500', '10.20.6.1', 'Farmacia', 135],
+            ['2901', 'TEL-0009', 'Yealink', 'T31P', '10.20.7.1', 'Administración', 60],
+            ['2101', 'TEL-0010', 'Yealink', 'T31P', '10.20.0.1', 'Admisión', 20],
         ];
-        foreach ($telefonos as [$tipoTel, $interno, $inv, $marca, $modelo, $ip, $areaNombre, $dias]) {
+        foreach ($telefonos as [$interno, $inv, $marca, $modelo, $ip, $areaNombre, $dias]) {
             $agregar([
                 'tipo' => Equipo::TELEFONO, 'nombre' => "Interno $interno", 'interno' => $interno,
-                'tipo_telefono' => $tipoTel, 'numero_inventario' => $inv, 'marca' => $marca, 'modelo' => $modelo,
+                'numero_inventario' => $inv, 'marca' => $marca, 'modelo' => $modelo,
                 'ip' => $ip, 'area' => $areaNombre,
             ], $dias);
         }
@@ -270,6 +270,23 @@ class DatosDeEjemploSeeder extends Seeder
             $this->registro($equipo, EquipoMovimiento::INGRESO, (int) $equipo->created_at->diffInDays(Carbon::today()), '09:15', $quien, $inicial);
         }
 
+        // El registro inicial de cada teléfono, el día en que se cargó.
+        foreach (collect($equipos)->where('tipo', Equipo::TELEFONO)->values() as $indice => $equipo) {
+            $this->registro($equipo, EquipoMovimiento::INGRESO, (int) $equipo->created_at->diffInDays(Carbon::today()), '09:10', ['Jorge Pereyra', 'Ignacio Bustos'][$indice % 2], [
+                'ip' => $equipo->ip,
+            ] + $this->foto($equipo));
+        }
+        // Lo que se les hizo: dos intervenciones y una modificación de datos.
+        $this->registro($equipos[33 - 1], EquipoMovimiento::INTERVENCION, 85, '11:20', 'Jorge Pereyra', [
+            'observaciones' => 'Sin tono de línea: se reemplazó el cable del teléfono.',
+        ] + $this->foto($equipos[33 - 1]));
+        $this->registro($equipos[35 - 1], EquipoMovimiento::INTERVENCION, 40, '10:15', 'Ignacio Bustos', [
+            'observaciones' => 'No registraba en la central: se actualizó el firmware.',
+        ] + $this->foto($equipos[35 - 1]));
+        $this->registro($equipos[38 - 1], EquipoMovimiento::MODIFICACION, 13, '16:02', 'Jorge Pereyra', [
+            'cambios' => 'Modelo: T30P → T31P',
+        ] + $this->foto($equipos[38 - 1]));
+
         // Equipos en el Depósito: [equipo (id), días atrás, ubicación, quién lo dio de baja, observaciones]. Conservan su
         // historial.
         foreach ([
@@ -316,8 +333,6 @@ class DatosDeEjemploSeeder extends Seeder
             [26, 'correctivo', 'Se atasca el papel seguido.', 'Ignacio Bustos', 60, [], 'Insumos y Soluciones S.R.L.', 49, 'Cambio de rodillo de arrastre.'],
             [29, 'correctivo', 'No imprime por red.', 'Ignacio Bustos', 33, [], 'Servicio Técnico Cuyo', 24, 'Se reemplazó la placa de red.'],
             [31, 'correctivo', 'No toma el papel y hace ruido al imprimir.', 'Ignacio Bustos', 5, [], 'Servicio Técnico Cuyo'],
-            [33, 'correctivo', 'Sin tono de línea: se reemplazó el cable del teléfono.', 'Jorge Pereyra', 85],
-            [35, 'correctivo', 'No registraba en la central: se actualizó el firmware.', 'Ignacio Bustos', 40],
             [48, 'preventivo', 'Revisión de los discos y de las copias de seguridad.', 'Ignacio Bustos', 15],
         ];
         $usuarios = User::pluck('id', 'name');
@@ -357,12 +372,18 @@ class DatosDeEjemploSeeder extends Seeder
         $movimiento = $equipo->movimientos()->make([
             'tipo' => $tipo, 'fecha' => $this->dia($dias), 'ubicacion' => $ubicacion,
             'observaciones' => $observaciones, 'user_id' => User::where('name', $quien)->value('id'), 'usuario' => $quien,
-        ]);
+        ] + ($equipo->tipo === Equipo::TELEFONO ? $this->foto($equipo) : []));
         $movimiento->created_at = $this->dia($dias)->setTime(10, 30);
         $movimiento->save();
     }
 
-    /** Un movimiento del historial de un equipo de red, con la hora en que se registró. */
+    /** El área, el sector y el interno que guarda cada movimiento de un teléfono. */
+    private function foto(Equipo $equipo): array
+    {
+        return ['area' => $equipo->area->nombre, 'sector' => $equipo->sector->nombre, 'interno' => $equipo->interno];
+    }
+
+    /** Un movimiento del historial de un equipo de red o de un teléfono, con la hora en que se registró. */
     private function registro(Equipo $equipo, string $tipo, int $dias, string $hora, string $quien, array $datos): void
     {
         $movimiento = $equipo->movimientos()->make($datos + [

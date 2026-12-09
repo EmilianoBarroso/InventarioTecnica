@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Equipos\GuardarEquipoRequest;
+use App\Http\Resources\EquipoMovimientoResource;
 use App\Http\Resources\EquipoResource;
 use App\Http\Resources\MantenimientoResource;
 use App\Http\Resources\TonerResource;
 use App\Models\Equipo;
+use App\Models\EquipoMovimiento;
 use App\Models\Toner;
 use App\Services\Equipos\EquipoBase;
 use App\Services\Equipos\UbicacionService;
@@ -60,15 +62,24 @@ class EquipoController extends Controller
             // La lista muestra solo los activos; los de baja están en el Depósito.
             'equipos' => $this->deTipo($tipo, soloActivos: true),
             'enDeposito' => Equipo::deTipo($tipo)->deBaja()->count(),
-            // Las pestañas de los equipos de red muestran además cuántos hay en el Depósito de cada tipo.
-            'enDepositoPorClase' => $tipo === Equipo::RED
-                ? Equipo::deTipo($tipo)->deBaja()->groupBy('clasificacion')->selectRaw('clasificacion, count(*) as total')->pluck('total', 'clasificacion')
-                : [],
             // Para «Editar ubicación», desde la lista de equipos de red.
             'ubicaciones' => $tipo === Equipo::RED ? app(UbicacionService::class)->ubicaciones() : [],
             'sugerencias' => $this->sugerencias($tipo),
             // La ventana de mantenimiento sugiere componentes de todas las PC cargadas, también las del Depósito.
             'pcs' => $tipo === Equipo::PC ? $this->deTipo($tipo) : [],
+        ]);
+    }
+
+    /** El historial de todos los teléfonos, el más reciente primero. */
+    public function historial(string $tipo): Response
+    {
+        return Inertia::render('equipos/HistorialTelefonos', [
+            'movimientos' => EquipoMovimientoResource::collection(
+                EquipoMovimiento::whereRelation('equipo', 'tipo', $tipo)
+                    ->orderByDesc('fecha')->orderByDesc('created_at')->orderByDesc('id')->get(),
+            ),
+            // También los del Depósito: se les pueden registrar intervenciones.
+            'telefonos' => $this->deTipo($tipo),
         ]);
     }
 
@@ -87,9 +98,12 @@ class EquipoController extends Controller
     public function show(Equipo $equipo, string $tipo): Response
     {
         $equipo = $this->delTipo($tipo, $equipo);
-        // La ficha muestra solo los últimos movimientos, y cuántos hay en total.
-        $equipo->load(['ultimaBaja', 'movimientos' => fn ($consulta) => $consulta->limit(self::MOVIMIENTOS_EN_FICHA)])
-            ->loadCount('movimientos');
+        // La ficha muestra solo los últimos movimientos, y cuántos hay en total. En los teléfonos, el historial completo.
+        $equipo->load(['ultimaBaja', 'movimientos' => function ($consulta) use ($tipo) {
+            if ($tipo !== Equipo::TELEFONO) {
+                $consulta->limit(self::MOVIMIENTOS_EN_FICHA);
+            }
+        }])->loadCount('movimientos');
 
         return Inertia::render('equipos/FichaEquipo', [
             'tipo' => $tipo,
@@ -116,10 +130,10 @@ class EquipoController extends Controller
         return redirect(TiposEquipo::ruta($equipo->tipo).'/'.$equipo->id);
     }
 
-    public function update(Equipo $equipo): RedirectResponse
+    public function update(Request $request, Equipo $equipo): RedirectResponse
     {
         $datos = GuardarEquipoRequest::para($equipo->tipo)->datos();
-        EquipoBase::para($equipo->tipo)->actualizar($equipo, $datos);
+        EquipoBase::para($equipo->tipo)->actualizar($equipo, $datos, $request->user());
 
         return redirect(TiposEquipo::ruta($equipo->tipo).'/'.$equipo->id);
     }
@@ -150,6 +164,14 @@ class EquipoController extends Controller
     public function baja(Request $request, Equipo $equipo): RedirectResponse
     {
         EquipoBase::para($equipo->tipo)->darDeBaja($equipo, $request->all(), $request->user());
+
+        return back();
+    }
+
+    /** «Registrar intervención» (teléfonos). */
+    public function intervencion(Request $request, Equipo $equipo): RedirectResponse
+    {
+        EquipoBase::para($equipo->tipo)->registrarIntervencion($equipo, $request->all(), $request->user());
 
         return back();
     }

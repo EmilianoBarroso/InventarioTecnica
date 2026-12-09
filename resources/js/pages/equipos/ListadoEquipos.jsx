@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from '@/lib/navegacion'
 import ModalBaja from '@/components/equipos/ModalBaja'
+import ModalIntervencion from '@/components/equipos/ModalIntervencion'
 import ModalReparada from '@/components/equipos/ModalReparada'
 import ModalReparacion from '@/components/equipos/ModalReparacion'
 import ModalMantenimiento from '@/components/mantenimiento/ModalMantenimiento'
@@ -19,7 +20,7 @@ import { paginar, useFiltros } from '@/hooks/useFiltros'
 import { esServidor, estaEnReparacion, ubicacion } from '@/lib/equipo'
 import { columnaArea, columnaUbicacionServidor } from '@/lib/tipos/comun'
 import { fechaMedia } from '@/lib/fechas'
-import { configDe, pluralMin, TIPOS } from '@/lib/tipos'
+import { configDe, conMantenimiento, pluralMin, TIPOS } from '@/lib/tipos'
 import { cn, coincide, normalizar, sugerir, unicos } from '@/lib/utils'
 import ListadoRed from './ListadoRed'
 
@@ -76,6 +77,12 @@ function DetalleEstado({ motivo: motivoGuardado, fecha }) {
   )
 }
 
+/** Lo que se busca de un equipo; en teléfonos, también el área y el sector. */
+function buscables(config, e) {
+  const datos = [e.nombre, e.numero_inventario, e.ip, e.marca, e.modelo, e.interno]
+  return config.buscaPorUbicacion ? [...datos, e.area, e.sector] : datos
+}
+
 /** Listado de un tipo de equipo. Los equipos de red tienen su propia lista, con pestañas por tipo (`ListadoRed`). */
 export default function ListadoEquipos(props) {
   return props.tipo === 'red' ? <ListadoRed {...props} /> : <Listado {...props} />
@@ -85,6 +92,8 @@ function Listado({ tipo, equipos: datos, enDeposito = 0 }) {
   const config = TIPOS[tipo]
   const esPc = tipo === 'pc'
   const esImpresora = tipo === 'impresora'
+  const esTelefono = tipo === 'telefono'
+  const mantiene = conMantenimiento(config)
   // Las PC se mandan a reparación a mano; las impresoras quedan en reparación al registrar su envío al proveedor.
   const conReparacion = esPc || esImpresora
   const titulo = config.titulo ?? config.plural
@@ -96,6 +105,7 @@ function Listado({ tipo, equipos: datos, enDeposito = 0 }) {
   const [aDarDeBaja, setADarDeBaja] = useState(null)
   const [aReparar, setAReparar] = useState(null)
   const [aMarcarReparada, setAMarcarReparada] = useState(null)
+  const [aIntervenir, setAIntervenir] = useState(null)
 
   const equipos = useMemo(() => datos ?? [], [datos])
 
@@ -123,12 +133,12 @@ function Listado({ tipo, equipos: datos, enDeposito = 0 }) {
     () =>
       deLaClase.filter(
         (e) =>
-          coincide(f.q, e.nombre, e.numero_inventario, e.ip, e.marca, e.modelo, e.interno, e.sistema_operativo) &&
+          coincide(f.q, ...buscables(config, e), e.sistema_operativo) &&
           (!f.area || normalizar(e.area) === normalizar(f.area)) &&
           (!sector || normalizar(e.sector) === normalizar(sector)) &&
           (estado !== 'reparacion' || estaEnReparacion(e)),
       ),
-    [deLaClase, f.q, f.area, sector, estado],
+    [config, deLaClase, f.q, f.area, sector, estado],
   )
 
   // Mientras se escribe, se sugieren los equipos que ya están cargados; al elegir uno se abre su ficha.
@@ -137,7 +147,7 @@ function Listado({ tipo, equipos: datos, enDeposito = 0 }) {
       sugerir(
         equipos,
         f.q,
-        (e) => [e.nombre, e.numero_inventario, e.ip, e.marca, e.modelo, e.interno],
+        (e) => buscables(config, e),
         (e) => ({
           id: e.id,
           titulo: e.nombre,
@@ -145,7 +155,7 @@ function Listado({ tipo, equipos: datos, enDeposito = 0 }) {
           icono: config.icono,
         }),
       ),
-    [equipos, f.q, config.icono],
+    [config, equipos, f.q],
   )
 
   // En PC el detalle de la reparación reemplaza la columna del sistema operativo; en impresoras va en una columna aparte.
@@ -191,8 +201,8 @@ function Listado({ tipo, equipos: datos, enDeposito = 0 }) {
         acciones={
           <>
             {verDeposito}
-            <Button as={Link} to={`${config.ruta}/mantenimientos`} variante="contorno" forma="esquinas" icono="history">
-              Historial de mantenimiento
+            <Button as={Link} to={`${config.ruta}/${mantiene ? 'mantenimientos' : 'historial'}`} variante="contorno" forma="esquinas" icono="history">
+              {mantiene ? 'Historial de mantenimiento' : 'Historial'}
             </Button>
             {nueva}
           </>
@@ -214,7 +224,7 @@ function Listado({ tipo, equipos: datos, enDeposito = 0 }) {
             <Buscador
               value={f.q}
               onChange={(e) => setFiltro('q', e.target.value)}
-              placeholder={esPc ? 'Buscar…' : 'Nombre, N.º o IP…'}
+              placeholder={config.buscar ?? (esPc ? 'Buscar…' : 'Nombre, N.º o IP…')}
               aria-label={`Buscar en ${titulo}`}
               sugerencias={sugerencias}
               onElegir={(s) => navigate(`${config.ruta}/${s.id}`)}
@@ -284,7 +294,7 @@ function Listado({ tipo, equipos: datos, enDeposito = 0 }) {
             <Tabla etiqueta={`Listado de ${pluralMin(config)}`}>
               <thead>
                 <tr>
-                  <Th>{config.columnaNombre ?? config.singular.charAt(0).toUpperCase() + config.singular.slice(1)}</Th>
+                  {!config.sinNombre && <Th>{config.columnaNombre ?? config.singular.charAt(0).toUpperCase() + config.singular.slice(1)}</Th>}
                   {columnas.map((c) => (
                     <Th key={c.etiqueta} className={cn(c.centro && 'w-px text-center')} title={c.corta ? c.etiqueta : undefined}>
                       {c.insignia === 'sistema' && estado === 'reparacion' ? 'Qué le pasa' : (c.corta ?? c.etiqueta)}
@@ -299,6 +309,7 @@ function Listado({ tipo, equipos: datos, enDeposito = 0 }) {
               <tbody>
                 {items.map((e) => (
                   <Fila key={e.id}>
+                    {!config.sinNombre && (
                     <Td className="w-[26%] max-w-0">
                       <Link
                         to={`${config.ruta}/${e.id}`}
@@ -331,6 +342,7 @@ function Listado({ tipo, equipos: datos, enDeposito = 0 }) {
                         </Badge>
                       )}
                     </Td>
+                    )}
                     {columnas.map((c) => (
                       <Td
                         key={c.etiqueta}
@@ -348,6 +360,10 @@ function Listado({ tipo, equipos: datos, enDeposito = 0 }) {
                             <div className="truncate">{c.valor(e)}</div>
                             {c.detalle(e) && <div className="mt-0.5 truncate text-xs text-muted">{c.detalle(e)}</div>}
                           </div>
+                        ) : c.enlace ? (
+                          <Link to={`${config.ruta}/${e.id}`} className="rounded-md font-semibold text-title hover:underline">
+                            {c.valor(e)}
+                          </Link>
                         ) : c.insignia !== 'sistema' ? (
                           c.valor(e)
                         ) : estaEnReparacion(e) && estado === 'reparacion' ? (
@@ -369,7 +385,7 @@ function Listado({ tipo, equipos: datos, enDeposito = 0 }) {
                             En reparación
                           </Badge>
                         )}
-                        {!(esImpresora && estaEnReparacion(e)) && (
+                        {mantiene && !(esImpresora && estaEnReparacion(e)) && (
                           <Button
                             variante="suave"
                             forma="esquinas"
@@ -395,6 +411,7 @@ function Listado({ tipo, equipos: datos, enDeposito = 0 }) {
                         <MenuFila
                           etiqueta={`Más acciones de ${e.nombre}`}
                           items={[
+                            esTelefono && { etiqueta: 'Registrar intervención', icono: 'build', onClick: () => setAIntervenir(e) },
                             { etiqueta: 'Editar', icono: 'edit', a: `${config.ruta}/${e.id}/editar` },
                             conReparacion
                               ? estaEnReparacion(e)
@@ -448,19 +465,33 @@ function Listado({ tipo, equipos: datos, enDeposito = 0 }) {
         }}
       />
 
-      <ModalMantenimiento
-        abierto={Boolean(paraMantenimiento)}
-        onCerrar={() => setParaMantenimiento(null)}
-        equipo={paraMantenimiento}
-        onGuardado={() => {
-          toast.exito(
-            esImpresora
-              ? `Se registró el envío: «${paraMantenimiento.nombre}» quedó en reparación.`
-              : 'Se registró el mantenimiento.',
-          )
-          setParaMantenimiento(null)
-        }}
-      />
+      {mantiene && (
+        <ModalMantenimiento
+          abierto={Boolean(paraMantenimiento)}
+          onCerrar={() => setParaMantenimiento(null)}
+          equipo={paraMantenimiento}
+          onGuardado={() => {
+            toast.exito(
+              esImpresora
+                ? `Se registró el envío: «${paraMantenimiento.nombre}» quedó en reparación.`
+                : 'Se registró el mantenimiento.',
+            )
+            setParaMantenimiento(null)
+          }}
+        />
+      )}
+
+      {esTelefono && (
+        <ModalIntervencion
+          abierto={Boolean(aIntervenir)}
+          onCerrar={() => setAIntervenir(null)}
+          equipo={aIntervenir}
+          onGuardado={(equipo) => {
+            toast.exito(`Se registró la intervención de «${equipo.nombre}».`)
+            setAIntervenir(null)
+          }}
+        />
+      )}
     </Card>
   )
 }

@@ -23,7 +23,7 @@ function etiquetaDe(m) {
 }
 
 /** «anterior → nuevo». */
-function Cambio({ antes, ahora, mono }) {
+export function Cambio({ antes, ahora, mono }) {
   return (
     <div className={mono ? 'font-mono text-[13px] tabular-nums' : undefined}>
       <span className="text-muted">{antes || 'Sin indicar'}</span>

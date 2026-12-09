@@ -3,7 +3,6 @@
 namespace App\Services\Equipos;
 
 use App\Models\Area;
-use App\Models\Equipo;
 use App\Models\Sector;
 use App\Models\User;
 use App\Services\Concerns\ValidaDatos;
@@ -118,18 +117,18 @@ class UbicacionService
 
     /**
      * Pasa todos los equipos de la consulta al destino (lo crea si no existe).
-     * En los equipos de red el cambio queda además en su historial.
+     * En los equipos con historial (red y teléfonos) el cambio queda además registrado.
      */
     private function moverEquipos(HasMany $equipos, array $destino, ?User $usuario): void
     {
         $area = $this->area($destino['area']);
         $sector = $this->sector($area, $destino['sector']);
-        $deRed = (clone $equipos)->where('tipo', Equipo::RED)->with(['area', 'sector'])->get();
+        $conHistorial = (clone $equipos)->with(['area', 'sector'])->get()
+            ->filter(fn ($equipo) => EquipoBase::para($equipo->tipo)->llevaHistorial());
         $equipos->update(['area_id' => $area->id, 'sector_id' => $sector->id]);
 
-        $historial = app(RedService::class);
-        foreach ($deRed as $equipo) {
-            $historial->registrarTraslado($equipo, [
+        foreach ($conHistorial as $equipo) {
+            EquipoBase::para($equipo->tipo)->registrarTraslado($equipo, [
                 'area_anterior' => $equipo->area->nombre, 'sector_anterior' => $equipo->sector?->nombre,
                 'ubicacion_fisica_anterior' => $equipo->ubicacion_fisica,
                 'area' => $area->nombre, 'sector' => $sector->nombre,

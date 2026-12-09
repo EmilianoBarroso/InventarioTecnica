@@ -27,7 +27,7 @@ class DatosDeEjemploTest extends TestCase
 
         $this->assertDatabaseCount('equipos', 57);
         $this->assertDatabaseCount('toner', 6);
-        $this->assertDatabaseCount('mantenimientos', 17);
+        $this->assertDatabaseCount('mantenimientos', 15);
         $this->assertDatabaseCount('areas', 14);
         $this->assertDatabaseCount('users', 3);
         $this->assertSame(4, Equipo::deBaja()->count());
@@ -47,9 +47,11 @@ class DatosDeEjemploTest extends TestCase
         $this->seed(DatabaseSeeder::class);
 
         // Las cuatro bajas, el cambio de ubicación de una de ellas, la ida y la vuelta de una PC, el registro inicial de
-        // los 12 equipos de red y los 6 movimientos del router de administración.
-        $this->assertDatabaseCount('equipo_movimientos', 25);
-        $this->assertSame(12, EquipoMovimiento::where('tipo', EquipoMovimiento::INGRESO)->count());
+        // los 12 equipos de red y los 10 teléfonos, los 6 movimientos del router de administración, dos intervenciones y
+        // una modificación de teléfonos.
+        $this->assertDatabaseCount('equipo_movimientos', 38);
+        $this->assertSame(22, EquipoMovimiento::where('tipo', EquipoMovimiento::INGRESO)->count());
+        $this->assertSame(2, EquipoMovimiento::where('tipo', EquipoMovimiento::INTERVENCION)->count());
         $this->assertSame(7, Equipo::where('numero_inventario', 'RTR-0005')->firstOrFail()->movimientos()->count());
         $this->assertSame(1, EquipoMovimiento::where('tipo', EquipoMovimiento::UBICACION)->count());
         $volvio = EquipoMovimiento::where('tipo', EquipoMovimiento::ALTA)
@@ -178,10 +180,11 @@ class DatosDeEjemploTest extends TestCase
 
         foreach ([
             '/', '/pc', '/pc/1', '/pc/1/editar', '/pc/nuevo', '/pc/mantenimientos', '/impresoras', '/impresoras/25', '/telefonos',
-            '/telefonos/33', '/equipos-de-red', '/equipos-de-red/43', '/toner',
+            '/telefonos/33', '/telefonos/historial', '/equipos-de-red', '/equipos-de-red/43', '/toner',
         ] as $ruta) {
             $this->get($ruta)->assertOk();
         }
+        $this->get('/telefonos/mantenimientos')->assertNotFound();
     }
 
     public function test_restablecer_solo_funciona_en_un_entorno_local(): void

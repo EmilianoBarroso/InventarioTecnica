@@ -25,9 +25,11 @@ Inventario de equipos informáticos (Hospital Universitario). Aplicación **MVC 
 - **Unicidad y estados:**
   - N.º de inventario e IP son únicos entre **todos** los tipos; el interno solo entre teléfonos. La baja libera IP e interno, **no** el N.º de inventario.
   - Nunca se borra un equipo en uso: pasa a estado **baja** (se ve en `/deposito`, `Equipo::sinBaja()` filtra activos). «En reparación» sigue contando como **de alta**.
-  - Equipo de red (`tipo` `red`, ruta `/equipos-de-red`) **no tiene mantenimiento** (`TiposEquipo::conMantenimiento()`, `conMantenimiento: false` en JS).
+  - Equipo de red (`tipo` `red`, ruta `/equipos-de-red`) y teléfono **no tienen mantenimiento** (`TiposEquipo::conMantenimiento()`, `conMantenimiento: false` en JS).
   - Equipo de red: `clasificacion` `router` | `switch` | `access_point` (no se cambia al editar). Bocas en router y switch, Wi-Fi en router, `ubicacion_fisica` obligatoria en router y access point.
   - Equipo de red: lleva historial (`equipo_movimientos`). Al editar no cambian área, sector, ubicación física ni IP (`RedService::camposFijos()`): solo con «Editar ubicación» y «Cambiar IP», así queda registrado.
+  - Teléfono: interno, N.º de inventario, marca, modelo, IP, área y sector son obligatorios; no distingue analógico/IP. El nombre («Interno 2201») se arma solo.
+  - Teléfono: lleva historial (`equipo_movimientos`) con intervenciones, modificaciones de datos y cambios de área, sector o interno.
   - Servidor = PC (`tipo` `pc`) con `clasificacion` `servidor` (no se cambia al editar) y `ubicacion_fisica` obligatoria.
   - Ubicación: `Area` → `Sector` (ambos obligatorios; `UbicacionService` busca/crea ignorando mayúsculas y tildes).
 

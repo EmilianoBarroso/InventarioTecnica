@@ -8,6 +8,7 @@ use App\Http\Controllers\MantenimientoController;
 use App\Http\Controllers\TableroController;
 use App\Http\Controllers\TonerController;
 use App\Http\Controllers\UbicacionController;
+use App\Models\Equipo;
 use App\Support\TiposEquipo;
 use Illuminate\Support\Facades\Route;
 
@@ -37,6 +38,9 @@ Route::middleware('auth')->group(function () {
         Route::get("/$ruta/{equipo}/editar", [EquipoController::class, 'edit'])->whereNumber('equipo')->defaults('tipo', $tipo);
     }
 
+    // El historial de todos los teléfonos.
+    Route::get('/telefonos/historial', [EquipoController::class, 'historial'])->defaults('tipo', Equipo::TELEFONO);
+
     // Las direcciones de cuando la sección se llamaba «Routers».
     Route::redirect('/routers', '/equipos-de-red');
     Route::redirect('/routers/{equipo}', '/equipos-de-red/{equipo}')->whereNumber('equipo');
@@ -51,6 +55,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/equipos/{equipo}/ubicacion-deposito', [EquipoController::class, 'ubicacionDeposito']);
     Route::post('/equipos/{equipo}/ubicacion', [EquipoController::class, 'ubicacion']);
     Route::post('/equipos/{equipo}/ip', [EquipoController::class, 'ip']);
+    Route::post('/equipos/{equipo}/intervencion', [EquipoController::class, 'intervencion']);
     Route::post('/equipos/{equipo}/reparacion', [EquipoController::class, 'reparacion']);
     Route::delete('/equipos/{equipo}/reparacion', [EquipoController::class, 'reparada']);
 

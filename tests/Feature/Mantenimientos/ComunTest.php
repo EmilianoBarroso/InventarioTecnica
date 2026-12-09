@@ -8,30 +8,28 @@ use App\Models\User;
 use App\Services\Mantenimientos\ImpresoraMantenimientoService;
 use App\Services\Mantenimientos\MantenimientoBase;
 use App\Services\Mantenimientos\PcMantenimientoService;
-use App\Services\Mantenimientos\TelefonoMantenimientoService;
 use Illuminate\Support\Carbon;
 
-/** Reglas comunes del mantenimiento de los cuatro equipos (`MantenimientoBase`). */
+/** Reglas comunes del mantenimiento de las PC y las impresoras (`MantenimientoBase`). */
 class ComunTest extends MantenimientoTestCase
 {
     public function test_cada_tipo_tiene_su_service_de_mantenimiento(): void
     {
         $this->assertInstanceOf(PcMantenimientoService::class, MantenimientoBase::para(Equipo::PC));
         $this->assertInstanceOf(ImpresoraMantenimientoService::class, MantenimientoBase::para(Equipo::IMPRESORA));
-        $this->assertInstanceOf(TelefonoMantenimientoService::class, MantenimientoBase::para(Equipo::TELEFONO));
     }
 
-    public function test_registra_mantenimientos_de_telefonos(): void
+    public function test_no_se_registran_mantenimientos_a_un_telefono(): void
     {
         $telefono = Equipo::create([
             'tipo' => Equipo::TELEFONO, 'nombre' => 'Interno 2201', 'numero_inventario' => 'TEL-1', 'interno' => '2201',
-            'tipo_telefono' => 'analogico', 'estado' => Equipo::ALTA, 'area_id' => $this->pc->area_id,
+            'estado' => Equipo::ALTA, 'area_id' => $this->pc->area_id,
         ]);
 
-        $this->post('/mantenimientos', $this->datos(['equipo_id' => $telefono->id, 'tipo_equipo' => 'telefono']))->assertSessionHasNoErrors();
+        $this->post('/mantenimientos', $this->datos(['equipo_id' => $telefono->id, 'tipo_equipo' => 'telefono']))
+            ->assertSessionHasErrors(['equipo_id' => 'Los teléfonos no tienen mantenimiento.']);
 
-        $this->assertDatabaseCount('mantenimientos', 1);
-        $this->assertSame(Equipo::ALTA, $telefono->fresh()->estado, 'solo las impresoras quedan en reparación');
+        $this->assertDatabaseCount('mantenimientos', 0);
     }
 
     public function test_no_se_registran_mantenimientos_a_un_equipo_de_red(): void

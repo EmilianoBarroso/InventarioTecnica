@@ -31,6 +31,9 @@ export const equiposApi = {
   /** «Cambiar IP» de un equipo de red; queda en su historial. */
   cambiarIp: (id, datos) => enviar('post', `/equipos/${id}/ip`, datos),
 
+  /** «Registrar intervención» de un teléfono; queda en su historial. */
+  registrarIntervencion: (id, datos) => enviar('post', `/equipos/${id}/intervencion`, datos),
+
   /** Manda una PC a reparación: sigue en el inventario, de alta, pero fuera de servicio por ahora. */
   enviarAReparacion: (id, datos) => enviar('post', `/equipos/${id}/reparacion`, datos),
 

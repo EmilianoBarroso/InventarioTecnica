@@ -3,7 +3,6 @@
 namespace App\Http\Resources;
 
 use App\Models\Equipo;
-use App\Models\EquipoMovimiento;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -19,8 +18,6 @@ class EquipoResource extends JsonResource
     {
         $e = $this->resource;
         $fecha = fn ($f) => $f?->toDateString() ?? '';
-        // Vacío cuando no se sabe quién fue (las bajas anteriores al registro de movimientos).
-        $quien = fn (?EquipoMovimiento $m) => ! $m || $m->usuario === EquipoMovimiento::SIN_REGISTRAR ? '' : $m->usuario;
 
         return [
             'id' => $e->id,
@@ -36,7 +33,6 @@ class EquipoResource extends JsonResource
             'puertos' => (string) ($e->puertos ?? ''),
             'wifi' => $e->wifi === null ? '' : ($e->wifi ? 'si' : 'no'),
             'sistema_operativo' => $e->sistema_operativo ?? '',
-            'tipo_telefono' => $e->tipo_telefono ?? '',
             'interno' => $e->interno ?? '',
             'area' => $e->area->nombre,
             'sector' => $e->sector?->nombre ?? '',
@@ -55,26 +51,9 @@ class EquipoResource extends JsonResource
             'observacion_baja' => $e->observacion_baja ?? '',
             'ubicacion_deposito' => $e->ubicacion_deposito ?? '',
             // Solo en el Depósito y en la ficha.
-            'responsable_baja' => $this->when($e->relationLoaded('ultimaBaja'), fn () => $quien($e->ultimaBaja)),
-            // Solo en la ficha: los últimos movimientos y cuántos hay en total.
-            'movimientos' => $this->whenLoaded('movimientos', fn () => $e->movimientos->map(fn ($m) => [
-                'id' => $m->id,
-                'tipo' => $m->tipo,
-                'fecha' => $fecha($m->fecha),
-                'ubicacion' => $m->ubicacion ?? '',
-                'area' => $m->area ?? '',
-                'sector' => $m->sector ?? '',
-                // Solo en el historial de los equipos de red: la hora y lo que había antes y después.
-                'hora' => $m->created_at?->format('H:i') ?? '',
-                'area_anterior' => $m->area_anterior ?? '',
-                'sector_anterior' => $m->sector_anterior ?? '',
-                'ubicacion_fisica' => $m->ubicacion_fisica ?? '',
-                'ubicacion_fisica_anterior' => $m->ubicacion_fisica_anterior ?? '',
-                'ip' => $m->ip ?? '',
-                'ip_anterior' => $m->ip_anterior ?? '',
-                'observaciones' => $m->observaciones ?? '',
-                'usuario' => $quien($m),
-            ])->values()),
+            'responsable_baja' => $this->when($e->relationLoaded('ultimaBaja'), fn () => EquipoMovimientoResource::quien($e->ultimaBaja)),
+            // Solo en la ficha: los últimos movimientos (en los teléfonos, todos) y cuántos hay en total.
+            'movimientos' => $this->whenLoaded('movimientos', fn () => EquipoMovimientoResource::collection($e->movimientos)->resolve($request)),
             'movimientos_total' => $this->whenCounted('movimientos'),
             'fecha_reparacion' => $fecha($e->fecha_reparacion),
             'motivo_reparacion' => $e->motivo_reparacion ?? '',

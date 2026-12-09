@@ -32,7 +32,6 @@ abstract class MantenimientoBase
         return app(match ($tipo) {
             Equipo::PC => PcMantenimientoService::class,
             Equipo::IMPRESORA => ImpresoraMantenimientoService::class,
-            Equipo::TELEFONO => TelefonoMantenimientoService::class,
         });
     }
 

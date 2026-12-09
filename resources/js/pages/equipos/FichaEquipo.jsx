@@ -3,9 +3,11 @@ import { useEffect, useState } from 'react'
 import AccionesRapidas from '@/components/equipos/AccionesRapidas'
 import ConfirmarEliminacion from '@/components/equipos/ConfirmarEliminacion'
 import HistorialMovimientos from '@/components/equipos/HistorialMovimientos'
+import HistorialTelefono from '@/components/equipos/HistorialTelefono'
 import ModalBaja from '@/components/equipos/ModalBaja'
 import ModalCambiarIp from '@/components/equipos/ModalCambiarIp'
 import ModalCambiarUbicacion from '@/components/equipos/ModalCambiarUbicacion'
+import ModalIntervencion from '@/components/equipos/ModalIntervencion'
 import ModalReparada from '@/components/equipos/ModalReparada'
 import ModalReparacion from '@/components/equipos/ModalReparacion'
 import MovimientosDeposito from '@/components/equipos/MovimientosDeposito'
@@ -26,7 +28,7 @@ import { fechaLarga } from '@/lib/fechas'
 import { Link } from '@/lib/navegacion'
 import { configDe, conMantenimiento, generoDe } from '@/lib/tipos'
 
-/** Baja hasta «Historial de movimientos». */
+/** Baja hasta el historial (de movimientos o del teléfono). */
 function verHistorial() {
   const tarjeta = document.getElementById('historial')
   tarjeta?.scrollIntoView({ behavior: 'smooth' })
@@ -34,14 +36,15 @@ function verHistorial() {
 }
 
 /**
- * Ficha de un equipo de cualquier tipo, con su historial de mantenimiento. Los equipos de red no tienen: muestran su
- * historial de movimientos y, estando de alta, «Acciones rápidas».
+ * Ficha de un equipo de cualquier tipo, con su historial de mantenimiento. Los equipos de red y los teléfonos no
+ * tienen: muestran su propio historial y «Acciones rápidas» (los de red, solo estando de alta).
  */
 export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
   const config = configDe(tipo, equipo)
   const esPc = tipo === 'pc'
   const esImpresora = tipo === 'impresora'
   const esRed = tipo === 'red'
+  const esTelefono = tipo === 'telefono'
   const mantiene = conMantenimiento(config)
   const toast = useToast()
   const administrador = Boolean(usePage().props.auth.user?.administrador)
@@ -54,6 +57,7 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
   const [confirmandoReparada, setConfirmandoReparada] = useState(false)
   const [moviendo, setMoviendo] = useState(false)
   const [cambiandoIp, setCambiandoIp] = useState(false)
+  const [interviniendo, setInterviniendo] = useState(false)
 
   // Desde «Ver historial» de la lista se llega con #historial.
   useEffect(() => {
@@ -85,14 +89,17 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
   const cambiarEstado = deBaja
     ? { etiqueta: 'Volver a dar de alta', icono: 'unarchive', onClick: () => setVolviendoAlta(true) }
     : { etiqueta: 'Dar de baja', icono: 'archive', onClick: () => setDandoDeBaja(true) }
-  // Lo propio de los equipos de red de alta: va en «Acciones rápidas» y en «Más opciones».
-  const rapidas = esRed && !deBaja
-    ? [
-        { etiqueta: 'Ver historial', icono: 'history', onClick: verHistorial },
-        { etiqueta: 'Editar ubicación', icono: 'edit_location_alt', onClick: () => setMoviendo(true) },
-        { etiqueta: 'Cambiar IP', icono: 'lan', onClick: () => setCambiandoIp(true) },
-      ]
-    : []
+  // Lo propio de los equipos de red de alta y de los teléfonos: va en «Acciones rápidas» y en el menú.
+  const historial = { etiqueta: 'Ver historial', icono: 'history', onClick: verHistorial }
+  const rapidas = esTelefono
+    ? [{ etiqueta: 'Registrar intervención', icono: 'build', onClick: () => setInterviniendo(true) }, historial]
+    : esRed && !deBaja
+      ? [
+          historial,
+          { etiqueta: 'Editar ubicación', icono: 'edit_location_alt', onClick: () => setMoviendo(true) },
+          { etiqueta: 'Cambiar IP', icono: 'lan', onClick: () => setCambiandoIp(true) },
+        ]
+      : []
   const acciones = [
     !esRed && { etiqueta: 'Editar', icono: 'edit', a: `${config.ruta}/${equipo.id}/editar` },
     ...rapidas,
@@ -218,6 +225,8 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
 
       {esRed ? (
         <HistorialMovimientos movimientos={equipo.movimientos} total={equipo.movimientos_total} />
+      ) : esTelefono ? (
+        <HistorialTelefono movimientos={equipo.movimientos} />
       ) : (
         equipo.movimientos_total > 0 && <MovimientosDeposito movimientos={equipo.movimientos} total={equipo.movimientos_total} />
       )}
@@ -243,6 +252,18 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
             }}
           />
         </>
+      )}
+
+      {esTelefono && (
+        <ModalIntervencion
+          abierto={interviniendo}
+          onCerrar={() => setInterviniendo(false)}
+          equipo={equipo}
+          onGuardado={() => {
+            toast.exito(`Se registró la intervención de «${equipo.nombre}».`)
+            setInterviniendo(false)
+          }}
+        />
       )}
 
       <ConfirmarEliminacion

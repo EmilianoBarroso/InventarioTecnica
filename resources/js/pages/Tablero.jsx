@@ -13,7 +13,7 @@ import { usePagina } from '@/hooks/contexto'
 import { CLASIFICACIONES_RED, esServidor, estaDeBaja, estaEnReparacion, tipoDeRed, ubicacion } from '@/lib/equipo'
 import { fechaMedia } from '@/lib/fechas'
 import { Link, useLocation } from '@/lib/navegacion'
-import { LISTA_TIPOS, TIPOS, TIPOS_TELEFONO, configDe, pluralMin } from '@/lib/tipos'
+import { LISTA_TIPOS, TIPOS, configDe, pluralMin } from '@/lib/tipos'
 import { estaBajo } from '@/lib/toner'
 import { cn, normalizar } from '@/lib/utils'
 
@@ -159,22 +159,16 @@ const DETALLE = {
     anioTitulo: 'Teléfonos cargados por mes, en los últimos 12 meses',
     unidad: ['teléfono', 'teléfonos'],
     vacio: 'Todavía no hay teléfonos cargados',
-    vacioAyuda: 'Cuando cargues teléfonos, acá vas a ver en qué áreas están y cuáles son IP.',
-    columna: {
-      titulo: 'Tipo',
-      celda: (e) => TIPOS_TELEFONO.find((t) => t.valor === e.tipo_telefono)?.etiqueta ?? '—',
-    },
-    tarjetas: (equipos) => [
+    vacioAyuda: 'Cuando cargues teléfonos, acá vas a ver en qué áreas están y qué interno tienen.',
+    // La ubicación tiene su propia columna: no se repite debajo del interno.
+    columna: { titulo: 'Área asignada', celda: ubicacion, esUbicacion: true },
+    tarjetas: (_equipos, _toners, deBaja) => [
       {
-        numero: equipos.filter((e) => e.tipo_telefono === 'ip').length,
-        etiqueta: 'Teléfonos IP',
-        ayuda: 'Con dirección en la red',
-        tono: 'exito',
-      },
-      {
-        numero: equipos.filter((e) => e.tipo_telefono !== 'ip').length,
-        etiqueta: 'Teléfonos analógicos',
-        ayuda: 'Sin dirección de red',
+        numero: deBaja,
+        etiqueta: 'En el Depósito',
+        ayuda: 'Fuera del inventario, con su historial',
+        tono: deBaja ? 'aviso' : 'neutro',
+        a: '/deposito?tipo=telefono',
       },
     ],
   },
@@ -346,7 +340,7 @@ export default function Tablero() {
                                   {esServidor(e) && <ServidorBadge className="ml-1.5 align-middle" />}
                                 </>
                               }
-                              detalle={`N.º ${e.numero_inventario} · ${ubicacion(e)}`}
+                              detalle={[`N.º ${e.numero_inventario}`, !detalle.columna.esUbicacion && ubicacion(e)].filter(Boolean).join(' · ')}
                             />
                           </Link>
                         </Td>

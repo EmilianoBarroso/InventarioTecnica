@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Un movimiento de un equipo (`created_at`: cuándo se registró). No se edita ni se pisa. Todos tienen los del Depósito;
- * los equipos de red, además, su registro inicial y sus cambios de ubicación y de IP.
+ * los equipos de red, además, su registro inicial y sus cambios de ubicación y de IP; los teléfonos, su registro
+ * inicial, sus cambios de asignación, sus intervenciones y las modificaciones de sus datos.
  */
 class EquipoMovimiento extends Model
 {
@@ -17,14 +18,20 @@ class EquipoMovimiento extends Model
 
     public const ALTA = 'alta';
 
-    /** Solo equipos de red: el registro inicial. */
+    /** Equipos de red y teléfonos: el registro inicial. */
     public const INGRESO = 'ingreso';
 
-    /** Solo equipos de red: cambio de área, sector o ubicación física. */
+    /** Cambio de área, sector o ubicación física (en los teléfonos, también de interno). */
     public const TRASLADO = 'traslado';
 
     /** Solo equipos de red: cambio de IP. */
     public const IP = 'ip';
+
+    /** Solo teléfonos: lo que se le hizo. */
+    public const INTERVENCION = 'intervencion';
+
+    /** Solo teléfonos: se editaron los datos del aparato. */
+    public const MODIFICACION = 'modificacion';
 
     /** El `usuario` de las bajas anteriores al registro de movimientos. */
     public const SIN_REGISTRAR = 'Sin registrar';
@@ -34,6 +41,7 @@ class EquipoMovimiento extends Model
     protected $fillable = [
         'equipo_id', 'tipo', 'fecha', 'ubicacion', 'area', 'sector', 'observaciones', 'user_id', 'usuario',
         'area_anterior', 'sector_anterior', 'ubicacion_fisica', 'ubicacion_fisica_anterior', 'ip', 'ip_anterior',
+        'interno', 'interno_anterior', 'cambios',
     ];
 
     protected function casts(): array

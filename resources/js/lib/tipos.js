@@ -10,7 +10,6 @@ import { normalizar } from './utils'
 // historial de mantenimiento y las validaciones, así no hay una copia de cada pantalla por tipo.
 
 export { OPCIONES_MANTENIMIENTO, TIPOS_MANTENIMIENTO } from './tipos/comun'
-export { TIPOS_TELEFONO } from './tipos/telefono'
 
 const vacio = (v) => !String(v ?? '').trim()
 
@@ -28,7 +27,7 @@ export function configDe(tipo, equipo) {
   return TIPOS[tipo]
 }
 
-/** Los equipos de red no tienen mantenimiento (ver `TiposEquipo::conMantenimiento()`). */
+/** Los teléfonos y los equipos de red no tienen mantenimiento (ver `TiposEquipo::conMantenimiento()`). */
 export const conMantenimiento = (config) => config.conMantenimiento !== false
 
 /** «de la PC», «del servidor». */

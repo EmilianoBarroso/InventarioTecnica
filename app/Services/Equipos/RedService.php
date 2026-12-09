@@ -56,7 +56,7 @@ class RedService extends EquipoBase
         return $limpio;
     }
 
-    protected function llevaHistorial(): bool
+    public function llevaHistorial(): bool
     {
         return true;
     }
@@ -120,14 +120,6 @@ class RedService extends EquipoBase
 
             return $equipo;
         });
-    }
-
-    /** El movimiento de un cambio de ubicación. También cuando el equipo se mueve porque se elimina su área o sector. */
-    public function registrarTraslado(Equipo $equipo, array $datos, ?User $usuario): void
-    {
-        $this->registrarMovimiento($equipo, EquipoMovimiento::TRASLADO, $datos + [
-            'ubicacion_fisica' => $equipo->ubicacion_fisica,
-        ], $usuario);
     }
 
     /**
