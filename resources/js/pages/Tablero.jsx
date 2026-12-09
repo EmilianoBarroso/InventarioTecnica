@@ -1,53 +1,29 @@
 import { router, usePage } from '@inertiajs/react'
 import { useMemo, useState } from 'react'
 import GraficoMensual from '@/components/GraficoMensual'
+import IndicadoresToner from '@/components/toner/IndicadoresToner'
+import { ModalCompra } from '@/components/toner/ModalesToner'
+import RankingModelos from '@/components/toner/RankingModelos'
+import RequierenReposicion from '@/components/toner/RequierenReposicion'
 import Alert from '@/components/ui/Alert'
 import { ServidorBadge, SistemaBadge } from '@/components/ui/Badge'
 import Button from '@/components/ui/Button'
 import { Card, CardHeader } from '@/components/ui/Card'
 import { Vacio } from '@/components/ui/Estados'
 import Icon from '@/components/ui/Icon'
+import Indicador, { BASE_TARJETA } from '@/components/ui/Indicador'
 import Segmented from '@/components/ui/Segmented'
 import { Fila, Principal, Tabla, Td, Th } from '@/components/ui/Tabla'
-import { usePagina } from '@/hooks/contexto'
+import { usePagina, useToast } from '@/hooks/contexto'
 import { CLASIFICACIONES_RED, esServidor, estaDeBaja, estaEnReparacion, tipoDeRed, ubicacion } from '@/lib/equipo'
 import { fechaMedia } from '@/lib/fechas'
 import { Link, useLocation } from '@/lib/navegacion'
+import { moneda, numero } from '@/lib/numeros'
 import { LISTA_TIPOS, TIPOS, configDe, pluralMin } from '@/lib/tipos'
 import { estaBajo } from '@/lib/toner'
 import { cn, normalizar } from '@/lib/utils'
 
 const AREAS_VISIBLES = 8
-
-const TONOS_NUMERO = {
-  neutro: 'text-title',
-  exito: 'text-exito dark:text-[#7fdcb3]',
-  aviso: 'text-secondary-dark dark:text-secondary',
-  peligro: 'text-peligro dark:text-[#f8a59d]',
-}
-
-const BASE_TARJETA =
-  'block w-full rounded-2xl border border-line-soft bg-card p-5 text-left shadow-[0_1px_3px_rgba(0,40,74,0.06)] transition-colors dark:shadow-none'
-
-function Indicador({ numero, etiqueta, ayuda, tono = 'neutro', a, icono }) {
-  const contenido = (
-    <>
-      <div className="flex items-start justify-between gap-3">
-        <p className={cn('text-[34px] leading-none font-black tabular-nums', TONOS_NUMERO[tono])}>{numero}</p>
-        {icono && <Icon name={icono} size={22} className="text-muted" />}
-      </div>
-      <p className="mt-3 text-sm font-semibold text-title">{etiqueta}</p>
-      {ayuda && <p className="mt-0.5 text-xs text-muted">{ayuda}</p>}
-    </>
-  )
-  return a ? (
-    <Link to={a} className={cn(BASE_TARJETA, 'hover:border-primary-bright')}>
-      {contenido}
-    </Link>
-  ) : (
-    <div className={BASE_TARJETA}>{contenido}</div>
-  )
-}
 
 /** Tarjeta de arriba: se toca para ver el detalle de ese tipo de equipo acá mismo. */
 function TarjetaTipo({ tipo, cantidad, deBaja, activa, onElegir }) {
@@ -223,8 +199,10 @@ function porArea(equipos) {
 
 export default function Tablero() {
   usePagina({ titulo: 'Tablero', subtitulo: 'Cómo viene el inventario del hospital' })
-  const { equipos: datosEquipos, toners: datosToners } = usePage().props
+  const { equipos: datosEquipos, toners: datosToners, estadisticasToner } = usePage().props
+  const toast = useToast()
   const [vista, setVista] = useState('grafico')
+  const [compra, setCompra] = useState({ abierta: false, toner: null })
 
   // El tipo elegido vive en la dirección (?tipo=impresora): sobrevive a recargar y se puede compartir.
   const { search } = useLocation()
@@ -413,6 +391,51 @@ export default function Tablero() {
           </Card>
         )}
       </div>
+
+      {tipo === 'impresora' && (
+        <section aria-labelledby="toner-semestre" className="flex flex-col gap-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="toner-semestre" className="text-base font-black text-title">
+              Tóner · últimos 6 meses
+            </h2>
+            <Button as={Link} to="/toner/estadisticas" variante="contorno" forma="esquinas" tamano="sm" iconoFinal="arrow_forward">
+              Ver estadísticas
+            </Button>
+          </div>
+          <IndicadoresToner totales={estadisticasToner.totales} />
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            <RankingModelos
+              titulo="Modelos de mayor rendimiento"
+              icono="speed"
+              modelos={estadisticasToner.modelos}
+              valorDe={(m) => m.rendimiento}
+              formato={(v) => `${numero(v)} páginas`}
+              columna="Páginas por unidad"
+              vacio="Todavía no se reemplazó ningún tóner en este período."
+            />
+            <RankingModelos
+              titulo="Mejor costo por página"
+              icono="payments"
+              modelos={estadisticasToner.modelos}
+              valorDe={(m) => m.costo_por_pagina}
+              formato={(v) => moneda(v)}
+              columna="Costo por página"
+              orden={1}
+              vacio="Hace falta un tóner reemplazado y una compra para calcular el costo."
+            />
+          </div>
+          <RequierenReposicion modelos={estadisticasToner.reposicion} onComprar={(m) => setCompra({ abierta: true, toner: m })} />
+          <ModalCompra
+            abierto={compra.abierta}
+            onCerrar={() => setCompra((c) => ({ ...c, abierta: false }))}
+            toner={compra.toner}
+            onGuardado={(t, cantidad) => {
+              toast.exito(`Se registró la compra de ${cantidad} de ${t.marca} ${t.modelo}.`)
+              setCompra((c) => ({ ...c, abierta: false }))
+            }}
+          />
+        </section>
+      )}
     </div>
   )
 }
