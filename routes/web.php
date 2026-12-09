@@ -65,6 +65,9 @@ Route::middleware('auth')->group(function () {
     // El historial de todos los teléfonos.
     Route::get('/telefonos/historial', [EquipoController::class, 'historial'])->defaults('tipo', Equipo::TELEFONO);
 
+    // El historial de todos los equipos de red (routers, switches y access points juntos).
+    Route::get('/equipos-de-red/historial', [EquipoController::class, 'historialRed']);
+
     // Las direcciones de cuando la sección se llamaba «Routers».
     Route::redirect('/routers', '/equipos-de-red');
     Route::redirect('/routers/{equipo}', '/equipos-de-red/{equipo}')->whereNumber('equipo');

@@ -112,6 +112,18 @@ class EquipoController extends Controller
         ]);
     }
 
+    /** El historial de todos los equipos de red (también los del Depósito), el más reciente primero. */
+    public function historialRed(): Response
+    {
+        return Inertia::render('equipos/HistorialRed', [
+            'movimientos' => EquipoMovimientoResource::collection(
+                EquipoMovimiento::whereRelation('equipo', 'tipo', Equipo::RED)
+                    ->orderByDesc('fecha')->orderByDesc('created_at')->orderByDesc('id')->get(),
+            ),
+            'equipos' => $this->deTipo(Equipo::RED),
+        ]);
+    }
+
     public function create(string $tipo): Response
     {
         return Inertia::render('equipos/AltaEquipo', $this->datosDelFormulario($tipo) + ['equipo' => null]);

@@ -116,7 +116,14 @@ export default function ListadoRed({ equipos: datos }) {
           etiqueta="Tipo de equipo"
           valor={clasificacion}
           onCambiar={elegirPestana}
-          acciones={nuevo}
+          acciones={
+            <>
+              <Button as={Link} to={`${base.ruta}/historial`} variante="contorno" forma="esquinas" icono="history">
+                Historial
+              </Button>
+              {nuevo}
+            </>
+          }
           opciones={CLASIFICACIONES_RED.map(({ valor }) => ({
             valor,
             etiqueta: configDe('red', { clasificacion: valor }).plural,

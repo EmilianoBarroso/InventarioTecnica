@@ -6,7 +6,7 @@ import { Fila, Tabla, Td, Th } from '@/components/ui/Tabla'
 import { ubicacion } from '@/lib/equipo'
 import { fechaCorta } from '@/lib/fechas'
 
-const MOVIMIENTOS = {
+export const MOVIMIENTOS = {
   ingreso: { etiqueta: 'Registro inicial', tono: 'exito' },
   traslado: { etiqueta: 'Cambio de ubicación', tono: 'info' },
   ip: { etiqueta: 'Cambio de IP', tono: 'info' },
@@ -16,7 +16,7 @@ const MOVIMIENTOS = {
 }
 
 /** Un cambio de ubicación se llama según lo más grande que cambió. */
-function etiquetaDe(m) {
+export function etiquetaDe(m) {
   if (m.tipo === 'traslado' && m.area !== m.area_anterior) return 'Cambio de área'
   if (m.tipo === 'traslado' && m.sector !== m.sector_anterior) return 'Cambio de sector'
   return MOVIMIENTOS[m.tipo].etiqueta
@@ -34,7 +34,7 @@ export function Cambio({ antes, ahora, mono }) {
   )
 }
 
-function Detalle({ movimiento: m }) {
+export function Detalle({ movimiento: m }) {
   if (m.tipo === 'ip') return <Cambio antes={m.ip_anterior} ahora={m.ip} mono />
 
   if (m.tipo === 'traslado') {
