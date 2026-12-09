@@ -4,7 +4,9 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -17,8 +19,14 @@ class User extends Authenticatable
 
     public const USUARIO = 'usuario';
 
+    /** Lo que ve quien intenta ingresar (o sigue con la sesión abierta) con un usuario desactivado. */
+    public const AVISO_DESACTIVADO = 'Tu usuario está desactivado. Pedile al administrador que lo reactive.';
+
     /** Los roles y cómo se muestran (el pasante queda para más adelante). */
     public const ROLES = [self::ADMINISTRADOR => 'Administrador', self::USUARIO => 'Usuario'];
+
+    /** Un usuario nuevo está activo (igual que el valor por defecto de la columna). */
+    protected $attributes = ['activo' => true];
 
     /**
      * The attributes that are mass assignable.
@@ -29,6 +37,7 @@ class User extends Authenticatable
         'name',
         'email',
         'rol',
+        'activo',
         'password',
     ];
 
@@ -52,7 +61,19 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'activo' => 'boolean',
         ];
+    }
+
+    /** Los técnicos que pueden ingresar y elegirse en un mantenimiento. */
+    public function scopeActivos(Builder $consulta): Builder
+    {
+        return $consulta->where('activo', true);
+    }
+
+    public function mantenimientos(): HasMany
+    {
+        return $this->hasMany(Mantenimiento::class, 'tecnico_id');
     }
 
     public function esAdministrador(): bool

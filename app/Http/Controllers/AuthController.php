@@ -38,6 +38,14 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['general' => 'El correo o la contraseña no son correctos.']);
         }
 
+        if (! Auth::user()->activo) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            throw ValidationException::withMessages(['general' => User::AVISO_DESACTIVADO]);
+        }
+
         $request->session()->regenerate();
 
         return redirect()->intended('/');

@@ -299,6 +299,11 @@ export function CampoDescripcion({
 /** El técnico se elige de la lista de usuarios del sistema (`tecnicos`: [{ id, nombre }]); no se escribe un nombre. */
 export function CampoTecnico({ formulario, tecnicos }) {
   const opciones = (tecnicos ?? []).map((t) => ({ valor: String(t.id), etiqueta: t.nombre }))
+  // Al editar un registro de un técnico desactivado (que ya no está en la lista) se lo conserva como opción.
+  const { mantenimiento } = formulario
+  if (mantenimiento?.tecnico_id && !opciones.some((o) => o.valor === String(mantenimiento.tecnico_id))) {
+    opciones.push({ valor: String(mantenimiento.tecnico_id), etiqueta: `${mantenimiento.tecnico} (desactivado)` })
+  }
   const sinElegir = formulario.valores.tecnico_id === ''
   return (
     <Field

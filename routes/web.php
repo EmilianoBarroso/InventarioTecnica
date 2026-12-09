@@ -6,6 +6,7 @@ use App\Http\Controllers\DepositoController;
 use App\Http\Controllers\EquipoController;
 use App\Http\Controllers\MantenimientoController;
 use App\Http\Controllers\TableroController;
+use App\Http\Controllers\TecnicoController;
 use App\Http\Controllers\TonerController;
 use App\Http\Controllers\UbicacionController;
 use App\Models\Equipo;
@@ -22,6 +23,17 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/salir', [AuthController::class, 'salir']);
     Route::post('/restablecer', [DatosDeEjemploController::class, 'restablecer']);
+    Route::put('/mi-contrasena', [TecnicoController::class, 'miContrasena']);
+
+    // Técnicos: solo el administrador.
+    Route::middleware('can:administrar')->group(function () {
+        Route::get('/tecnicos', [TecnicoController::class, 'index']);
+        Route::post('/tecnicos', [TecnicoController::class, 'store']);
+        Route::put('/tecnicos/{user}', [TecnicoController::class, 'update'])->whereNumber('user');
+        Route::post('/tecnicos/{user}/desactivar', [TecnicoController::class, 'desactivar'])->whereNumber('user');
+        Route::post('/tecnicos/{user}/activar', [TecnicoController::class, 'activar'])->whereNumber('user');
+        Route::post('/tecnicos/{user}/contrasena', [TecnicoController::class, 'contrasena'])->whereNumber('user');
+    });
 
     Route::get('/', TableroController::class);
     Route::redirect('/equipos', '/pc');

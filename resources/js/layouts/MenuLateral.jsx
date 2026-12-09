@@ -5,6 +5,7 @@ import { IconButton } from '@/components/ui/Button'
 import Icon from '@/components/ui/Icon'
 import { Confirmar } from '@/components/ui/Modal'
 import { APP } from '@/config'
+import { useAuth } from '@/hooks/contexto'
 import { cn } from '@/lib/utils'
 import { enviar } from '@/services/http'
 
@@ -19,6 +20,11 @@ const SECCIONES = [
       { a: '/telefonos', etiqueta: 'Teléfonos', icono: 'call' },
       { a: '/deposito', etiqueta: 'Depósito', icono: 'warehouse' },
     ],
+  },
+  {
+    titulo: 'Administración',
+    soloAdministrador: true,
+    items: [{ a: '/tecnicos', etiqueta: 'Técnicos', icono: 'group' }],
   },
 ]
 
@@ -47,6 +53,8 @@ function Item({ a, etiqueta, icono, exacto, tambien = [] }) {
 /** Menú lateral azul. En pantallas chicas es un cajón que se abre con ☰. */
 export default function MenuLateral({ abierto, esEscritorio, onCerrar }) {
   const [confirmarReinicio, setConfirmarReinicio] = useState(false)
+  const { usuario } = useAuth()
+  const secciones = SECCIONES.filter((s) => !s.soloAdministrador || usuario.administrador)
 
   return (
     <>
@@ -70,7 +78,7 @@ export default function MenuLateral({ abierto, esEscritorio, onCerrar }) {
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-5">
-          {SECCIONES.map((seccion, i) => (
+          {secciones.map((seccion, i) => (
             <div key={seccion.titulo} className={cn(i > 0 && 'mt-5 border-t border-white/10 pt-5')}>
               <p className="mb-2 px-3 text-[11px] font-semibold tracking-[0.16em] text-white/60 uppercase">
                 {seccion.titulo}
