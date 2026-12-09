@@ -14,8 +14,7 @@ const SECCIONES = [
     items: [
       { a: '/', etiqueta: 'Tablero', icono: 'monitoring', exacto: true },
       { a: '/pc', etiqueta: 'PC y Servidores', icono: 'computer' },
-      { a: '/impresoras', etiqueta: 'Impresoras', icono: 'print' },
-      { a: '/toner', etiqueta: 'Tóner', icono: 'inventory_2' },
+      { a: '/impresoras', etiqueta: 'Impresoras y tóner', icono: 'print', tambien: ['/toner'] },
       { a: '/equipos-de-red', etiqueta: 'Equipos de red', icono: 'lan' },
       { a: '/telefonos', etiqueta: 'Teléfonos', icono: 'call' },
       { a: '/deposito', etiqueta: 'Depósito', icono: 'warehouse' },
@@ -23,10 +22,12 @@ const SECCIONES = [
   },
 ]
 
-function Item({ a, etiqueta, icono, exacto }) {
+function Item({ a, etiqueta, icono, exacto, tambien = [] }) {
   const { pathname } = useLocation()
-  // Activo en toda su sección (por ejemplo, «PC» también en /pc/12 y /pc/mantenimientos).
-  const activo = exacto ? pathname === a : pathname === a || pathname.startsWith(`${a}/`)
+  // Activo en toda su sección (por ejemplo, «PC» también en /pc/12 y /pc/mantenimientos); `tambien`: otras rutas
+  // que son parte de la misma sección (el tóner está dentro de «Impresoras y tóner»).
+  const enRuta = (ruta) => pathname === ruta || pathname.startsWith(`${ruta}/`)
+  const activo = exacto ? pathname === a : [a, ...tambien].some(enRuta)
   return (
     <Link
       to={a}

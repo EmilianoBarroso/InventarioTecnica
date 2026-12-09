@@ -24,7 +24,7 @@ class GuardarTonerRequest extends FormRequest
     {
         return [function (Validator $validator) {
             $toner = $this->route('toner');
-            $errores = app(TonerService::class)->errores($this->datos(), $toner instanceof Toner ? $toner->id : null);
+            $errores = app(TonerService::class)->errores($this->datos(), $toner instanceof Toner ? $toner : null);
             foreach ($errores as $campo => $mensaje) {
                 $validator->errors()->add($campo, $mensaje);
             }

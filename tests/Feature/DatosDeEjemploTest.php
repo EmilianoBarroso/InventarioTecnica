@@ -7,6 +7,8 @@ use App\Models\EquipoMovimiento;
 use App\Models\Mantenimiento;
 use App\Models\MantenimientoCambioFecha;
 use App\Models\MantenimientoComponente;
+use App\Models\Toner;
+use App\Models\TonerUtilizacion;
 use App\Models\User;
 use App\Support\ComponentesPrincipales;
 use App\Support\SistemasOperativos;
@@ -173,6 +175,26 @@ class DatosDeEjemploTest extends TestCase
         $this->assertSame(['Fuente 500 W', '', ''], [$fuente->detalle, $fuente->nombre, $fuente->modelo], 'los otros componentes siguen con texto libre');
     }
 
+    public function test_el_toner_de_ejemplo_tiene_compras_e_instalaciones_que_dan_el_stock(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $this->assertSame([4, 3, 1, 0, 6, 2], Toner::orderBy('id')->pluck('cantidad')->all());
+        foreach (Toner::all() as $toner) {
+            $compradas = (int) $toner->compras()->sum('cantidad');
+            $this->assertSame($toner->stock_inicial + $compradas - $toner->utilizaciones()->count(), $toner->cantidad, "stock de {$toner->modelo}");
+            $this->assertGreaterThan(0, $toner->compras()->min('precio_unitario'), 'toda compra tiene precio');
+        }
+        $this->assertSame(0, TonerUtilizacion::whereNull('equipo_id')->count());
+        $this->assertSame(7, TonerUtilizacion::whereNull('fecha_reemplazo')->count());
+        $this->assertSame(7, TonerUtilizacion::whereNull('fecha_reemplazo')->distinct('equipo_id')->count('equipo_id'), 'un registro abierto por impresora');
+        foreach (TonerUtilizacion::whereNull('fecha_reemplazo')->get() as $abierta) {
+            $this->assertSame($abierta->toner_id, $abierta->equipo->toner_id, 'la impresora usa el tóner de su registro abierto');
+        }
+        $enReparacion = Equipo::where('estado', Equipo::REPARACION)->where('tipo', Equipo::IMPRESORA)->first();
+        $this->assertSame(0, TonerUtilizacion::where('equipo_id', $enReparacion->id)->where('fecha_instalacion', '>=', $enReparacion->fecha_reparacion)->count());
+    }
+
     public function test_todas_las_pantallas_responden_con_los_datos_de_ejemplo(): void
     {
         $this->seed(DatabaseSeeder::class);
@@ -180,7 +202,7 @@ class DatosDeEjemploTest extends TestCase
 
         foreach ([
             '/', '/pc', '/pc/1', '/pc/1/editar', '/pc/nuevo', '/pc/mantenimientos', '/impresoras', '/impresoras/25', '/telefonos',
-            '/telefonos/33', '/telefonos/historial', '/equipos-de-red', '/equipos-de-red/43', '/toner',
+            '/telefonos/33', '/telefonos/historial', '/equipos-de-red', '/equipos-de-red/43', '/toner', '/toner/1',
         ] as $ruta) {
             $this->get($ruta)->assertOk();
         }

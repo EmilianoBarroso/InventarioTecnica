@@ -5,6 +5,7 @@ import ModalCambiarAsignacion from '@/components/equipos/ModalCambiarAsignacion'
 import ModalIntervencion from '@/components/equipos/ModalIntervencion'
 import ModalReparada from '@/components/equipos/ModalReparada'
 import ModalReparacion from '@/components/equipos/ModalReparacion'
+import PestanasImpresoras from '@/components/equipos/PestanasImpresoras'
 import ModalMantenimiento from '@/components/mantenimiento/ModalMantenimiento'
 import Badge, { ServidorBadge, SistemaBadge } from '@/components/ui/Badge'
 import Button from '@/components/ui/Button'
@@ -89,7 +90,7 @@ export default function ListadoEquipos(props) {
   return props.tipo === 'red' ? <ListadoRed {...props} /> : <Listado {...props} />
 }
 
-function Listado({ tipo, equipos: datos, enDeposito = 0 }) {
+function Listado({ tipo, equipos: datos, enDeposito = 0, cantidadToner = 0 }) {
   const config = TIPOS[tipo]
   const esPc = tipo === 'pc'
   const esImpresora = tipo === 'impresora'
@@ -97,7 +98,7 @@ function Listado({ tipo, equipos: datos, enDeposito = 0 }) {
   const mantiene = conMantenimiento(config)
   // Las PC se mandan a reparación a mano; las impresoras quedan en reparación al registrar su envío al proveedor.
   const conReparacion = esPc || esImpresora
-  const titulo = config.titulo ?? config.plural
+  const titulo = config.tituloLista ?? config.titulo ?? config.plural
   usePagina({ titulo, subtitulo: config.subtitulo })
   const toast = useToast()
   const navigate = useNavigate()
@@ -194,22 +195,24 @@ function Listado({ tipo, equipos: datos, enDeposito = 0 }) {
     </Button>
   )
 
+  const accionesDeLista = (
+    <>
+      {verDeposito}
+      <Button as={Link} to={`${config.ruta}/${mantiene ? 'mantenimientos' : 'historial'}`} variante="contorno" forma="esquinas" icono="history">
+        {mantiene ? 'Historial de mantenimiento' : 'Historial'}
+      </Button>
+      {nueva}
+    </>
+  )
+
   return (
     <Card>
-      <CardHeader
-        icono={config.icono}
-        titulo={titulo}
-        contador={deLaClase.length}
-        acciones={
-          <>
-            {verDeposito}
-            <Button as={Link} to={`${config.ruta}/${mantiene ? 'mantenimientos' : 'historial'}`} variante="contorno" forma="esquinas" icono="history">
-              {mantiene ? 'Historial de mantenimiento' : 'Historial'}
-            </Button>
-            {nueva}
-          </>
-        }
-      />
+      {/* El tóner está dentro de las impresoras: las dos pestañas van arriba. */}
+      {esImpresora ? (
+        <PestanasImpresoras activa="impresoras" cantidadImpresoras={deLaClase.length} cantidadToner={cantidadToner} acciones={accionesDeLista} />
+      ) : (
+        <CardHeader icono={config.icono} titulo={titulo} contador={deLaClase.length} acciones={accionesDeLista} />
+      )}
 
       {equipos.length === 0 ? (
         <Vacio

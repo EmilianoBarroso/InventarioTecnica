@@ -10,6 +10,7 @@ export const impresora = {
   ruta: '/impresoras',
   singular: 'impresora',
   plural: 'Impresoras',
+  tituloLista: 'Impresoras y tóner',
   articulo: 'la',
   nueva: 'Nueva impresora',
   editar: 'Editar impresora',

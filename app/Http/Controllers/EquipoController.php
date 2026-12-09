@@ -71,6 +71,8 @@ class EquipoController extends Controller
             // La lista muestra solo los activos; los de baja están en el Depósito.
             'equipos' => $this->deTipo($tipo, soloActivos: true),
             'enDeposito' => Equipo::deTipo($tipo)->deBaja()->count(),
+            // La cantidad de la pestaña «Tóner», que está junto a las impresoras.
+            'cantidadToner' => $tipo === Equipo::IMPRESORA ? Toner::count() : 0,
             // Para «Editar ubicación» (equipos de red) y «Cambiar asignación» (teléfonos), desde la lista.
             'ubicaciones' => in_array($tipo, [Equipo::RED, Equipo::TELEFONO], true) ? app(UbicacionService::class)->ubicaciones() : [],
             'telefonos' => $this->telefonos($tipo),

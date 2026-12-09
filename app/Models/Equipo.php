@@ -86,6 +86,18 @@ class Equipo extends Model
         return $this->belongsTo(Toner::class);
     }
 
+    /** Los tóner que se instalaron en esta impresora, el más reciente primero. */
+    public function utilizacionesToner(): HasMany
+    {
+        return $this->hasMany(TonerUtilizacion::class)->orderByDesc('fecha_instalacion')->orderByDesc('id');
+    }
+
+    /** El tóner instalado hoy (el registro sin fecha de reemplazo). */
+    public function utilizacionActual(): HasOne
+    {
+        return $this->hasOne(TonerUtilizacion::class)->ofMany(['id' => 'max'], fn (Builder $consulta) => $consulta->whereNull('fecha_reemplazo'));
+    }
+
     public function componentes(): HasMany
     {
         return $this->hasMany(Componente::class)->orderBy('orden');

@@ -1,10 +1,12 @@
 import { usePage } from '@inertiajs/react'
 import { useMemo, useState } from 'react'
-import { ModalMovimiento, ModalToner } from '@/components/toner/ModalesToner'
+import PestanasImpresoras from '@/components/equipos/PestanasImpresoras'
+import ModalInstalarToner from '@/components/toner/ModalInstalarToner'
+import { ModalCompra, ModalToner } from '@/components/toner/ModalesToner'
 import Badge from '@/components/ui/Badge'
 import Button from '@/components/ui/Button'
 import { Buscador } from '@/components/ui/Campos'
-import { Card, CardHeader } from '@/components/ui/Card'
+import { Card } from '@/components/ui/Card'
 import { Vacio } from '@/components/ui/Estados'
 import { MenuFila } from '@/components/ui/Menu'
 import { Confirmar } from '@/components/ui/Modal'
@@ -14,20 +16,24 @@ import { Fila, Principal, Tabla, Td, Th } from '@/components/ui/Tabla'
 import { POR_PAGINA } from '@/config'
 import { usePagina, useToast } from '@/hooks/contexto'
 import { paginar, useFiltros } from '@/hooks/useFiltros'
+import { Link, useNavigate } from '@/lib/navegacion'
+import { moneda, numero } from '@/lib/numeros'
 import { estaBajo } from '@/lib/toner'
 import { cn, coincide } from '@/lib/utils'
 import { tonerApi } from '@/services/toner'
 
 const FILTROS = { q: '', estado: 'todos' }
 
-/** Tóner: stock con mínimo, entradas y salidas, y aviso cuando queda por debajo del mínimo. */
+/** Tóner (pestaña de «Impresoras y tóner»): stock con compras y consumos, mínimo y último precio. */
 export default function Toner() {
-  usePagina({ titulo: 'Tóner', subtitulo: 'Stock de tóner y en qué impresoras se usa' })
+  usePagina({ titulo: 'Impresoras y tóner', subtitulo: 'Stock de tóner, sus compras y en qué impresoras se instala' })
   const toast = useToast()
-  const { toners: datos } = usePage().props
+  const navigate = useNavigate()
+  const { toners: datos, impresoras, cantidadImpresoras } = usePage().props
   const [f, setFiltro] = useFiltros(FILTROS)
   const [edicion, setEdicion] = useState({ abierta: false, toner: null })
-  const [movimiento, setMovimiento] = useState({ abierta: false, toner: null, tipo: 'entrada' })
+  const [compra, setCompra] = useState({ abierta: false, toner: null })
+  const [instalacion, setInstalacion] = useState({ abierta: false, toner: null })
   const [aEliminar, setAEliminar] = useState(null)
   const [eliminando, setEliminando] = useState(false)
 
@@ -64,14 +70,31 @@ export default function Toner() {
       Nuevo tóner
     </Button>
   )
+  const instalar = (
+    <Button
+      variante="contorno"
+      forma="esquinas"
+      icono="print"
+      onClick={() => setInstalacion({ abierta: true, toner: null })}
+      disabled={items.length === 0 || impresoras.length === 0}
+    >
+      Instalar tóner
+    </Button>
+  )
+  const acciones = (
+    <>
+      {instalar}
+      {nuevo}
+    </>
+  )
 
   return (
     <Card>
-      <CardHeader icono="inventory_2" titulo="Tóner" contador={items.length} acciones={nuevo} />
+      <PestanasImpresoras activa="toner" cantidadImpresoras={cantidadImpresoras} cantidadToner={items.length} acciones={acciones} />
 
       {items.length === 0 ? (
         <Vacio icono="inventory_2" titulo="Todavía no cargaste tóner" accion={nuevo}>
-          Cargá cada modelo con su cantidad y el mínimo que querés tener.
+          Cargá cada modelo con su stock inicial y el mínimo que querés tener.
         </Vacio>
       ) : (
         <>
@@ -105,7 +128,10 @@ export default function Toner() {
                 <tr>
                   <Th>Tóner</Th>
                   <Th className="text-right">Stock</Th>
+                  <Th className="text-right">Compradas</Th>
+                  <Th className="text-right">Consumidas</Th>
                   <Th className="text-right">Mínimo</Th>
+                  <Th className="text-right">Último precio</Th>
                   <Th>
                     <span className="sr-only">Acciones</span>
                   </Th>
@@ -116,7 +142,11 @@ export default function Toner() {
                   <Fila key={t.id}>
                     <Td>
                       <Principal
-                        titulo={`${t.marca} ${t.modelo}`}
+                        titulo={
+                          <Link to={`/toner/${t.id}`} className="rounded-md hover:underline">
+                            {t.marca} {t.modelo}
+                          </Link>
+                        }
                         detalle={
                           t.usado_en.length
                             ? `Sirve en: ${t.usado_en.map((i) => i.nombre).join(', ')}`
@@ -133,37 +163,41 @@ export default function Toner() {
                             estaBajo(t) ? 'text-peligro dark:text-[#f8a59d]' : 'text-title',
                           )}
                         >
-                          {t.cantidad}
+                          {numero(t.cantidad)}
                         </span>
                       </div>
                     </Td>
-                    <Td className="text-right tabular-nums">{t.minimo}</Td>
+                    <Td className="text-right tabular-nums">{numero(t.compradas)}</Td>
+                    <Td className="text-right tabular-nums">{numero(t.consumidas)}</Td>
+                    <Td className="text-right tabular-nums">{numero(t.minimo)}</Td>
+                    <Td className="text-right whitespace-nowrap tabular-nums">{moneda(t.ultimo_precio)}</Td>
                     <Td>
                       <div className="flex items-center justify-end gap-2">
                         <Button
                           variante="contorno"
                           forma="esquinas"
                           tamano="sm"
-                          icono="remove"
-                          disabled={t.cantidad === 0}
-                          onClick={() => setMovimiento({ abierta: true, toner: t, tipo: 'salida' })}
-                          aria-label={`Registrar salida de ${t.marca} ${t.modelo}`}
+                          icono="add"
+                          onClick={() => setCompra({ abierta: true, toner: t })}
+                          aria-label={`Registrar compra de ${t.marca} ${t.modelo}`}
                         >
-                          Salida
+                          Compra
                         </Button>
                         <Button
                           variante="contorno"
                           forma="esquinas"
                           tamano="sm"
-                          icono="add"
-                          onClick={() => setMovimiento({ abierta: true, toner: t, tipo: 'entrada' })}
-                          aria-label={`Registrar entrada de ${t.marca} ${t.modelo}`}
+                          icono="print"
+                          disabled={t.cantidad === 0 || impresoras.length === 0}
+                          onClick={() => setInstalacion({ abierta: true, toner: t })}
+                          aria-label={`Instalar ${t.marca} ${t.modelo} en una impresora`}
                         >
-                          Entrada
+                          Instalar
                         </Button>
                         <MenuFila
                           etiqueta={`Más acciones de ${t.marca} ${t.modelo}`}
                           items={[
+                            { etiqueta: 'Ver ficha', icono: 'visibility', onClick: () => navigate(`/toner/${t.id}`) },
                             { etiqueta: 'Editar', icono: 'edit', onClick: () => setEdicion({ abierta: true, toner: t }) },
                             'separador',
                             { etiqueta: 'Eliminar', icono: 'delete', peligro: true, onClick: () => setAEliminar(t) },
@@ -188,27 +222,29 @@ export default function Toner() {
         onGuardado={() => {
           toast.exito(edicion.toner ? 'Se guardó el tóner.' : 'Se agregó el tóner.')
           setEdicion({ abierta: false, toner: null })
-            }}
+        }}
       />
 
-      <ModalMovimiento
-        abierto={movimiento.abierta}
-        onCerrar={() => setMovimiento((m) => ({ ...m, abierta: false }))}
-        toner={movimiento.toner}
-        tipo={movimiento.tipo}
-        onGuardado={(guardado, cantidad) => {
-          const nombre = `${guardado.marca} ${guardado.modelo}`
-          if (movimiento.tipo === 'salida' && estaBajo(guardado)) {
-            toast.aviso(`Salida registrada. Quedan ${guardado.cantidad} de ${nombre}, por debajo del mínimo.`)
-          } else {
-            toast.exito(
-              movimiento.tipo === 'salida'
-                ? `Se registró la salida de ${cantidad} de ${nombre}.`
-                : `Se registró la entrada de ${cantidad} de ${nombre}.`,
-            )
-          }
-          setMovimiento((m) => ({ ...m, abierta: false }))
-            }}
+      <ModalCompra
+        abierto={compra.abierta}
+        onCerrar={() => setCompra((c) => ({ ...c, abierta: false }))}
+        toner={compra.toner}
+        onGuardado={(t, cantidad) => {
+          toast.exito(`Se registró la compra de ${cantidad} de ${t.marca} ${t.modelo}.`)
+          setCompra((c) => ({ ...c, abierta: false }))
+        }}
+      />
+
+      <ModalInstalarToner
+        abierto={instalacion.abierta}
+        onCerrar={() => setInstalacion((i) => ({ ...i, abierta: false }))}
+        impresoras={impresoras}
+        toners={items}
+        toner={instalacion.toner}
+        onGuardado={(impresora, toner) => {
+          toast.exito(`Se instaló ${toner.marca} ${toner.modelo} en «${impresora.nombre}».`)
+          setInstalacion((i) => ({ ...i, abierta: false }))
+        }}
       />
 
       <Confirmar
@@ -220,8 +256,8 @@ export default function Toner() {
         textoConfirmar="Eliminar"
         icono="delete"
       >
-        Vas a eliminar <strong className="font-semibold text-title">{aEliminar?.marca} {aEliminar?.modelo}</strong> y su
-        stock. No se puede deshacer.
+        Vas a eliminar <strong className="font-semibold text-title">{aEliminar?.marca} {aEliminar?.modelo}</strong>. Un
+        tóner con compras o instalaciones registradas no se puede eliminar. No se puede deshacer.
       </Confirmar>
     </Card>
   )

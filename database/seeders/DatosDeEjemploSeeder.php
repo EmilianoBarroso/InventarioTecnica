@@ -9,10 +9,12 @@ use App\Models\Mantenimiento;
 use App\Models\MantenimientoComponente;
 use App\Models\Toner;
 use App\Models\User;
+use App\Services\Equipos\TonerService;
 use App\Support\ComponentesPrincipales;
 use App\Support\SectoresDeEjemplo;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -80,7 +82,7 @@ class DatosDeEjemploSeeder extends Seeder
             ['Brother', 'TN-2370', 0, 1],
             ['Epson', '544 Negro (tinta)', 6, 3],
             ['HP', 'CF244A', 2, 1],
-        ])->map(fn ($t) => Toner::create(['marca' => $t[0], 'modelo' => $t[1], 'cantidad' => $t[2], 'minimo' => $t[3]]));
+        ])->map(fn ($t) => Toner::create(['marca' => $t[0], 'modelo' => $t[1], 'stock_inicial' => 0, 'cantidad' => $t[2], 'minimo' => $t[3]]));
 
         // Cada área se crea la primera vez que la usa un equipo, con todos sus sectores de ejemplo.
         $areas = [];
@@ -170,6 +172,8 @@ class DatosDeEjemploSeeder extends Seeder
                 'toner_id' => $tonerPos ? $toner[$tonerPos - 1]->id : null,
             ], $dias);
         }
+
+        $this->movimientosDeToner($toner, $equipos);
 
         // [N.º de interno, N.º de inventario, marca, modelo, IP, área, días]
         $telefonos = [
@@ -393,6 +397,69 @@ class DatosDeEjemploSeeder extends Seeder
         $this->conCambioDeFecha();
     }
 
+    /**
+     * Compras (con su precio) e instalaciones de los últimos meses. El stock inicial es 0 y las cuentas dan el stock de
+     * hoy: 4, 3, 1, 0, 6 y 2. Cada impresora termina con un registro abierto, y ninguna instalación cae mientras la
+     * impresora 31 está en reparación.
+     *
+     * @param  Collection<int, Toner>  $toner
+     * @param  array<int, Equipo>  $equipos  Indexados desde 0: la impresora 25 es `$equipos[24]`.
+     */
+    private function movimientosDeToner($toner, array $equipos): void
+    {
+        $tecnicos = User::whereIn('name', ['Mariana Torres', 'Jorge Pereyra', 'Ignacio Bustos'])->get()->values();
+
+        // [tóner (posición), días atrás, cantidad, precio unitario]
+        foreach ([
+            [1, 300, 6, 94500], [1, 150, 6, 101800],
+            [2, 115, 4, 61200], [2, 40, 2, 64900],
+            [3, 290, 2, 128000], [3, 160, 2, 134500],
+            [4, 72, 2, 47800],
+            [5, 145, 6, 17900], [5, 80, 3, 18700],
+            [6, 28, 3, 58300],
+        ] as $n => [$pos, $dias, $cantidad, $precio]) {
+            $quien = $tecnicos[$n % $tecnicos->count()];
+            $compra = $toner[$pos - 1]->compras()->make([
+                'fecha' => $this->dia($dias), 'cantidad' => $cantidad, 'precio_unitario' => $precio,
+                'user_id' => $quien->id, 'usuario' => $quien->name,
+            ]);
+            $compra->created_at = $this->dia($dias)->setTime(11, 0);
+            $compra->save();
+        }
+
+        // [impresora (id), tóner (posición), [[días atrás, contador al instalar], ...]]: la última queda en uso.
+        foreach ([
+            [25, 1, [[290, 0], [215, 2900], [140, 5800], [60, 8650]]],
+            [27, 1, [[240, 400], [170, 3250], [95, 6150], [20, 9000]]],
+            [26, 3, [[285, 500], [170, 12100], [45, 24350]]],
+            [29, 5, [[140, 0], [85, 4300], [30, 8700]]],
+            [30, 2, [[110, 100], [62, 1650], [15, 3200]]],
+            [31, 4, [[70, 150], [28, 2650]]],
+            [32, 6, [[25, 120]]],
+        ] as $n => [$id, $pos, $instalaciones]) {
+            $impresora = $equipos[$id - 1];
+            $quien = $tecnicos[$n % $tecnicos->count()];
+            foreach ($instalaciones as $i => [$dias, $contador]) {
+                $siguiente = $instalaciones[$i + 1] ?? null;
+                $utilizacion = $toner[$pos - 1]->utilizaciones()->make([
+                    'equipo_id' => $impresora->id, 'impresora' => "{$impresora->numero_inventario} · {$impresora->nombre}",
+                    'fecha_instalacion' => $this->dia($dias), 'contador_inicial' => $contador,
+                    'fecha_reemplazo' => $siguiente ? $this->dia($siguiente[0]) : null,
+                    'contador_final' => $siguiente[1] ?? null, 'paginas' => $siguiente ? $siguiente[1] - $contador : null,
+                    'toner_anterior_id' => $i === 0 ? null : $toner[$pos - 1]->id,
+                    'user_id' => $quien->id, 'usuario' => $quien->name,
+                ]);
+                $utilizacion->created_at = $this->dia($dias)->setTime(9, 30);
+                $utilizacion->save();
+            }
+        }
+
+        $servicio = app(TonerService::class);
+        foreach ($toner as $t) {
+            $t->update(['cantidad' => $servicio->calcularStock($t)]);
+        }
+    }
+
     /** Un movimiento en el Depósito, registrado a media mañana del día en que se hizo. */
     private function movimiento(Equipo $equipo, string $tipo, int $dias, string $ubicacion, string $observaciones, string $quien, array $extra = []): void
     {
@@ -494,7 +561,7 @@ class DatosDeEjemploSeeder extends Seeder
     {
         Schema::disableForeignKeyConstraints();
         foreach ([
-            'mantenimiento_cambios_fecha', 'mantenimiento_componentes', 'mantenimientos', 'equipo_movimientos', 'componentes',
+            'toner_utilizaciones', 'toner_compras', 'mantenimiento_cambios_fecha', 'mantenimiento_componentes', 'mantenimientos', 'equipo_movimientos', 'componentes',
             'equipos', 'toner', 'sectores', 'areas',
         ] as $tabla) {
             DB::table($tabla)->truncate();
