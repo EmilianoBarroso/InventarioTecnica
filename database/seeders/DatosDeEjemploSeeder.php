@@ -66,7 +66,7 @@ class DatosDeEjemploSeeder extends Seeder
 
     public function run(): void
     {
-        // Los ids de los equipos se asignan en orden (PC 1–24, impresoras 25–32, teléfonos 33–42, routers 43–47,
+        // Los ids de los equipos se asignan en orden (PC 1–24, impresoras 25–32, teléfonos 33–42, equipos de red 43–47,
         // servidores 48–50), porque las bajas, las reparaciones y los mantenimientos de abajo los usan.
         $this->vaciar();
 
@@ -202,12 +202,12 @@ class DatosDeEjemploSeeder extends Seeder
         ];
         foreach ($routers as [$nombre, $inv, $marca, $modelo, $ip, $areaNombre, $dias]) {
             $agregar([
-                'tipo' => Equipo::ROUTER, 'nombre' => $nombre, 'numero_inventario' => $inv, 'marca' => $marca,
+                'tipo' => Equipo::RED, 'nombre' => $nombre, 'numero_inventario' => $inv, 'marca' => $marca,
                 'modelo' => $modelo, 'ip' => $ip, 'area' => $areaNombre,
             ], $dias);
         }
 
-        // Servidores: son PC clasificadas como tales. Van después de los routers para no correr los ids de arriba.
+        // Servidores: son PC clasificadas como tales. Van después de los equipos de red para no correr los ids de arriba.
         // [nombre, N.º de inventario, IP, sistema operativo, área, procesador, RAM, disco, días desde el alta, ubicación física]
         $servidores = [
             ['HU-SRV-ARCHIVOS', 'SRV-0001', '10.10.9.2', 'Linux', 'Informática', 'Xeon Silver 4310', '64 GB', '2 TB', 270, 'Sala de servidores, rack 1'],
@@ -271,9 +271,6 @@ class DatosDeEjemploSeeder extends Seeder
             [31, 'correctivo', 'No toma el papel y hace ruido al imprimir.', 'Ignacio Bustos', 5, [], 'Servicio Técnico Cuyo'],
             [33, 'correctivo', 'Sin tono de línea: se reemplazó el cable del teléfono.', 'Jorge Pereyra', 85],
             [35, 'correctivo', 'No registraba en la central: se actualizó el firmware.', 'Ignacio Bustos', 40],
-            [43, 'preventivo', 'Actualización del firmware y copia de la configuración.', 'Jorge Pereyra', 110],
-            [44, 'correctivo', 'Reinicios por sobrecalentamiento: se limpió y se cambió de lugar.', 'Ignacio Bustos', 22],
-            [46, 'preventivo', 'Revisión de la configuración y copia de seguridad.', 'Jorge Pereyra', 8],
             [48, 'preventivo', 'Revisión de los discos y de las copias de seguridad.', 'Ignacio Bustos', 15],
         ];
         $usuarios = User::pluck('id', 'name');

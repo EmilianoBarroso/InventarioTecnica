@@ -2,7 +2,7 @@ import { Link } from '@/lib/navegacion'
 import Alert from '@/components/ui/Alert'
 import Button from '@/components/ui/Button'
 import { estaDeBaja, ubicacion } from '@/lib/equipo'
-import { generoDe } from '@/lib/tipos'
+import { conMantenimiento, generoDe } from '@/lib/tipos'
 
 const MAXIMO = 3
 
@@ -19,6 +19,8 @@ export default function AvisoCoincidencias({ tipo, coincidencias, onMantenimient
   const hayExacta = coincidencias.some((c) => c.exacta)
   const mostradas = coincidencias.slice(0, MAXIMO)
   const resto = coincidencias.length - mostradas.length
+  const mantiene = conMantenimiento(g.config)
+  const lo = g.config.articulo === 'la' ? 'la' : 'lo'
 
   return (
     <Alert
@@ -32,8 +34,10 @@ export default function AvisoCoincidencias({ tipo, coincidencias, onMantenimient
     >
       <p>
         {hayExacta
-          ? `Si es ${g.misma} que vuelve a entrar, no hace falta cargar${g.config.articulo === 'la' ? 'la' : 'lo'} de nuevo: registrale el mantenimiento.`
-          : `¿Es ${g.misma} que vuelve a entrar? Si lo es, registrale el mantenimiento en vez de cargar${g.config.articulo === 'la' ? 'la' : 'lo'} de nuevo.`}
+          ? `Si es ${g.misma} que vuelve a entrar, no hace falta cargar${lo} de nuevo: ${mantiene ? 'registrale el mantenimiento' : 'revisá su ficha'}.`
+          : mantiene
+            ? `¿Es ${g.misma} que vuelve a entrar? Si lo es, registrale el mantenimiento en vez de cargar${lo} de nuevo.`
+            : `¿Es ${g.misma} que vuelve a entrar? Si lo es, no hace falta cargar${lo} de nuevo: revisá su ficha.`}
       </p>
       <ul className="mt-3 flex flex-col gap-3">
         {mostradas.map(({ equipo, exacta, motivos }) => (
@@ -58,7 +62,7 @@ export default function AvisoCoincidencias({ tipo, coincidencias, onMantenimient
               >
                 Ver {generoDe(tipo, equipo).nombre}
               </Button>
-              {onMantenimiento && !estaDeBaja(equipo) && (
+              {mantiene && onMantenimiento && !estaDeBaja(equipo) && (
                 <Button variante="primario" forma="esquinas" tamano="sm" icono="build" onClick={() => onMantenimiento(equipo)}>
                   Registrar mantenimiento
                 </Button>

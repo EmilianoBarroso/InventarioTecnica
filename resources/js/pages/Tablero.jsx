@@ -178,16 +178,16 @@ const DETALLE = {
       },
     ],
   },
-  router: {
-    ultimos: 'Últimos routers',
-    porArea: 'Routers por área',
-    anio: 'Routers cargados en el año',
-    anioTitulo: 'Routers cargados por mes, en los últimos 12 meses',
-    unidad: ['router', 'routers'],
-    vacio: 'Todavía no hay routers cargados',
-    vacioAyuda: 'Cuando cargues routers, acá vas a ver en qué áreas están y de qué marca son.',
+  red: {
+    ultimos: 'Últimos equipos de red',
+    porArea: 'Equipos de red por área',
+    anio: 'Equipos de red cargados en el año',
+    anioTitulo: 'Equipos de red cargados por mes, en los últimos 12 meses',
+    unidad: ['equipo de red', 'equipos de red'],
+    vacio: 'Todavía no hay equipos de red cargados',
+    vacioAyuda: 'Cuando cargues equipos de red, acá vas a ver en qué áreas están y de qué marca son.',
     columna: { titulo: 'Modelo', celda: (e) => [e.marca, e.modelo].filter(Boolean).join(' ') || '—' },
-    // Una tarjeta por marca (las 3 con más routers).
+    // Una tarjeta por marca (las 3 con más equipos).
     tarjetas: (equipos) => {
       const marcas = new Map()
       for (const e of equipos) {
@@ -200,7 +200,7 @@ const DETALLE = {
       return [...marcas.values()]
         .sort((a, b) => b.cantidad - a.cantidad || a.marca.localeCompare(b.marca, 'es'))
         .slice(0, 3)
-        .map((m) => ({ numero: m.cantidad, etiqueta: m.marca, ayuda: m.cantidad === 1 ? 'Router de esta marca' : 'Routers de esta marca' }))
+        .map((m) => ({ numero: m.cantidad, etiqueta: m.marca, ayuda: m.cantidad === 1 ? 'Equipo de esta marca' : 'Equipos de esta marca' }))
     },
   },
 }

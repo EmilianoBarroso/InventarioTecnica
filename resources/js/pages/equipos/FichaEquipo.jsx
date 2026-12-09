@@ -19,13 +19,14 @@ import TextoLargo from '@/components/ui/TextoLargo'
 import { usePagina, useToast } from '@/hooks/contexto'
 import { estaDeBaja, estaEnReparacion } from '@/lib/equipo'
 import { fechaLarga } from '@/lib/fechas'
-import { configDe, generoDe } from '@/lib/tipos'
+import { configDe, conMantenimiento, generoDe } from '@/lib/tipos'
 
-/** Ficha de un equipo de cualquier tipo. En las PC suma el historial de mantenimiento. */
+/** Ficha de un equipo de cualquier tipo, con su historial de mantenimiento (salvo en los equipos de red). */
 export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
   const config = configDe(tipo, equipo)
   const esPc = tipo === 'pc'
   const esImpresora = tipo === 'impresora'
+  const mantiene = conMantenimiento(config)
   const toast = useToast()
   const administrador = Boolean(usePage().props.auth.user?.administrador)
   const [eliminando, setEliminando] = useState(false)
@@ -59,7 +60,7 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-5">
       <div className="flex flex-wrap justify-end gap-2">
-        {!deBaja && !(esImpresora && enReparacion) && (
+        {mantiene && !deBaja && !(esImpresora && enReparacion) && (
           <Button variante="contorno" forma="esquinas" icono={esImpresora ? 'add' : 'build'} onClick={() => abrirMantenimiento()}>
             {esImpresora ? 'Enviar a reparación' : 'Mantenimiento'}
           </Button>
@@ -114,7 +115,7 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
             {equipo.responsable_baja ? `${g.dada} de baja por ${equipo.responsable_baja}` : 'Sin registrar quién hizo la baja'}
           </p>
           {observacionesBaja && <TextoLargo className="mt-0.5">{observacionesBaja}</TextoLargo>}
-          <p className="mt-0.5">Conserva su historial, pero no se le pueden registrar mantenimientos.</p>
+          {mantiene && <p className="mt-0.5">Conserva su historial, pero no se le pueden registrar mantenimientos.</p>}
         </Alert>
       )}
 
@@ -139,28 +140,30 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
 
       <ResumenEquipo tipo={tipo} equipo={equipo} />
 
-      <Card>
-        <CardHeader
-          icono="build"
-          titulo="Mantenimiento"
-          contador={mantenimientos.length}
-          nivel={3}
-        />
-        {mantenimientos.length === 0 ? (
-          <Vacio icono="build" titulo="Sin mantenimientos registrados" className="pt-2">
-            {deBaja
-              ? `${g.este} ${config.singular} está en el Depósito y no tuvo mantenimientos.`
-              : `Cuando se le haga un mantenimiento a ${g.este.toLowerCase()} ${config.singular}, registralo con el botón de arriba.`}
-          </Vacio>
-        ) : (
-          <TablaMantenimientos
-            items={mantenimientos}
-            tipo={equipo.tipo}
-            sinPc
-            onEditar={(m) => abrirMantenimiento(m)}
+      {mantiene && (
+        <Card>
+          <CardHeader
+            icono="build"
+            titulo="Mantenimiento"
+            contador={mantenimientos.length}
+            nivel={3}
           />
-        )}
-      </Card>
+          {mantenimientos.length === 0 ? (
+            <Vacio icono="build" titulo="Sin mantenimientos registrados" className="pt-2">
+              {deBaja
+                ? `${g.este} ${config.singular} está en el Depósito y no tuvo mantenimientos.`
+                : `Cuando se le haga un mantenimiento a ${g.este.toLowerCase()} ${config.singular}, registralo con el botón de arriba.`}
+            </Vacio>
+          ) : (
+            <TablaMantenimientos
+              items={mantenimientos}
+              tipo={equipo.tipo}
+              sinPc
+              onEditar={(m) => abrirMantenimiento(m)}
+            />
+          )}
+        </Card>
+      )}
 
       {equipo.movimientos_total > 0 && <MovimientosDeposito movimientos={equipo.movimientos} total={equipo.movimientos_total} />}
 
@@ -221,22 +224,24 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
         }}
       />
 
-      <ModalMantenimiento
-        abierto={ventana.abierta}
-        onCerrar={() => setVentana((v) => ({ ...v, abierta: false }))}
-        equipo={equipo}
-        mantenimiento={ventana.mantenimiento}
-        onGuardado={() => {
-          toast.exito(
-            ventana.mantenimiento
-              ? 'Se guardó el mantenimiento.'
-              : esImpresora
-                ? `Se registró el envío: «${equipo.nombre}» quedó en reparación.`
-                : 'Se registró el mantenimiento.',
-          )
-          setVentana({ abierta: false, mantenimiento: null })
-            }}
-      />
+      {mantiene && (
+        <ModalMantenimiento
+          abierto={ventana.abierta}
+          onCerrar={() => setVentana((v) => ({ ...v, abierta: false }))}
+          equipo={equipo}
+          mantenimiento={ventana.mantenimiento}
+          onGuardado={() => {
+            toast.exito(
+              ventana.mantenimiento
+                ? 'Se guardó el mantenimiento.'
+                : esImpresora
+                  ? `Se registró el envío: «${equipo.nombre}» quedó en reparación.`
+                  : 'Se registró el mantenimiento.',
+            )
+            setVentana({ abierta: false, mantenimiento: null })
+          }}
+        />
+      )}
     </div>
   )
 }

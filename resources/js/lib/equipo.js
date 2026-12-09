@@ -1,7 +1,7 @@
 import { normalizar } from './utils'
 
 // Lo propio de las PC (sistema operativo y componentes) y utilidades de IP.
-// La configuración de cada tipo de equipo (PC, impresora, teléfono, router) está en tipos.js.
+// La configuración de cada tipo de equipo (PC, impresora, teléfono, equipo de red) está en tipos.js.
 
 /**
  * Los sistemas operativos que se pueden elegir (lista cerrada). Equivale a `app/Support/SistemasOperativos.php`.

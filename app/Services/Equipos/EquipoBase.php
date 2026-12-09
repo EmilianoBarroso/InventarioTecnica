@@ -10,10 +10,10 @@ use App\Support\Texto;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Lo que es igual para los cuatro equipos (PC, impresoras, teléfonos y routers): limpiar y validar los campos,
+ * Lo que es igual para los cuatro equipos (PC, impresoras, teléfonos y equipos de red): limpiar y validar los campos,
  * N.º de inventario e IP sin repetir, área y sector (ver `UbicacionService`), alta, edición, baja, cambio de
  * ubicación en el Depósito, vuelta al inventario y eliminación definitiva.
- * Lo propio de cada uno está en su service (`PcService`, `ImpresoraService`, `TelefonoService`, `RouterService`).
+ * Lo propio de cada uno está en su service (`PcService`, `ImpresoraService`, `TelefonoService`, `RedService`).
  */
 abstract class EquipoBase
 {
@@ -64,7 +64,7 @@ abstract class EquipoBase
             Equipo::PC => PcService::class,
             Equipo::IMPRESORA => ImpresoraService::class,
             Equipo::TELEFONO => TelefonoService::class,
-            Equipo::ROUTER => RouterService::class,
+            Equipo::RED => RedService::class,
         });
     }
 

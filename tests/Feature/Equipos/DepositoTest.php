@@ -34,7 +34,7 @@ class DepositoTest extends EquipoTestCase
         $this->get('/deposito')->assertOk()->assertInertia(fn (Pagina $pagina) => $pagina
             ->component('Deposito')
             ->has('equipos', 4)
-            ->where('equipos.0.tipo', Equipo::ROUTER)
+            ->where('equipos.0.tipo', Equipo::RED)
             ->where('equipos.3.tipo', Equipo::PC)
             ->where('equipos.0.area', 'Guardia')
             ->where('equipos.0.sector', 'Triage')
@@ -48,7 +48,7 @@ class DepositoTest extends EquipoTestCase
         $this->equipo(['numero_inventario' => 'INF-0001', 'ip' => '10.0.0.1']);
         $this->equipo(['numero_inventario' => 'INF-0002', 'ip' => '10.0.0.2', 'estado' => Equipo::REPARACION]);
         $this->enDeposito(['numero_inventario' => 'INF-0003', 'ip' => null]);
-        $this->enDeposito(['tipo' => Equipo::ROUTER, 'numero_inventario' => 'RED-0001', 'ip' => null]);
+        $this->enDeposito(['tipo' => Equipo::RED, 'numero_inventario' => 'RED-0001', 'ip' => null]);
 
         $this->get('/pc')->assertInertia(fn (Pagina $pagina) => $pagina
             ->has('equipos', 2)
@@ -56,7 +56,7 @@ class DepositoTest extends EquipoTestCase
             // La ventana de mantenimiento sigue sugiriendo lo cargado en todas las PC.
             ->has('pcs', 3)
         );
-        $this->get('/routers')->assertInertia(fn (Pagina $pagina) => $pagina->has('equipos', 0)->where('enDeposito', 1));
+        $this->get('/equipos-de-red')->assertInertia(fn (Pagina $pagina) => $pagina->has('equipos', 0)->where('enDeposito', 1));
         $this->get('/impresoras')->assertInertia(fn (Pagina $pagina) => $pagina->where('enDeposito', 0));
     }
 

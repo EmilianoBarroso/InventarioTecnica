@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
- * Cualquier equipo del inventario: PC, impresora, teléfono o router (columna `tipo`).
+ * Cualquier equipo del inventario: PC, impresora, teléfono o equipo de red (columna `tipo`).
  */
 class Equipo extends Model
 {
@@ -19,9 +19,9 @@ class Equipo extends Model
 
     public const TELEFONO = 'telefono';
 
-    public const ROUTER = 'router';
+    public const RED = 'red';
 
-    public const TIPOS = [self::PC, self::IMPRESORA, self::TELEFONO, self::ROUTER];
+    public const TIPOS = [self::PC, self::IMPRESORA, self::TELEFONO, self::RED];
 
     /** La clasificación de una PC (columna `clasificacion`): un servidor es una PC clasificada como tal. */
     public const CLASE_PC = 'pc';

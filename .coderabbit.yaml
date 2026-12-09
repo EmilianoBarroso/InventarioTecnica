@@ -1,9 +1,43 @@
 language: "es-ES"
+
 reviews:
   profile: "assertive"
   request_changes_workflow: false
   high_level_summary: true
+  sequence_diagrams: true
   poem: false
   review_status: true
   auto_review:
-    enabled: false
+    enabled: true
+    drafts: false
+
+  path_filters:
+    - "!vendor/**"
+    - "!node_modules/**"
+    - "!storage/**"
+    - "!bootstrap/cache/**"
+    - "!public/build/**"
+
+  path_instructions:
+    - path: "app/**/*.php"
+      instructions: |
+        - Detectar funciones de debug olvidadas: dd(), dump(), var_dump(), print_r(), ray().
+        - Señalar código muerto: variables sin usar, métodos privados no invocados, imports innecesarios o código comentado.
+        - Nunca permitir env() fuera de config/; exigir config() para evitar fallos con config:cache en producción.
+        - Buscar errores de lógica, código duplicado, condiciones imposibles y posible acceso a propiedades de objetos null (sugerir ?-> o ??).
+        - Verificar que las operaciones que modifican múltiples tablas usen DB::transaction().
+        - Señalar envíos de correos o llamadas a APIs externas síncronas que deberían ir en Jobs/Queues.
+    - path: "resources/**/*"
+      instructions: |
+        - Detectar console.log(), debugger o funciones dump() olvidadas antes de producción.
+        - Señalar URLs hardcodeadas (localhost, 127.0.0.1) que deban usar route() o variables de entorno.
+    - path: "routes/**/*.php"
+      instructions: |
+        - Verificar que no queden rutas de prueba, rutas sin controlador existente o middlewares faltantes.
+    - path: "database/migrations/**"
+      instructions: |
+        - Revisar que las migraciones sean reversibles y no rompan datos existentes al desplegar.
+
+chat:
+  auto_reply: true
+

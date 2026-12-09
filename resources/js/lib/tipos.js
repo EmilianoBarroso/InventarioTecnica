@@ -1,12 +1,12 @@
 import { esServidor, PRINCIPALES, camposObligatorios, esIpValida } from './equipo'
 import { impresora } from './tipos/impresora'
 import { pc, servidor } from './tipos/pc'
-import { router } from './tipos/router'
+import { red } from './tipos/red'
 import { telefono } from './tipos/telefono'
 import { normalizar } from './utils'
 
 // Configuración de cada tipo de equipo. Cada uno está en su archivo (lib/tipos/pc.js, impresora.js, telefono.js,
-// router.js) y lo común en lib/tipos/comun.js. Con esto se arman el paso «Datos», el resumen, el listado, el
+// red.js) y lo común en lib/tipos/comun.js. Con esto se arman el paso «Datos», el resumen, el listado, el
 // historial de mantenimiento y las validaciones, así no hay una copia de cada pantalla por tipo.
 
 export { OPCIONES_MANTENIMIENTO, TIPOS_MANTENIMIENTO } from './tipos/comun'
@@ -14,12 +14,15 @@ export { TIPOS_TELEFONO } from './tipos/telefono'
 
 const vacio = (v) => !String(v ?? '').trim()
 
-export const TIPOS = { pc, impresora, telefono, router }
+export const TIPOS = { pc, impresora, telefono, red }
 
 export const LISTA_TIPOS = Object.values(TIPOS)
 
 /** La configuración que le corresponde a un equipo: la de su tipo o, si es un servidor, la de la PC con sus palabras. */
 export const configDe = (tipo, equipo) => (tipo === 'pc' && esServidor(equipo) ? servidor : TIPOS[tipo])
+
+/** Los equipos de red no tienen mantenimiento (ver `TiposEquipo::conMantenimiento()`). */
+export const conMantenimiento = (config) => config.conMantenimiento !== false
 
 /** «de la PC», «del servidor». */
 export const delEquipo = (config) => (config.articulo === 'la' ? `de la ${config.singular}` : `del ${config.singular}`)

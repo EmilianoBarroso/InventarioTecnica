@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Confirmar } from '@/components/ui/Modal'
 import { useToast } from '@/hooks/contexto'
+import { conMantenimiento, TIPOS } from '@/lib/tipos'
 import { equiposApi } from '@/services/equipos'
 
 /** Confirmación para eliminar definitivamente un equipo del Depósito (solo la ve el administrador). */
@@ -32,8 +33,9 @@ export default function ConfirmarEliminacion({ abierto, onCerrar, equipo, onElim
     >
       <p className="wrap-break-word">
         Vas a eliminar definitivamente <strong className="font-semibold text-title">«{equipo?.nombre}»</strong> (N.º{' '}
-        {equipo?.numero_inventario}) con {equipo?.tipo === 'pc' && 'sus componentes, '}su historial de mantenimiento y sus
-        movimientos. No queda ningún registro y no se puede deshacer.
+        {equipo?.numero_inventario}) con {equipo?.tipo === 'pc' && 'sus componentes, '}
+        {equipo && conMantenimiento(TIPOS[equipo.tipo]) && 'su historial de mantenimiento y '}sus movimientos. No queda ningún
+        registro y no se puede deshacer.
       </p>
     </Confirmar>
   )

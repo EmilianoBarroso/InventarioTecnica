@@ -33,7 +33,6 @@ abstract class MantenimientoBase
             Equipo::PC => PcMantenimientoService::class,
             Equipo::IMPRESORA => ImpresoraMantenimientoService::class,
             Equipo::TELEFONO => TelefonoMantenimientoService::class,
-            Equipo::ROUTER => RouterMantenimientoService::class,
         });
     }
 

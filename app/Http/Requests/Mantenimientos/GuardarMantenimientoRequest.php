@@ -5,6 +5,7 @@ namespace App\Http\Requests\Mantenimientos;
 use App\Models\Equipo;
 use App\Models\Mantenimiento;
 use App\Services\Mantenimientos\MantenimientoBase;
+use App\Support\TiposEquipo;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Validator;
@@ -27,11 +28,14 @@ abstract class GuardarMantenimientoRequest extends FormRequest
             throw ValidationException::withMessages(['equipo_id' => 'Elegí el equipo.']);
         }
 
+        if (! TiposEquipo::conMantenimiento($tipo)) {
+            throw ValidationException::withMessages(['equipo_id' => 'Los equipos de red no tienen mantenimiento.']);
+        }
+
         return app(match ($tipo) {
             Equipo::PC => GuardarMantenimientoPcRequest::class,
             Equipo::IMPRESORA => GuardarMantenimientoImpresoraRequest::class,
             Equipo::TELEFONO => GuardarMantenimientoTelefonoRequest::class,
-            Equipo::ROUTER => GuardarMantenimientoRouterRequest::class,
         });
     }
 

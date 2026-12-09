@@ -10,7 +10,7 @@ use App\Models\User;
 use App\Services\Equipos\EquipoBase;
 use App\Services\Equipos\ImpresoraService;
 use App\Services\Equipos\PcService;
-use App\Services\Equipos\RouterService;
+use App\Services\Equipos\RedService;
 use App\Services\Equipos\TelefonoService;
 
 /** Reglas comunes a los cuatro equipos: área y sector, N.º de inventario e IP sin repetir, baja, alta, eliminar, fichas y listas. */
@@ -21,7 +21,7 @@ class ComunTest extends EquipoTestCase
         $this->assertInstanceOf(PcService::class, EquipoBase::para(Equipo::PC));
         $this->assertInstanceOf(ImpresoraService::class, EquipoBase::para(Equipo::IMPRESORA));
         $this->assertInstanceOf(TelefonoService::class, EquipoBase::para(Equipo::TELEFONO));
-        $this->assertInstanceOf(RouterService::class, EquipoBase::para(Equipo::ROUTER));
+        $this->assertInstanceOf(RedService::class, EquipoBase::para(Equipo::RED));
     }
 
     public function test_el_area_se_reconoce_sin_importar_mayusculas_ni_tildes(): void
@@ -138,7 +138,7 @@ class ComunTest extends EquipoTestCase
             ]);
 
         $this->post('/equipos', [
-            'tipo' => 'router', 'nombre' => 'Router', 'numero_inventario' => 'RTR-1', 'marca' => 'TP-Link', 'modelo' => 'ER605',
+            'tipo' => 'red', 'nombre' => 'Router', 'numero_inventario' => 'RTR-1', 'marca' => 'TP-Link', 'modelo' => 'ER605',
             'ip' => '10.0.0.1', 'area' => 'Guardia', 'sector' => 'Triage',
         ])->assertSessionHasErrors(['ip']);
     }

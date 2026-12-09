@@ -16,7 +16,7 @@ const SECCIONES = [
       { a: '/pc', etiqueta: 'PC y Servidores', icono: 'computer' },
       { a: '/impresoras', etiqueta: 'Impresoras', icono: 'print' },
       { a: '/toner', etiqueta: 'Tóner', icono: 'inventory_2' },
-      { a: '/routers', etiqueta: 'Routers', icono: 'router' },
+      { a: '/equipos-de-red', etiqueta: 'Equipos de red', icono: 'lan' },
       { a: '/telefonos', etiqueta: 'Teléfonos', icono: 'call' },
       { a: '/deposito', etiqueta: 'Depósito', icono: 'warehouse' },
     ],

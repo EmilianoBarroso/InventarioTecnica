@@ -19,7 +19,7 @@ import { paginar, useFiltros } from '@/hooks/useFiltros'
 import { esServidor, estaEnReparacion, ubicacion } from '@/lib/equipo'
 import { columnaArea, columnaUbicacionServidor } from '@/lib/tipos/comun'
 import { fechaMedia } from '@/lib/fechas'
-import { configDe, TIPOS, pluralMin } from '@/lib/tipos'
+import { configDe, conMantenimiento, pluralMin, TIPOS } from '@/lib/tipos'
 import { cn, coincide, normalizar, sugerir } from '@/lib/utils'
 
 // La lista trae solo los equipos activos (los de baja están en el Depósito). «De alta» incluye los que están en reparación.
@@ -82,13 +82,14 @@ function DetalleEstado({ motivo: motivoGuardado, fecha }) {
   )
 }
 
-/** Listado de un tipo de equipo (PC, impresoras, teléfonos o routers). */
+/** Listado de un tipo de equipo (PC, impresoras, teléfonos o equipos de red). */
 export default function ListadoEquipos({ tipo, equipos: datos, enDeposito = 0 }) {
   const config = TIPOS[tipo]
   const esPc = tipo === 'pc'
   const esImpresora = tipo === 'impresora'
   // Las PC se mandan a reparación a mano; las impresoras quedan en reparación al registrar su envío al proveedor.
   const conReparacion = esPc || esImpresora
+  const mantiene = conMantenimiento(config)
   const titulo = config.titulo ?? config.plural
   usePagina({ titulo, subtitulo: config.subtitulo })
   const toast = useToast()
@@ -193,9 +194,11 @@ export default function ListadoEquipos({ tipo, equipos: datos, enDeposito = 0 })
         acciones={
           <>
             {verDeposito}
-            <Button as={Link} to={`${config.ruta}/mantenimientos`} variante="contorno" forma="esquinas" icono="history">
-              Historial de mantenimiento
-            </Button>
+            {mantiene && (
+              <Button as={Link} to={`${config.ruta}/mantenimientos`} variante="contorno" forma="esquinas" icono="history">
+                Historial de mantenimiento
+              </Button>
+            )}
             {nueva}
           </>
         }
@@ -371,7 +374,7 @@ export default function ListadoEquipos({ tipo, equipos: datos, enDeposito = 0 })
                             En reparación
                           </Badge>
                         )}
-                        {!(esImpresora && estaEnReparacion(e)) && (
+                        {mantiene && !(esImpresora && estaEnReparacion(e)) && (
                           <Button
                             variante="suave"
                             forma="esquinas"
@@ -394,10 +397,23 @@ export default function ListadoEquipos({ tipo, equipos: datos, enDeposito = 0 })
                           aria-label={`Ver ${e.nombre}`}
                           title={`Ver ${e.nombre}`}
                         />
+                        {!mantiene && (
+                          <Button
+                            as={Link}
+                            to={`${config.ruta}/${e.id}/editar`}
+                            variante="fantasma"
+                            forma="esquinas"
+                            tamano="sm"
+                            icono="edit"
+                            aria-label={`Editar ${e.nombre}`}
+                            title={`Editar ${e.nombre}`}
+                          />
+                        )}
                         <MenuFila
                           etiqueta={`Más acciones de ${e.nombre}`}
                           items={[
-                            { etiqueta: 'Editar', icono: 'edit', a: `${config.ruta}/${e.id}/editar` },
+                            // Sin el botón de mantenimiento, «Editar» ya está en la fila.
+                            mantiene ? { etiqueta: 'Editar', icono: 'edit', a: `${config.ruta}/${e.id}/editar` } : null,
                             conReparacion
                               ? estaEnReparacion(e)
                                 ? { etiqueta: 'Marcar como reparada', icono: 'build_circle', onClick: () => setAMarcarReparada(e) }

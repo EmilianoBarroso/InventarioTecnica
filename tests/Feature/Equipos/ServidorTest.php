@@ -59,7 +59,7 @@ class ServidorTest extends EquipoTestCase
     public function test_los_otros_equipos_no_tienen_clasificacion(): void
     {
         $this->post('/equipos', [
-            'tipo' => 'router', 'clasificacion' => 'servidor', 'nombre' => 'Router', 'numero_inventario' => 'RTR-0001',
+            'tipo' => 'red', 'clasificacion' => 'servidor', 'nombre' => 'Router', 'numero_inventario' => 'RTR-0001',
             'marca' => 'TP-Link', 'modelo' => 'ER605', 'ip' => '10.0.0.9', 'area' => 'Guardia', 'sector' => 'Triage',
         ])->assertSessionHasNoErrors();
 

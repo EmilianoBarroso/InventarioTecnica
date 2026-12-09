@@ -5,6 +5,7 @@ import Button from '@/components/ui/Button'
 import Modal from '@/components/ui/Modal'
 import { useFormulario } from '@/hooks/useFormulario'
 import { esServidor } from '@/lib/equipo'
+import { conMantenimiento, TIPOS } from '@/lib/tipos'
 import { equiposApi } from '@/services/equipos'
 import CampoUbicacion from './CampoUbicacion'
 import CampoUbicacionFisica from './CampoUbicacionFisica'
@@ -44,7 +45,7 @@ function Formulario({ equipo, onCerrar, onGuardado }) {
       {errorGeneral && <Alert tono="error">{errorGeneral}</Alert>}
 
       <p className="text-sm text-muted">
-        Va a volver a aparecer en la lista y se le podrán registrar mantenimientos. Indicá dónde queda.
+        Va a volver a aparecer en la lista{conMantenimiento(TIPOS[equipo.tipo]) && ' y se le podrán registrar mantenimientos'}. Indicá dónde queda.
       </p>
 
       <CampoUbicacion

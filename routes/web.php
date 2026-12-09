@@ -26,14 +26,20 @@ Route::middleware('auth')->group(function () {
     Route::redirect('/equipos', '/pc');
     Route::get('/deposito', DepositoController::class);
 
-    // PC, impresoras, teléfonos y routers comparten controladores: el tipo sale de la ruta.
+    // PC, impresoras, teléfonos y equipos de red comparten controladores: el tipo sale de la ruta.
     foreach (TiposEquipo::RUTAS as $tipo => $ruta) {
         Route::get("/$ruta", [EquipoController::class, 'index'])->defaults('tipo', $tipo);
         Route::get("/$ruta/nuevo", [EquipoController::class, 'create'])->defaults('tipo', $tipo);
-        Route::get("/$ruta/mantenimientos", [MantenimientoController::class, 'index'])->defaults('tipo', $tipo);
+        if (TiposEquipo::conMantenimiento($tipo)) {
+            Route::get("/$ruta/mantenimientos", [MantenimientoController::class, 'index'])->defaults('tipo', $tipo);
+        }
         Route::get("/$ruta/{equipo}", [EquipoController::class, 'show'])->whereNumber('equipo')->defaults('tipo', $tipo);
         Route::get("/$ruta/{equipo}/editar", [EquipoController::class, 'edit'])->whereNumber('equipo')->defaults('tipo', $tipo);
     }
+
+    // Las direcciones de cuando la sección se llamaba «Routers».
+    Route::redirect('/routers', '/equipos-de-red');
+    Route::redirect('/routers/{equipo}', '/equipos-de-red/{equipo}')->whereNumber('equipo');
 
     // Guardar equipos (no dependen del tipo de la ruta).
     Route::post('/equipos', [EquipoController::class, 'store']);

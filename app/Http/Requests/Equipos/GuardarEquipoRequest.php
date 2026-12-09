@@ -30,7 +30,7 @@ abstract class GuardarEquipoRequest extends FormRequest
             Equipo::PC => GuardarPcRequest::class,
             Equipo::IMPRESORA => GuardarImpresoraRequest::class,
             Equipo::TELEFONO => GuardarTelefonoRequest::class,
-            Equipo::ROUTER => GuardarRouterRequest::class,
+            Equipo::RED => GuardarRedRequest::class,
         });
     }
 

@@ -8,7 +8,6 @@ use App\Models\User;
 use App\Services\Mantenimientos\ImpresoraMantenimientoService;
 use App\Services\Mantenimientos\MantenimientoBase;
 use App\Services\Mantenimientos\PcMantenimientoService;
-use App\Services\Mantenimientos\RouterMantenimientoService;
 use App\Services\Mantenimientos\TelefonoMantenimientoService;
 use Illuminate\Support\Carbon;
 
@@ -20,25 +19,35 @@ class ComunTest extends MantenimientoTestCase
         $this->assertInstanceOf(PcMantenimientoService::class, MantenimientoBase::para(Equipo::PC));
         $this->assertInstanceOf(ImpresoraMantenimientoService::class, MantenimientoBase::para(Equipo::IMPRESORA));
         $this->assertInstanceOf(TelefonoMantenimientoService::class, MantenimientoBase::para(Equipo::TELEFONO));
-        $this->assertInstanceOf(RouterMantenimientoService::class, MantenimientoBase::para(Equipo::ROUTER));
     }
 
-    public function test_registra_mantenimientos_de_telefonos_y_routers(): void
+    public function test_registra_mantenimientos_de_telefonos(): void
     {
         $telefono = Equipo::create([
             'tipo' => Equipo::TELEFONO, 'nombre' => 'Interno 2201', 'numero_inventario' => 'TEL-1', 'interno' => '2201',
             'tipo_telefono' => 'analogico', 'estado' => Equipo::ALTA, 'area_id' => $this->pc->area_id,
         ]);
-        $router = Equipo::create([
-            'tipo' => Equipo::ROUTER, 'nombre' => 'Router', 'numero_inventario' => 'RTR-1', 'ip' => '10.0.0.254',
+
+        $this->post('/mantenimientos', $this->datos(['equipo_id' => $telefono->id, 'tipo_equipo' => 'telefono']))->assertSessionHasNoErrors();
+
+        $this->assertDatabaseCount('mantenimientos', 1);
+        $this->assertSame(Equipo::ALTA, $telefono->fresh()->estado, 'solo las impresoras quedan en reparación');
+    }
+
+    public function test_no_se_registran_mantenimientos_a_un_equipo_de_red(): void
+    {
+        $red = Equipo::create([
+            'tipo' => Equipo::RED, 'nombre' => 'Router', 'numero_inventario' => 'RTR-1', 'ip' => '10.0.0.254',
             'marca' => 'MikroTik', 'modelo' => 'RB4011', 'estado' => Equipo::ALTA, 'area_id' => $this->pc->area_id,
         ]);
 
-        $this->post('/mantenimientos', $this->datos(['equipo_id' => $telefono->id, 'tipo_equipo' => 'telefono']))->assertSessionHasNoErrors();
-        $this->post('/mantenimientos', $this->datos(['equipo_id' => $router->id, 'tipo_equipo' => 'router']))->assertSessionHasNoErrors();
+        // Con el tipo de la pantalla o sin él (lo saca del equipo elegido).
+        foreach ([['tipo_equipo' => 'red'], ['tipo_equipo' => '']] as $pantalla) {
+            $this->post('/mantenimientos', $this->datos(['equipo_id' => $red->id] + $pantalla))
+                ->assertSessionHasErrors(['equipo_id' => 'Los equipos de red no tienen mantenimiento.']);
+        }
 
-        $this->assertDatabaseCount('mantenimientos', 2);
-        $this->assertSame(Equipo::ALTA, $router->fresh()->estado, 'solo las impresoras quedan en reparación');
+        $this->assertDatabaseCount('mantenimientos', 0);
     }
 
     public function test_sin_tipo_ni_equipo_pide_elegir_el_equipo(): void

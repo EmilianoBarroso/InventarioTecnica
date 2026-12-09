@@ -19,7 +19,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * PC, impresoras, teléfonos y routers: las mismas pantallas para los cuatro (el tipo viene de la ruta).
+ * PC, impresoras, teléfonos y equipos de red: las mismas pantallas para los cuatro (el tipo viene de la ruta).
  * Las reglas de cada uno están en su service (`EquipoBase::para($tipo)`).
  */
 class EquipoController extends Controller
@@ -46,6 +46,12 @@ class EquipoController extends Controller
         return $equipo->load(['area', 'sector', 'toner', 'componentes']);
     }
 
+    /** Lo que sugiere la ventana de mantenimiento, en los tipos que lo tienen. */
+    private function sugerencias(string $tipo): array
+    {
+        return TiposEquipo::conMantenimiento($tipo) ? MantenimientoBase::para($tipo)->sugerencias() : [];
+    }
+
     public function index(string $tipo): Response
     {
         return Inertia::render('equipos/ListadoEquipos', [
@@ -53,7 +59,7 @@ class EquipoController extends Controller
             // La lista muestra solo los activos; los de baja están en el Depósito.
             'equipos' => $this->deTipo($tipo, soloActivos: true),
             'enDeposito' => Equipo::deTipo($tipo)->deBaja()->count(),
-            'sugerencias' => MantenimientoBase::para($tipo)->sugerencias(),
+            'sugerencias' => $this->sugerencias($tipo),
             // La ventana de mantenimiento sugiere componentes de todas las PC cargadas, también las del Depósito.
             'pcs' => $tipo === Equipo::PC ? $this->deTipo($tipo) : [],
         ]);
@@ -83,10 +89,12 @@ class EquipoController extends Controller
             'equipo' => new EquipoResource($equipo),
             // Para elegir a qué área y sector vuelve un equipo del Depósito.
             'ubicaciones' => app(UbicacionService::class)->ubicaciones(),
-            'mantenimientos' => MantenimientoResource::collection(
-                $equipo->mantenimientos()->with(['componentes', 'cambiosFecha', 'equipo.area', 'equipo.sector'])->orderByDesc('fecha')->orderByDesc('id')->get(),
-            ),
-            'sugerencias' => MantenimientoBase::para($tipo)->sugerencias(),
+            'mantenimientos' => TiposEquipo::conMantenimiento($tipo)
+                ? MantenimientoResource::collection(
+                    $equipo->mantenimientos()->with(['componentes', 'cambiosFecha', 'equipo.area', 'equipo.sector'])->orderByDesc('fecha')->orderByDesc('id')->get(),
+                )
+                : [],
+            'sugerencias' => $this->sugerencias($tipo),
             // Las PC cargadas: la ventana de mantenimiento sugiere componentes a partir de ellas.
             'pcs' => $tipo === Equipo::PC ? $this->deTipo($tipo) : [],
         ]);
@@ -173,7 +181,7 @@ class EquipoController extends Controller
         return [
             'tipo' => $tipo,
             'equipos' => $this->deTipo($tipo),
-            'sugerencias' => MantenimientoBase::para($tipo)->sugerencias(),
+            'sugerencias' => $this->sugerencias($tipo),
             // Áreas con sus sectores y cuántos equipos tiene cada uno (para saber si se pueden eliminar).
             'ubicaciones' => app(UbicacionService::class)->ubicaciones(),
             'toners' => TonerResource::collection(Toner::with('impresoras')->orderBy('marca')->orderBy('modelo')->get()),

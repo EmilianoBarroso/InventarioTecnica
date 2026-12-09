@@ -19,12 +19,13 @@ Inventario de equipos informáticos (Hospital Universitario). Aplicación **MVC 
 - **Prohibido:** No actualizar Vite 6 ni `laravel-vite-plugin` 1.x (Node 22.11). No commitear `.phpunit.result.cache`.
 
 ## Arquitectura y Reglas de Negocio
-- **Modelo único `Equipo`** (`tipo`: `pc`, `impresora`, `telefono`, `router`). Rutas generadas vía `TiposEquipo::RUTAS` compartiendo `EquipoController` y `MantenimientoController`; escrituras van a `/equipos`, `/mantenimientos`, `/toner`.
+- **Modelo único `Equipo`** (`tipo`: `pc`, `impresora`, `telefono`, `red`). Rutas generadas vía `TiposEquipo::RUTAS` compartiendo `EquipoController` y `MantenimientoController`; escrituras van a `/equipos`, `/mantenimientos`, `/toner`.
 - **Services por tipo:** `EquipoBase::para($tipo)` (`app/Services/Equipos/`) y `MantenimientoBase::para($tipo)` (`app/Services/Mantenimientos/`). Validaciones dinámicas vía `GuardarEquipoRequest::para($tipo)` y `GuardarMantenimientoRequest::para($tipo)`.
 - **Sincronización PHP ↔ JS:** Los `campos()` de cada service deben coincidir con `resources/js/lib/tipos/<tipo>.js` (agrupados en `lib/tipos.js`).
 - **Unicidad y estados:**
   - N.º de inventario e IP son únicos entre **todos** los tipos; el interno solo entre teléfonos. La baja libera IP e interno, **no** el N.º de inventario.
   - Nunca se borra un equipo en uso: pasa a estado **baja** (se ve en `/deposito`, `Equipo::sinBaja()` filtra activos). «En reparación» sigue contando como **de alta**.
+  - Equipo de red (`tipo` `red`, ruta `/equipos-de-red`) **no tiene mantenimiento** (`TiposEquipo::conMantenimiento()`, `conMantenimiento: false` en JS).
   - Servidor = PC (`tipo` `pc`) con `clasificacion` `servidor` (no se cambia al editar) y `ubicacion_fisica` obligatoria.
   - Ubicación: `Area` → `Sector` (ambos obligatorios; `UbicacionService` busca/crea ignorando mayúsculas y tildes).
 

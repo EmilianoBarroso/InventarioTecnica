@@ -2,14 +2,13 @@ import Modal from '@/components/ui/Modal'
 import { TIPOS } from '@/lib/tipos'
 import FormularioImpresora from './formularios/FormularioImpresora'
 import FormularioPc from './formularios/FormularioPc'
-import FormularioRouter from './formularios/FormularioRouter'
 import FormularioTelefono from './formularios/FormularioTelefono'
 
 // El formulario de cada equipo (las piezas comunes están en formularios/CamposComunes.jsx).
-const FORMULARIOS = { pc: FormularioPc, impresora: FormularioImpresora, telefono: FormularioTelefono, router: FormularioRouter }
+const FORMULARIOS = { pc: FormularioPc, impresora: FormularioImpresora, telefono: FormularioTelefono }
 
 /**
- * Alta y edición de un mantenimiento de un equipo (PC, impresora, teléfono o router).
+ * Alta y edición de un mantenimiento de un equipo (PC, impresora o teléfono).
  * `equipo`: el equipo fijo (si se abre desde su fila o su ficha). Sin él, se elige entre `equipos`, del tipo `tipo`.
  * `mantenimiento`: el que se edita (null para uno nuevo).
  */

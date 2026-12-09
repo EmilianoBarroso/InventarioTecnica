@@ -3,7 +3,7 @@ import { Td, Th } from '@/components/ui/Tabla'
 import TextoLargo from '@/components/ui/TextoLargo'
 import { TIPOS_MANTENIMIENTO } from '@/lib/tipos'
 
-/** Columnas que usan los equipos que se arreglan en el hospital (PC, teléfonos y routers): Tipo, Qué se hizo y Técnico. */
+/** Columnas que usan los equipos que se arreglan en el hospital (PC y teléfonos): Tipo, Qué se hizo y Técnico. */
 export function EncabezadosTrabajo() {
   return (
     <>

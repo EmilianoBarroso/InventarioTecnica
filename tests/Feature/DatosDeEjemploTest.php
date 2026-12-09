@@ -27,7 +27,7 @@ class DatosDeEjemploTest extends TestCase
 
         $this->assertDatabaseCount('equipos', 50);
         $this->assertDatabaseCount('toner', 6);
-        $this->assertDatabaseCount('mantenimientos', 20);
+        $this->assertDatabaseCount('mantenimientos', 17);
         $this->assertDatabaseCount('areas', 14);
         $this->assertDatabaseCount('users', 3);
         $this->assertSame(3, Equipo::deBaja()->count());
@@ -170,7 +170,7 @@ class DatosDeEjemploTest extends TestCase
 
         foreach ([
             '/', '/pc', '/pc/1', '/pc/1/editar', '/pc/nuevo', '/pc/mantenimientos', '/impresoras', '/impresoras/25', '/telefonos',
-            '/telefonos/33', '/routers', '/routers/43', '/routers/mantenimientos', '/toner',
+            '/telefonos/33', '/equipos-de-red', '/equipos-de-red/43', '/toner',
         ] as $ruta) {
             $this->get($ruta)->assertOk();
         }

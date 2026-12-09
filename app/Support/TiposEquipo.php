@@ -15,7 +15,7 @@ class TiposEquipo
         Equipo::PC => 'pc',
         Equipo::IMPRESORA => 'impresoras',
         Equipo::TELEFONO => 'telefonos',
-        Equipo::ROUTER => 'routers',
+        Equipo::RED => 'equipos-de-red',
     ];
 
     public static function ruta(string $tipo): string
@@ -31,6 +31,12 @@ class TiposEquipo
         return $tipo === false ? null : $tipo;
     }
 
+    /** Los equipos de red no tienen mantenimiento: ni historial, ni pantallas, ni reglas. */
+    public static function conMantenimiento(string $tipo): bool
+    {
+        return $tipo !== Equipo::RED;
+    }
+
     /** «la PC», «el teléfono»: para los mensajes. */
     public static function conArticulo(string $tipo): string
     {
@@ -38,7 +44,7 @@ class TiposEquipo
             Equipo::PC => 'la PC',
             Equipo::IMPRESORA => 'la impresora',
             Equipo::TELEFONO => 'el teléfono',
-            Equipo::ROUTER => 'el router',
+            Equipo::RED => 'el equipo de red',
         };
     }
 }
