@@ -1,4 +1,3 @@
-import { usePage } from '@inertiajs/react'
 import AvisoRegistro from '@/components/equipos/AvisoRegistro'
 import Alert from '@/components/ui/Alert'
 import Button from '@/components/ui/Button'
@@ -6,34 +5,13 @@ import Modal from '@/components/ui/Modal'
 import { useFormulario } from '@/hooks/useFormulario'
 import { configDe, conMantenimiento } from '@/lib/tipos'
 import { equiposApi } from '@/services/equipos'
-import CampoUbicacion from './CampoUbicacion'
-import CampoUbicacionFisica from './CampoUbicacionFisica'
+import CamposDestino, { destinoInicial } from './CamposDestino'
 
 function Formulario({ equipo, onCerrar, onGuardado }) {
-  const ubicaciones = usePage().props.ubicaciones ?? []
   const config = configDe(equipo.tipo, equipo)
   // Arranca con el área y el sector que tenía antes de ir al Depósito.
-  const { valores, setValores, errores, setErrores, errorGeneral, enviando, enviar } = useFormulario({
-    area: equipo.area ?? '',
-    area_nueva: false,
-    sector: equipo.sector ?? '',
-    sector_nuevo: false,
-    ubicacion_fisica: equipo.ubicacion_fisica ?? '',
-  })
-
-  const areaPendiente = valores.area_nueva && valores.area ? valores.area : null
-  const sectorPendiente = valores.sector_nuevo && valores.sector ? valores.sector : null
-  const guardada = valores.area_nueva ? null : ubicaciones.find((u) => u.nombre === valores.area)
-
-  // Cada área tiene sus sectores: al cambiarla, el sector se vuelve a elegir.
-  const elegirArea = (area, nueva) => {
-    setValores((v) => (v.area === area && v.area_nueva === nueva ? v : { ...v, area, area_nueva: nueva, sector: '', sector_nuevo: false }))
-    setErrores((e) => ({ ubicacion_fisica: e.ubicacion_fisica }))
-  }
-  const elegirSector = (sector, nuevo) => {
-    setValores((v) => ({ ...v, sector, sector_nuevo: nuevo }))
-    setErrores((e) => ({ ...e, sector: undefined }))
-  }
+  const form = useFormulario(destinoInicial(equipo))
+  const { errorGeneral, enviando, enviar } = form
 
   const guardar = async ({ area, sector, ubicacion_fisica }) => {
     await equiposApi.darDeAlta(equipo.id, { area, sector, ubicacion_fisica })
@@ -48,50 +26,13 @@ function Formulario({ equipo, onCerrar, onGuardado }) {
         Va a volver a aparecer en la lista{conMantenimiento(config) && ' y se le podrán registrar mantenimientos'}. Indicá dónde queda.
       </p>
 
-      <CampoUbicacion
-        que="area"
-        etiqueta="Área"
-        valor={valores.area}
-        pendiente={areaPendiente}
-        existentes={ubicaciones.map((u) => u.nombre)}
-        error={errores.area}
-        ayuda="Viene elegida la que tenía."
-        placeholder="Elegí un área…"
-        onElegir={elegirArea}
+      <CamposDestino
+        form={form}
+        ubicacionFisica={config.ubicacionFisica}
+        ayudaArea="Viene elegida la que tenía."
+        ayudaFisica="Viene cargada la que tenía."
+        cuando="al dar de alta"
       />
-      <CampoUbicacion
-        que="sector"
-        etiqueta="Sector"
-        valor={valores.sector}
-        pendiente={sectorPendiente}
-        existentes={guardada?.sectores.map((s) => s.nombre) ?? []}
-        error={errores.sector}
-        ayuda={valores.area ? `Los sectores de «${valores.area}».` : 'Elegí primero el área.'}
-        placeholder={valores.area ? 'Elegí un sector…' : 'Elegí primero el área'}
-        deshabilitado={!valores.area}
-        area={valores.area}
-        onElegir={elegirSector}
-      />
-      {config.ubicacionFisica && (
-        <CampoUbicacionFisica
-          ejemplo={config.ubicacionFisica.ejemplo}
-          valor={valores.ubicacion_fisica}
-          error={errores.ubicacion_fisica}
-          ayuda="Viene cargada la que tenía."
-          onCambiar={(v) => {
-            setValores((actual) => ({ ...actual, ubicacion_fisica: v }))
-            setErrores((e) => ({ ...e, ubicacion_fisica: undefined }))
-          }}
-        />
-      )}
-
-      {(areaPendiente || sectorPendiente) && (
-        <Alert tono="info">
-          {areaPendiente ? `El área «${areaPendiente}»` : `El sector «${sectorPendiente}»`}
-          {areaPendiente && sectorPendiente && ` y su sector «${sectorPendiente}»`} se{' '}
-          {areaPendiente && sectorPendiente ? 'crean' : 'crea'} al dar de alta.
-        </Alert>
-      )}
 
       <AvisoRegistro />
 

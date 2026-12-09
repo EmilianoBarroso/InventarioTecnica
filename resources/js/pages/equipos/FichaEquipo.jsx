@@ -1,7 +1,11 @@
 import { usePage } from '@inertiajs/react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import AccionesRapidas from '@/components/equipos/AccionesRapidas'
 import ConfirmarEliminacion from '@/components/equipos/ConfirmarEliminacion'
+import HistorialMovimientos from '@/components/equipos/HistorialMovimientos'
 import ModalBaja from '@/components/equipos/ModalBaja'
+import ModalCambiarIp from '@/components/equipos/ModalCambiarIp'
+import ModalCambiarUbicacion from '@/components/equipos/ModalCambiarUbicacion'
 import ModalReparada from '@/components/equipos/ModalReparada'
 import ModalReparacion from '@/components/equipos/ModalReparacion'
 import MovimientosDeposito from '@/components/equipos/MovimientosDeposito'
@@ -22,7 +26,17 @@ import { fechaLarga } from '@/lib/fechas'
 import { Link } from '@/lib/navegacion'
 import { configDe, conMantenimiento, generoDe } from '@/lib/tipos'
 
-/** Ficha de un equipo de cualquier tipo, con su historial de mantenimiento (salvo en los equipos de red). */
+/** Baja hasta «Historial de movimientos». */
+function verHistorial() {
+  const tarjeta = document.getElementById('historial')
+  tarjeta?.scrollIntoView({ behavior: 'smooth' })
+  tarjeta?.focus({ preventScroll: true })
+}
+
+/**
+ * Ficha de un equipo de cualquier tipo, con su historial de mantenimiento. Los equipos de red no tienen: muestran su
+ * historial de movimientos y, estando de alta, «Acciones rápidas».
+ */
 export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
   const config = configDe(tipo, equipo)
   const esPc = tipo === 'pc'
@@ -38,6 +52,13 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
   const [volviendoAlta, setVolviendoAlta] = useState(false)
   const [reparando, setReparando] = useState(false)
   const [confirmandoReparada, setConfirmandoReparada] = useState(false)
+  const [moviendo, setMoviendo] = useState(false)
+  const [cambiandoIp, setCambiandoIp] = useState(false)
+
+  // Desde «Ver historial» de la lista se llega con #historial.
+  useEffect(() => {
+    if (window.location.hash === '#historial') verHistorial()
+  }, [])
 
   usePagina({
     titulo: equipo.nombre,
@@ -64,8 +85,17 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
   const cambiarEstado = deBaja
     ? { etiqueta: 'Volver a dar de alta', icono: 'unarchive', onClick: () => setVolviendoAlta(true) }
     : { etiqueta: 'Dar de baja', icono: 'archive', onClick: () => setDandoDeBaja(true) }
+  // Lo propio de los equipos de red de alta: va en «Acciones rápidas» y en «Más opciones».
+  const rapidas = esRed && !deBaja
+    ? [
+        { etiqueta: 'Ver historial', icono: 'history', onClick: verHistorial },
+        { etiqueta: 'Editar ubicación', icono: 'edit_location_alt', onClick: () => setMoviendo(true) },
+        { etiqueta: 'Cambiar IP', icono: 'lan', onClick: () => setCambiandoIp(true) },
+      ]
+    : []
   const acciones = [
     !esRed && { etiqueta: 'Editar', icono: 'edit', a: `${config.ruta}/${equipo.id}/editar` },
+    ...rapidas,
     (esPc || esImpresora) && !deBaja
       ? enReparacion
         ? { etiqueta: 'Marcar como reparada', icono: 'build_circle', onClick: () => setConfirmandoReparada(true) }
@@ -74,6 +104,8 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
           : null
       : null,
     deBaja ? { etiqueta: 'Cambiar ubicación', icono: 'edit_location_alt', onClick: () => setCambiandoUbicacion(true) } : null,
+    // En el Depósito, por si su IP ya la usa otro y hay que cambiarla para volver a darlo de alta.
+    esRed && deBaja ? { etiqueta: 'Cambiar IP', icono: 'lan', onClick: () => setCambiandoIp(true) } : null,
     !esRed && cambiarEstado,
     ...(deBaja && administrador
       ? ['separador', { etiqueta: 'Eliminar definitivamente', icono: 'delete_forever', peligro: true, onClick: () => setEliminando(true) }]
@@ -157,7 +189,7 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
         </Alert>
       )}
 
-      <ResumenEquipo tipo={tipo} equipo={equipo} />
+      <ResumenEquipo tipo={tipo} equipo={equipo} lateral={rapidas.length > 0 && <AccionesRapidas acciones={rapidas} />} />
 
       {mantiene && (
         <Card>
@@ -184,7 +216,34 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos }) {
         </Card>
       )}
 
-      {equipo.movimientos_total > 0 && <MovimientosDeposito movimientos={equipo.movimientos} total={equipo.movimientos_total} />}
+      {esRed ? (
+        <HistorialMovimientos movimientos={equipo.movimientos} total={equipo.movimientos_total} />
+      ) : (
+        equipo.movimientos_total > 0 && <MovimientosDeposito movimientos={equipo.movimientos} total={equipo.movimientos_total} />
+      )}
+
+      {esRed && (
+        <>
+          <ModalCambiarUbicacion
+            abierto={moviendo}
+            onCerrar={() => setMoviendo(false)}
+            equipo={equipo}
+            onGuardado={() => {
+              toast.exito(`Se cambió la ubicación de «${equipo.nombre}».`)
+              setMoviendo(false)
+            }}
+          />
+          <ModalCambiarIp
+            abierto={cambiandoIp}
+            onCerrar={() => setCambiandoIp(false)}
+            equipo={equipo}
+            onGuardado={() => {
+              toast.exito(`Se cambió la IP de «${equipo.nombre}».`)
+              setCambiandoIp(false)
+            }}
+          />
+        </>
+      )}
 
       <ConfirmarEliminacion
         abierto={eliminando}

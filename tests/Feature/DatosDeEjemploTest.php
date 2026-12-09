@@ -30,7 +30,7 @@ class DatosDeEjemploTest extends TestCase
         $this->assertDatabaseCount('mantenimientos', 17);
         $this->assertDatabaseCount('areas', 14);
         $this->assertDatabaseCount('users', 3);
-        $this->assertSame(3, Equipo::deBaja()->count());
+        $this->assertSame(4, Equipo::deBaja()->count());
         $this->assertSame(3, Equipo::where('estado', Equipo::REPARACION)->count());
         $this->assertSame(3, Equipo::where('tipo', Equipo::PC)->where('clasificacion', Equipo::CLASE_SERVIDOR)->count());
         $this->assertSame(24, Equipo::where('clasificacion', Equipo::CLASE_PC)->count());
@@ -46,10 +46,14 @@ class DatosDeEjemploTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $this->seed(DatabaseSeeder::class);
 
-        // Las tres bajas, el cambio de ubicación de una de ellas, y la ida y la vuelta de una PC.
-        $this->assertDatabaseCount('equipo_movimientos', 6);
+        // Las cuatro bajas, el cambio de ubicación de una de ellas, la ida y la vuelta de una PC, el registro inicial de
+        // los 12 equipos de red y los 6 movimientos del router de administración.
+        $this->assertDatabaseCount('equipo_movimientos', 25);
+        $this->assertSame(12, EquipoMovimiento::where('tipo', EquipoMovimiento::INGRESO)->count());
+        $this->assertSame(7, Equipo::where('numero_inventario', 'RTR-0005')->firstOrFail()->movimientos()->count());
         $this->assertSame(1, EquipoMovimiento::where('tipo', EquipoMovimiento::UBICACION)->count());
-        $volvio = EquipoMovimiento::where('tipo', EquipoMovimiento::ALTA)->with('equipo.area', 'equipo.sector')->sole();
+        $volvio = EquipoMovimiento::where('tipo', EquipoMovimiento::ALTA)
+            ->whereRelation('equipo', 'tipo', Equipo::PC)->with('equipo.area', 'equipo.sector')->sole();
         $this->assertFalse($volvio->equipo->estaDeBaja());
         $this->assertSame([$volvio->equipo->area->nombre, $volvio->equipo->sector->nombre], [$volvio->area, $volvio->sector]);
         $this->assertSame(

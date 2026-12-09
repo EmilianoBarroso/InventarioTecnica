@@ -96,10 +96,10 @@ class Equipo extends Model
         return $this->hasMany(Mantenimiento::class);
     }
 
-    /** Sus movimientos en el Depósito, del más reciente al más viejo. */
+    /** Sus movimientos (ver `EquipoMovimiento`), del más reciente al más viejo. */
     public function movimientos(): HasMany
     {
-        return $this->hasMany(EquipoMovimiento::class)->orderByDesc('fecha')->orderByDesc('id');
+        return $this->hasMany(EquipoMovimiento::class)->orderByDesc('fecha')->orderByDesc('created_at')->orderByDesc('id');
     }
 
     /** La última vez que se lo dio de baja: dice quién lo mandó al Depósito. */

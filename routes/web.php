@@ -49,6 +49,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/equipos/{equipo}/baja', [EquipoController::class, 'baja']);
     Route::post('/equipos/{equipo}/alta', [EquipoController::class, 'alta']);
     Route::post('/equipos/{equipo}/ubicacion-deposito', [EquipoController::class, 'ubicacionDeposito']);
+    Route::post('/equipos/{equipo}/ubicacion', [EquipoController::class, 'ubicacion']);
+    Route::post('/equipos/{equipo}/ip', [EquipoController::class, 'ip']);
     Route::post('/equipos/{equipo}/reparacion', [EquipoController::class, 'reparacion']);
     Route::delete('/equipos/{equipo}/reparacion', [EquipoController::class, 'reparada']);
 

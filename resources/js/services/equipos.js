@@ -25,6 +25,12 @@ export const equiposApi = {
   /** Saca un equipo del Depósito hacia un área y un sector. Si su IP o su interno ya los usa otro, hay que editarlos antes. */
   darDeAlta: (id, datos) => enviar('post', `/equipos/${id}/alta`, datos),
 
+  /** «Editar ubicación» de un equipo de red; queda en su historial. */
+  cambiarUbicacion: (id, datos) => enviar('post', `/equipos/${id}/ubicacion`, datos),
+
+  /** «Cambiar IP» de un equipo de red; queda en su historial. */
+  cambiarIp: (id, datos) => enviar('post', `/equipos/${id}/ip`, datos),
+
   /** Manda una PC a reparación: sigue en el inventario, de alta, pero fuera de servicio por ahora. */
   enviarAReparacion: (id, datos) => enviar('post', `/equipos/${id}/reparacion`, datos),
 

@@ -14,6 +14,7 @@ use App\Services\Mantenimientos\MantenimientoBase;
 use App\Support\TiposEquipo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -63,6 +64,8 @@ class EquipoController extends Controller
             'enDepositoPorClase' => $tipo === Equipo::RED
                 ? Equipo::deTipo($tipo)->deBaja()->groupBy('clasificacion')->selectRaw('clasificacion, count(*) as total')->pluck('total', 'clasificacion')
                 : [],
+            // Para «Editar ubicación», desde la lista de equipos de red.
+            'ubicaciones' => $tipo === Equipo::RED ? app(UbicacionService::class)->ubicaciones() : [],
             'sugerencias' => $this->sugerencias($tipo),
             // La ventana de mantenimiento sugiere componentes de todas las PC cargadas, también las del Depósito.
             'pcs' => $tipo === Equipo::PC ? $this->deTipo($tipo) : [],
@@ -84,7 +87,7 @@ class EquipoController extends Controller
     public function show(Equipo $equipo, string $tipo): Response
     {
         $equipo = $this->delTipo($tipo, $equipo);
-        // La ficha muestra solo los últimos movimientos en el Depósito, y cuántos hay en total.
+        // La ficha muestra solo los últimos movimientos, y cuántos hay en total.
         $equipo->load(['ultimaBaja', 'movimientos' => fn ($consulta) => $consulta->limit(self::MOVIMIENTOS_EN_FICHA)])
             ->loadCount('movimientos');
 
@@ -108,7 +111,7 @@ class EquipoController extends Controller
     {
         $tipo = in_array($request->input('tipo'), Equipo::TIPOS, true) ? $request->input('tipo') : null;
         $datos = GuardarEquipoRequest::para($tipo)->datos();
-        $equipo = EquipoBase::para($tipo)->crear($datos);
+        $equipo = EquipoBase::para($tipo)->crear($datos, $request->user());
 
         return redirect(TiposEquipo::ruta($equipo->tipo).'/'.$equipo->id);
     }
@@ -136,7 +139,10 @@ class EquipoController extends Controller
     {
         $tipo = in_array($request->input('tipo'), Equipo::TIPOS, true) ? $request->input('tipo') : Equipo::PC;
         $servicio = EquipoBase::para($tipo);
-        $servicio->lanzar($servicio->erroresUnicos($servicio->limpiar($request->all()), $request->integer('id') ?: null));
+        $id = $request->integer('id') ?: null;
+        $errores = $servicio->erroresUnicos($servicio->limpiar($request->all()), $id);
+        // Al editar no se revisa lo que no cambia (la IP de un equipo de red).
+        $servicio->lanzar($id ? Arr::except($errores, $servicio->camposFijos()) : $errores);
 
         return back();
     }
@@ -144,6 +150,22 @@ class EquipoController extends Controller
     public function baja(Request $request, Equipo $equipo): RedirectResponse
     {
         EquipoBase::para($equipo->tipo)->darDeBaja($equipo, $request->all(), $request->user());
+
+        return back();
+    }
+
+    /** «Editar ubicación» (equipos de red). */
+    public function ubicacion(Request $request, Equipo $equipo): RedirectResponse
+    {
+        EquipoBase::para($equipo->tipo)->cambiarUbicacion($equipo, $request->all(), $request->user());
+
+        return back();
+    }
+
+    /** «Cambiar IP» (equipos de red). */
+    public function ip(Request $request, Equipo $equipo): RedirectResponse
+    {
+        EquipoBase::para($equipo->tipo)->cambiarIp($equipo, $request->all(), $request->user());
 
         return back();
     }

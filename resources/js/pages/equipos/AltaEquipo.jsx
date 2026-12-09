@@ -243,6 +243,10 @@ function Asistente({ tipo, equipo, ubicaciones, toners, mismos }) {
 
     if (paso === 0) {
       const encontrados = { ...erroresDatos(tipo, valores), ...erroresUbicacion(tipo, valores) }
+      // Al editar no se revisa lo que no se puede cambiar (la IP y la ubicación de un equipo de red).
+      if (edicion && config.fijosAlEditar) {
+        for (const campo of ['ip', 'area', 'sector', 'ubicacion_fisica']) delete encontrados[campo]
+      }
       if (Object.keys(encontrados).length) return mostrarErrores(encontrados)
       setEnviando(true)
       try {
@@ -313,6 +317,7 @@ function Asistente({ tipo, equipo, ubicaciones, toners, mismos }) {
             />
             <PasoUbicacion
               tipo={tipo}
+              edicion={edicion}
               form={form}
               ubicaciones={ubicaciones}
               onElegirArea={elegirArea}
@@ -354,7 +359,7 @@ function Asistente({ tipo, equipo, ubicaciones, toners, mismos }) {
                   : 'Revisá lo cargado antes de guardar. Con «Editar» volvés a cualquier paso sin perder nada.'}
               </Alert>
             )}
-            <ResumenEquipo tipo={tipo} equipo={valores} onEditar={ir} toners={toners} />
+            <ResumenEquipo tipo={tipo} equipo={valores} onEditar={ir} toners={toners} edicion={edicion} />
             {(tipo === 'pc' || tipo === 'red') && !edicion && <AvisoClasificacion tipo={tipo} valores={valores} />}
           </>
         )}

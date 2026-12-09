@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
 import ModalBaja from '@/components/equipos/ModalBaja'
+import ModalCambiarIp from '@/components/equipos/ModalCambiarIp'
+import ModalCambiarUbicacion from '@/components/equipos/ModalCambiarUbicacion'
 import Button from '@/components/ui/Button'
 import { Buscador, Select } from '@/components/ui/Campos'
 import { Card } from '@/components/ui/Card'
@@ -58,6 +60,8 @@ export default function ListadoRed({ equipos: datos, enDepositoPorClase = {} }) 
   const navigate = useNavigate()
   const [f, setFiltro] = useFiltros(FILTROS)
   const [aDarDeBaja, setADarDeBaja] = useState(null)
+  const [aMover, setAMover] = useState(null)
+  const [aCambiarIp, setACambiarIp] = useState(null)
 
   const equipos = useMemo(() => datos ?? [], [datos])
   const clasificacion = CLASIFICACIONES_RED.some((c) => c.valor === f.clasificacion) ? f.clasificacion : 'router'
@@ -259,7 +263,13 @@ export default function ListadoRed({ equipos: datos, enDepositoPorClase = {} }) 
                           />
                           <MenuFila
                             etiqueta={`Más acciones de ${e.nombre}`}
-                            items={[{ etiqueta: 'Dar de baja', icono: 'archive', onClick: () => setADarDeBaja(e) }]}
+                            items={[
+                              { etiqueta: 'Ver historial', icono: 'history', a: `${base.ruta}/${e.id}#historial` },
+                              { etiqueta: 'Editar ubicación', icono: 'edit_location_alt', onClick: () => setAMover(e) },
+                              { etiqueta: 'Cambiar IP', icono: 'lan', onClick: () => setACambiarIp(e) },
+                              'separador',
+                              { etiqueta: 'Dar de baja', icono: 'archive', onClick: () => setADarDeBaja(e) },
+                            ]}
                           />
                         </div>
                       </Td>
@@ -284,6 +294,26 @@ export default function ListadoRed({ equipos: datos, enDepositoPorClase = {} }) 
           a={enDeposito > 0 ? '/deposito?tipo=red' : undefined}
         />
       </div>
+
+      <ModalCambiarUbicacion
+        abierto={Boolean(aMover)}
+        onCerrar={() => setAMover(null)}
+        equipo={aMover}
+        onGuardado={() => {
+          toast.exito(`Se cambió la ubicación de «${aMover.nombre}».`)
+          setAMover(null)
+        }}
+      />
+
+      <ModalCambiarIp
+        abierto={Boolean(aCambiarIp)}
+        onCerrar={() => setACambiarIp(null)}
+        equipo={aCambiarIp}
+        onGuardado={() => {
+          toast.exito(`Se cambió la IP de «${aCambiarIp.nombre}».`)
+          setACambiarIp(null)
+        }}
+      />
 
       <ModalBaja
         abierto={Boolean(aDarDeBaja)}

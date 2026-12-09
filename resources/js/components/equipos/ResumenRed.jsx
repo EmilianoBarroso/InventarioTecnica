@@ -33,8 +33,10 @@ const conAviso = (valor, aviso) =>
 /**
  * Resumen de un equipo de red: «Información del equipo», «Red», «Ubicación» y, en la ficha (sin `onEditar`),
  * «Información adicional». Se muestran solo los datos que usa su tipo.
+ * `lateral`: lo que va al costado de «Ubicación» en la ficha («Acciones rápidas»).
+ * `edicion`: la ubicación no tiene «Editar», porque ahí no se cambia.
  */
-export default function ResumenRed({ equipo, onEditar }) {
+export default function ResumenRed({ equipo, onEditar, edicion = false, lateral }) {
   const config = configDe('red', equipo)
   const usa = (campo) => {
     const c = config.campos.find((x) => x.campo === campo)
@@ -76,30 +78,33 @@ export default function ResumenRed({ equipo, onEditar }) {
         </Bloque>
       </Card>
 
-      <Card className={cn(!onEditar && 'grid md:grid-cols-2')}>
-        <Bloque icono="location_on" titulo="Ubicación" editar={editar('la ubicación')}>
-          <Datos
-            items={[
-              { etiqueta: 'Área', valor: conAviso(equipo.area, equipo.area_nueva && 'Área nueva: se crea al guardar') },
-              { etiqueta: 'Sector', valor: conAviso(equipo.sector, equipo.sector_nuevo && 'Sector nuevo: se crea al guardar') },
-              config.ubicacionFisica && { etiqueta: 'Ubicación física', valor: equipo.ubicacion_fisica, ancho: true },
-            ]}
-          />
-        </Bloque>
-        {!onEditar && (
-          <Bloque icono="description" titulo="Información adicional" className="border-t border-line-soft md:border-t-0 md:border-l">
+      <div className={cn('grid gap-5', lateral && 'lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)]')}>
+        <Card className={cn(!onEditar && 'grid md:grid-cols-2')}>
+          <Bloque icono="location_on" titulo="Ubicación" editar={!edicion && editar('la ubicación')}>
             <Datos
               items={[
-                { etiqueta: 'Fecha de alta', valor: fechaCorta(equipo.created_at) },
-                {
-                  etiqueta: 'Estado',
-                  valor: estaDeBaja(equipo) ? <Badge tono="aviso">En el Depósito</Badge> : <Badge tono="exito">De alta</Badge>,
-                },
+                { etiqueta: 'Área', valor: conAviso(equipo.area, equipo.area_nueva && 'Área nueva: se crea al guardar') },
+                { etiqueta: 'Sector', valor: conAviso(equipo.sector, equipo.sector_nuevo && 'Sector nuevo: se crea al guardar') },
+                config.ubicacionFisica && { etiqueta: 'Ubicación física', valor: equipo.ubicacion_fisica, ancho: true },
               ]}
             />
           </Bloque>
-        )}
-      </Card>
+          {!onEditar && (
+            <Bloque icono="description" titulo="Información adicional" className="border-t border-line-soft md:border-t-0 md:border-l">
+              <Datos
+                items={[
+                  { etiqueta: 'Fecha de alta', valor: fechaCorta(equipo.created_at) },
+                  {
+                    etiqueta: 'Estado',
+                    valor: estaDeBaja(equipo) ? <Badge tono="aviso">En el Depósito</Badge> : <Badge tono="exito">De alta</Badge>,
+                  },
+                ]}
+              />
+            </Bloque>
+          )}
+        </Card>
+        {lateral}
+      </div>
     </div>
   )
 }

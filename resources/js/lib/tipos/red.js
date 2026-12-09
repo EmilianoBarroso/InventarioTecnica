@@ -28,6 +28,12 @@ export const red = {
   pasoDatos: { titulo: 'Datos del equipo de red', descripcion: 'Tipo, nombre, N.º de inventario, modelo, IP y ubicación' },
   conComponentes: false,
   conMantenimiento: false,
+  // Lleva historial de movimientos: al editar, la IP y la ubicación se ven pero no se cambian (equivale a
+  // `RedService::camposFijos()`). Cada texto dice con qué ventana se cambian.
+  fijosAlEditar: {
+    ip: 'Se cambia con «Cambiar IP» desde la ficha, así queda en el historial.',
+    ubicacion: 'Se cambia con «Editar ubicación» desde la ficha, así queda en el historial.',
+  },
   campos: [
     {
       campo: 'clasificacion',

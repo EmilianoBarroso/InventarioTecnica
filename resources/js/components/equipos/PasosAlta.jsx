@@ -51,6 +51,15 @@ function CampoClasificacion({ campo: c, form, edicion }) {
 const AYUDA_CLASIFICACION_FIJA =
   'No se puede cambiar. Si quedó mal, hay que darlo de baja, que el administrador lo elimine y volver a cargarlo.'
 
+/** Un dato que en la edición se ve pero no se cambia (la IP y la ubicación de un equipo de red). */
+function CampoFijo({ id, etiqueta, valor, ayuda, mono, className }) {
+  return (
+    <Field id={id} etiqueta={etiqueta} ayuda={ayuda} className={className}>
+      <Input id={id} value={valor || '—'} readOnly aria-describedby={ayuda ? `${id}-ayuda` : undefined} className={cn('opacity-70', mono && 'font-mono')} />
+    </Field>
+  )
+}
+
 function CampoDinamico({ campo: c, form, toners, edicion, lista = c.lista }) {
   if (c.tipo === 'clasificacion') return <CampoClasificacion campo={c} form={form} edicion={edicion} />
   if (c.tipo === 'opciones') return <CampoOpciones campo={c} form={form} />
@@ -108,19 +117,23 @@ export function PasoDatos({ tipo, form, toners, equipos = [], coincidencias = []
     <Card>
       <CardHeader icono={config.icono} titulo={config.pasoDatos.titulo} />
       <div className="grid gap-5 px-5 pb-6 sm:grid-cols-2">
-        {visibles.map((c) => (
-          <Field
-            key={c.campo}
-            id={c.campo}
-            etiqueta={c.etiqueta}
-            requerido={c.requerido && !(edicion && c.tipo === 'clasificacion')}
-            error={errores[c.campo]}
-            ayuda={edicion && c.tipo === 'clasificacion' ? AYUDA_CLASIFICACION_FIJA : c.ayuda}
-            className={c.ancho ? 'sm:col-span-2' : undefined}
-          >
-            <CampoDinamico campo={c} form={form} toners={toners} edicion={edicion} lista={c.campo === 'nombre' ? nombres : c.lista} />
-          </Field>
-        ))}
+        {visibles.map((c) =>
+          edicion && config.fijosAlEditar?.[c.campo] ? (
+            <CampoFijo key={c.campo} id={c.campo} etiqueta={c.etiqueta} valor={valores[c.campo]} ayuda={config.fijosAlEditar[c.campo]} mono={c.mono} />
+          ) : (
+            <Field
+              key={c.campo}
+              id={c.campo}
+              etiqueta={c.etiqueta}
+              requerido={c.requerido && !(edicion && c.tipo === 'clasificacion')}
+              error={errores[c.campo]}
+              ayuda={edicion && c.tipo === 'clasificacion' ? AYUDA_CLASIFICACION_FIJA : c.ayuda}
+              className={c.ancho ? 'sm:col-span-2' : undefined}
+            >
+              <CampoDinamico campo={c} form={form} toners={toners} edicion={edicion} lista={c.campo === 'nombre' ? nombres : c.lista} />
+            </Field>
+          ),
+        )}
 
         <AvisoCoincidencias
           tipo={tipo}
@@ -139,10 +152,11 @@ export function PasoDatos({ tipo, form, toners, equipos = [], coincidencias = []
  * `ubicaciones`: [{ id, nombre, equipos, sectores: [{ id, nombre, equipos }] }] (las guardadas).
  * En servidores, routers y access points se suma «Ubicación física».
  * «Eliminar» quita sin preguntar lo que todavía no se guardó; lo guardado pasa por `ModalEliminarUbicacion`.
+ * Al editar un equipo de red la ubicación se ve pero no se cambia.
  */
-export function PasoUbicacion({ tipo, form, ubicaciones, onElegirArea, onElegirSector }) {
+export function PasoUbicacion({ tipo, form, ubicaciones, onElegirArea, onElegirSector, edicion = false }) {
   const { errores, valores } = form
-  const { ubicacionFisica } = configDe(tipo, valores)
+  const { ubicacionFisica, fijosAlEditar } = configDe(tipo, valores)
   const [aEliminar, setAEliminar] = useState(null)
   const area = valores.area
   const areaPendiente = valores.area_nueva && area ? area : null
@@ -177,6 +191,22 @@ export function PasoUbicacion({ tipo, form, ubicaciones, onElegirArea, onElegirS
       onElegirSector(destino.sector, false)
     } else if (item.que === 'area') onElegirArea('', false)
     else onElegirSector('', false)
+  }
+
+  if (edicion && fijosAlEditar?.ubicacion) {
+    return (
+      <Card>
+        <CardHeader icono="location_on" titulo="Ubicación" />
+        <div className="grid gap-5 px-5 pb-6 sm:grid-cols-2">
+          <CampoFijo id="area" etiqueta="Área" valor={valores.area} />
+          <CampoFijo id="sector" etiqueta="Sector" valor={valores.sector} />
+          {ubicacionFisica && (
+            <CampoFijo id="ubicacion_fisica" etiqueta="Ubicación física" valor={valores.ubicacion_fisica} className="sm:col-span-2" />
+          )}
+          <p className="text-[13px] text-muted sm:col-span-2">{fijosAlEditar.ubicacion}</p>
+        </div>
+      </Card>
+    )
   }
 
   return (

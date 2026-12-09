@@ -256,12 +256,27 @@ class DatosDeEjemploSeeder extends Seeder
             ], $dias);
         }
 
+        // El registro inicial de cada equipo de red, el día en que se cargó.
+        foreach (collect($equipos)->where('tipo', Equipo::RED)->values() as $indice => $equipo) {
+            $quien = ['Jorge Pereyra', 'Ignacio Bustos'][$indice % 2];
+            $inicial = [
+                'area' => $equipo->area->nombre, 'sector' => $equipo->sector->nombre,
+                'ubicacion_fisica' => $equipo->ubicacion_fisica, 'ip' => $equipo->ip,
+            ];
+            // El router de administración arrancó en otro lugar y con otra IP (ver `conHistorial`).
+            if ($equipo->numero_inventario === 'RTR-0005') {
+                $inicial = ['sector' => 'Contaduría', 'ubicacion_fisica' => 'Rack secundario', 'ip' => '10.10.254.9'] + $inicial;
+            }
+            $this->registro($equipo, EquipoMovimiento::INGRESO, (int) $equipo->created_at->diffInDays(Carbon::today()), '09:15', $quien, $inicial);
+        }
+
         // Equipos en el Depósito: [equipo (id), días atrás, ubicación, quién lo dio de baja, observaciones]. Conservan su
         // historial.
         foreach ([
             [10, 2, 'Estante 3, caja 2', 'Jorge Pereyra', 'Quedó sin soporte: el analizador pasó a una PC nueva.'],
             [28, 20, 'Armario 1', 'Ignacio Bustos', 'Sin reparación: el proveedor la devolvió sin arreglo.'],
             [36, 45, 'Estante 5', 'Jorge Pereyra', 'Se cambió por un teléfono IP.'],
+            [56, 15, 'Estante 4', 'Ignacio Bustos', 'Se reemplazó por uno más nuevo.'],
         ] as [$id, $dias, $ubicacionDeposito, $quien, $observaciones]) {
             $equipo = $equipos[$id - 1];
             $equipo->forceFill([
@@ -272,6 +287,7 @@ class DatosDeEjemploSeeder extends Seeder
         }
         $this->conCambioDeUbicacion($equipos[28 - 1]);
         $this->conVueltaDelDeposito($equipos[5 - 1]);
+        $this->conHistorial($equipos[47 - 1]);
 
         // En reparación: [equipo (id), días atrás, qué le pasa]. Siguen de alta; la impresora 31 está en el proveedor.
         foreach ([[4, 6, 'No enciende'], [17, 1, 'Muy lenta'], [31, 5, 'No toma el papel y hace ruido al imprimir.']] as [$id, $dias, $motivo]) {
@@ -344,6 +360,40 @@ class DatosDeEjemploSeeder extends Seeder
         ]);
         $movimiento->created_at = $this->dia($dias)->setTime(10, 30);
         $movimiento->save();
+    }
+
+    /** Un movimiento del historial de un equipo de red, con la hora en que se registró. */
+    private function registro(Equipo $equipo, string $tipo, int $dias, string $hora, string $quien, array $datos): void
+    {
+        $movimiento = $equipo->movimientos()->make($datos + [
+            'tipo' => $tipo, 'fecha' => $this->dia($dias), 'user_id' => User::where('name', $quien)->value('id'), 'usuario' => $quien,
+        ]);
+        $movimiento->created_at = $this->dia($dias)->setTimeFromTimeString($hora);
+        $movimiento->save();
+    }
+
+    /**
+     * La historia del router de administración: un cambio de IP, una ida y vuelta del Depósito y cambios de sector, de IP
+     * y de ubicación física, hasta quedar como está ahora.
+     */
+    private function conHistorial(Equipo $equipo): void
+    {
+        $area = $equipo->area->nombre;
+        $sector = $equipo->sector->nombre;
+        $enContaduria = ['area' => $area, 'sector' => 'Contaduría', 'ubicacion_fisica' => 'Rack secundario'];
+
+        $this->registro($equipo, EquipoMovimiento::IP, 60, '12:30', 'Ignacio Bustos', ['ip_anterior' => '10.10.254.9', 'ip' => '10.10.254.8']);
+        $this->registro($equipo, EquipoMovimiento::BAJA, 26, '08:05', 'Ignacio Bustos', ['ubicacion' => 'Estante 4']);
+        $this->registro($equipo, EquipoMovimiento::ALTA, 26, '11:40', 'Jorge Pereyra', $enContaduria);
+        $this->registro($equipo, EquipoMovimiento::TRASLADO, 19, '16:20', 'Jorge Pereyra', [
+            'area' => $area, 'sector' => $sector, 'ubicacion_fisica' => 'Rack secundario',
+            'area_anterior' => $area, 'sector_anterior' => 'Contaduría', 'ubicacion_fisica_anterior' => 'Rack secundario',
+        ]);
+        $this->registro($equipo, EquipoMovimiento::IP, 13, '10:15', 'Jorge Pereyra', ['ip_anterior' => '10.10.254.8', 'ip' => $equipo->ip]);
+        $this->registro($equipo, EquipoMovimiento::TRASLADO, 5, '14:32', 'Ignacio Bustos', [
+            'area' => $area, 'sector' => $sector, 'ubicacion_fisica' => $equipo->ubicacion_fisica,
+            'area_anterior' => $area, 'sector_anterior' => $sector, 'ubicacion_fisica_anterior' => 'Rack secundario',
+        ]);
     }
 
     /** Una impresora del Depósito que después se cambió de lugar: la baja queda debajo del cambio. */

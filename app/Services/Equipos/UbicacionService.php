@@ -3,7 +3,9 @@
 namespace App\Services\Equipos;
 
 use App\Models\Area;
+use App\Models\Equipo;
 use App\Models\Sector;
+use App\Models\User;
 use App\Services\Concerns\ValidaDatos;
 use App\Support\Texto;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -57,7 +59,7 @@ class UbicacionService
      * Si tiene equipos, primero pasan todos al destino (`destino_area` y `destino_sector`, que se crean si no
      * existen). Es todo o nada: si algo falla, no se mueve ni se elimina nada.
      */
-    public function eliminarArea(Area $area, array $datos = []): void
+    public function eliminarArea(Area $area, array $datos = [], ?User $usuario = null): void
     {
         $equipos = $area->equipos()->count();
         $destino = $equipos > 0 ? $this->destino($datos) : null;
@@ -65,9 +67,9 @@ class UbicacionService
             $this->lanzar(['destino_area' => "Elegí otra área: «{$area->nombre}» se va a eliminar."]);
         }
 
-        DB::transaction(function () use ($area, $destino) {
+        DB::transaction(function () use ($area, $destino, $usuario) {
             if ($destino) {
-                $this->moverEquipos($area->equipos(), $destino);
+                $this->moverEquipos($area->equipos(), $destino, $usuario);
             }
             $area->sectores()->delete();
             $area->delete();
@@ -75,7 +77,7 @@ class UbicacionService
     }
 
     /** Elimina un sector. Si tiene equipos (de cualquier estado), primero pasan al destino. */
-    public function eliminarSector(Sector $sector, array $datos = []): void
+    public function eliminarSector(Sector $sector, array $datos = [], ?User $usuario = null): void
     {
         $equipos = $sector->equipos()->count();
         $destino = $equipos > 0 ? $this->destino($datos) : null;
@@ -85,9 +87,9 @@ class UbicacionService
             $this->lanzar(['destino_sector' => "Elegí otro sector: «{$sector->nombre}» se va a eliminar."]);
         }
 
-        DB::transaction(function () use ($sector, $destino) {
+        DB::transaction(function () use ($sector, $destino, $usuario) {
             if ($destino) {
-                $this->moverEquipos($sector->equipos(), $destino);
+                $this->moverEquipos($sector->equipos(), $destino, $usuario);
             }
             $sector->delete();
         });
@@ -114,11 +116,24 @@ class UbicacionService
         return ['area' => $area, 'sector' => $sector];
     }
 
-    /** Pasa todos los equipos de la consulta al destino (lo crea si no existe). */
-    private function moverEquipos(HasMany $equipos, array $destino): void
+    /**
+     * Pasa todos los equipos de la consulta al destino (lo crea si no existe).
+     * En los equipos de red el cambio queda además en su historial.
+     */
+    private function moverEquipos(HasMany $equipos, array $destino, ?User $usuario): void
     {
         $area = $this->area($destino['area']);
         $sector = $this->sector($area, $destino['sector']);
+        $deRed = (clone $equipos)->where('tipo', Equipo::RED)->with(['area', 'sector'])->get();
         $equipos->update(['area_id' => $area->id, 'sector_id' => $sector->id]);
+
+        $historial = app(RedService::class);
+        foreach ($deRed as $equipo) {
+            $historial->registrarTraslado($equipo, [
+                'area_anterior' => $equipo->area->nombre, 'sector_anterior' => $equipo->sector?->nombre,
+                'ubicacion_fisica_anterior' => $equipo->ubicacion_fisica,
+                'area' => $area->nombre, 'sector' => $sector->nombre,
+            ], $usuario);
+        }
     }
 }

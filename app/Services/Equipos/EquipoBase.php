@@ -7,6 +7,7 @@ use App\Models\EquipoMovimiento;
 use App\Models\User;
 use App\Services\Concerns\ValidaDatos;
 use App\Support\Texto;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -129,7 +130,7 @@ abstract class EquipoBase
     }
 
     /** El área y el sector donde está el equipo, los dos obligatorios. */
-    private function erroresUbicacion(array $d): array
+    protected function erroresUbicacion(array $d): array
     {
         $errores = [];
 
@@ -154,7 +155,7 @@ abstract class EquipoBase
     }
 
     /** La ubicación física: obligatoria en el alta, la edición y la vuelta del Depósito. */
-    private function erroresUbicacionFisica(string $valor, string $que): array
+    protected function erroresUbicacionFisica(string $valor, string $que): array
     {
         if ($valor === '') {
             return ['ubicacion_fisica' => "Indicá dónde está instalado $que."];
@@ -207,11 +208,29 @@ abstract class EquipoBase
             ->get(['id', 'tipo', 'nombre', 'numero_inventario', 'ip', 'interno', 'estado']);
     }
 
-    public function crear(array $d): Equipo
+    /** Si el alta, los cambios de ubicación y los de IP quedan como movimientos (solo los equipos de red). */
+    protected function llevaHistorial(): bool
     {
-        return DB::transaction(function () use ($d) {
+        return false;
+    }
+
+    /** Lo que se carga en el alta y la edición ya no toca (en los equipos de red, lo que se cambia con su ventana). */
+    public function camposFijos(): array
+    {
+        return [];
+    }
+
+    public function crear(array $d, ?User $usuario = null): Equipo
+    {
+        return DB::transaction(function () use ($d, $usuario) {
             $equipo = Equipo::create($this->columnas($d) + ['tipo' => $this->tipo(), 'estado' => Equipo::ALTA]);
             $this->despuesDeGuardar($equipo, $d, true);
+            if ($this->llevaHistorial()) {
+                $this->registrarMovimiento($equipo, EquipoMovimiento::INGRESO, [
+                    'area' => $equipo->area->nombre, 'sector' => $equipo->sector->nombre,
+                    'ubicacion_fisica' => $equipo->ubicacion_fisica, 'ip' => $equipo->ip,
+                ], $usuario);
+            }
 
             return $equipo;
         });
@@ -220,7 +239,7 @@ abstract class EquipoBase
     public function actualizar(Equipo $equipo, array $d): Equipo
     {
         return DB::transaction(function () use ($equipo, $d) {
-            $equipo->update($this->columnas($d));
+            $equipo->update($this->columnas(Arr::except($d, $this->camposFijos())));
             $this->despuesDeGuardar($equipo, $d, false);
 
             return $equipo;
@@ -306,8 +325,8 @@ abstract class EquipoBase
         return [$ubicacion, $observaciones, $errores];
     }
 
-    /** `$datos`: lo propio del movimiento (la ubicación en el Depósito y las observaciones, o el área y el sector). */
-    private function registrarMovimiento(Equipo $equipo, string $tipo, array $datos, ?User $usuario): void
+    /** `$datos`: lo propio del movimiento (la ubicación en el Depósito, las observaciones, el área, la IP…). */
+    protected function registrarMovimiento(Equipo $equipo, string $tipo, array $datos, ?User $usuario): void
     {
         $equipo->movimientos()->create($datos + [
             'tipo' => $tipo,
@@ -339,7 +358,9 @@ abstract class EquipoBase
         $conflictos = $this->erroresUnicos($equipo->only(['tipo', 'ip', 'interno', 'numero_inventario']), $equipo->id);
         if (isset($conflictos['ip']) || isset($conflictos['interno'])) {
             [$que, $aviso] = isset($conflictos['ip']) ? ['la IP', $conflictos['ip']] : ['el interno', $conflictos['interno']];
-            $errores['general'] = "$aviso Editá $que antes de volver a dar de alta.";
+            // Lo que la edición no toca (la IP de un equipo de red) se cambia desde la ficha.
+            $accion = isset($conflictos['ip']) && in_array('ip', $this->camposFijos(), true) ? 'Cambiá' : 'Editá';
+            $errores['general'] = "$aviso $accion $que antes de volver a dar de alta.";
         }
         $this->lanzar($errores);
 
@@ -354,10 +375,27 @@ abstract class EquipoBase
                 'fecha_baja' => null, 'motivo_baja' => null, 'observacion_baja' => null, 'ubicacion_deposito' => null,
                 'fecha_reparacion' => null, 'motivo_reparacion' => null,
             ]);
-            $this->registrarMovimiento($equipo, EquipoMovimiento::ALTA, ['area' => $area->nombre, 'sector' => $sector->nombre], $usuario);
+            $this->registrarMovimiento($equipo, EquipoMovimiento::ALTA, [
+                'area' => $area->nombre, 'sector' => $sector->nombre,
+            ] + ($this->llevaHistorial() ? $propias : []), $usuario);
 
             return $equipo;
         });
+    }
+
+    /** Solo en los equipos de red la ubicación y la IP se cambian con su propia ventana (ver `RedService`). */
+    public function cambiarUbicacion(Equipo $equipo, array $datos, ?User $usuario = null): Equipo
+    {
+        $this->lanzar(['general' => 'La ubicación de este equipo se cambia desde «Editar».']);
+
+        return $equipo;
+    }
+
+    public function cambiarIp(Equipo $equipo, array $datos, ?User $usuario = null): Equipo
+    {
+        $this->lanzar(['general' => 'La IP de este equipo se cambia desde «Editar».']);
+
+        return $equipo;
     }
 
     /** Solo las PC se mandan a reparación desde acá (ver `PcService`). */
@@ -417,10 +455,13 @@ abstract class EquipoBase
             $datos['wifi'] = $datos['wifi'] === 'si';
         }
         // El área y el sector se crean si no existían (el sector, dentro de esa área).
-        $ubicacion = app(UbicacionService::class);
-        $area = $ubicacion->area($d['area']);
-        $datos['area_id'] = $area->id;
-        $datos['sector_id'] = $ubicacion->sector($area, $d['sector'])->id;
+        // No vienen al editar un equipo de red (`camposFijos`).
+        if (isset($d['area'])) {
+            $ubicacion = app(UbicacionService::class);
+            $area = $ubicacion->area($d['area']);
+            $datos['area_id'] = $area->id;
+            $datos['sector_id'] = $ubicacion->sector($area, $d['sector'])->id;
+        }
 
         return $datos;
     }

@@ -18,14 +18,14 @@ class UbicacionController extends Controller
 
     public function destroyArea(Request $request, Area $area): RedirectResponse
     {
-        $this->ubicacion->eliminarArea($area, $request->only(['destino_area', 'destino_sector']));
+        $this->ubicacion->eliminarArea($area, $request->only(['destino_area', 'destino_sector']), $request->user());
 
         return back();
     }
 
     public function destroySector(Request $request, Sector $sector): RedirectResponse
     {
-        $this->ubicacion->eliminarSector($sector, $request->only(['destino_area', 'destino_sector']));
+        $this->ubicacion->eliminarSector($sector, $request->only(['destino_area', 'destino_sector']), $request->user());
 
         return back();
     }
