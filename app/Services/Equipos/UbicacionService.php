@@ -118,6 +118,10 @@ class UbicacionService
     /**
      * Pasa todos los equipos de la consulta al destino (lo crea si no existe).
      * En los equipos con historial (red y teléfonos) el cambio queda además registrado.
+     * 
+     * 
+     * @param HasMany<\App\Models\Equipo, Area>|HasMany<\App\Models\Equipo, Sector> $equipos
+     * 
      */
     private function moverEquipos(HasMany $equipos, array $destino, ?User $usuario): void
     {
