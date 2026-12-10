@@ -13,6 +13,15 @@ export function useAuth() {
 }
 
 /**
+ * Lo que puede hacer el usuario de la sesión: `administrador` (eliminar, anular, «Técnicos») y `puedeEditar`
+ * (todos salvo el visor, que solo consulta). Lo que no puede se oculta; el backend igual lo rechaza.
+ */
+export function usePermisos() {
+  const { auth } = usePage().props
+  return { administrador: Boolean(auth.user?.administrador), puedeEditar: Boolean(auth.user?.puedeEditar) }
+}
+
+/**
  * Define el encabezado de la página actual.
  * @param {{ titulo: string, subtitulo?: string, volver?: string, insignia?: { texto: string, tono: string } }} pagina
  */

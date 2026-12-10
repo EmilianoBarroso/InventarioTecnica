@@ -58,6 +58,8 @@ export default function Deposito() {
   const navigate = useNavigate()
   const { equipos: datos, auth } = usePage().props
   const administrador = Boolean(auth.user?.administrador)
+  // El visor solo consulta: sin «Dar de alta» ni ⋮ (el ⋮ no se dibuja si no le queda ninguna opción).
+  const puedeEditar = Boolean(auth.user?.puedeEditar)
   const [f, setFiltro] = useFiltros(FILTROS)
   const [aDarDeAlta, setADarDeAlta] = useState(null)
   const [aCambiar, setACambiar] = useState(null)
@@ -178,20 +180,22 @@ export default function Deposito() {
                     </Td>
                     <Td className="w-px whitespace-nowrap">
                       <div className="flex justify-end gap-2">
-                        <Button
-                          variante="contorno"
-                          forma="esquinas"
-                          tamano="sm"
-                          icono="unarchive"
-                          onClick={() => setADarDeAlta(e)}
-                          aria-label={`Dar de alta ${e.nombre}`}
-                        >
-                          Dar de alta
-                        </Button>
+                        {puedeEditar && (
+                          <Button
+                            variante="contorno"
+                            forma="esquinas"
+                            tamano="sm"
+                            icono="unarchive"
+                            onClick={() => setADarDeAlta(e)}
+                            aria-label={`Dar de alta ${e.nombre}`}
+                          >
+                            Dar de alta
+                          </Button>
+                        )}
                         <MenuFila
                           etiqueta={`Más acciones de ${e.nombre}`}
                           items={[
-                            { etiqueta: 'Cambiar ubicación', icono: 'edit_location_alt', onClick: () => setACambiar(e) },
+                            { etiqueta: 'Cambiar ubicación', icono: 'edit_location_alt', oculto: !puedeEditar, onClick: () => setACambiar(e) },
                             ...(administrador
                               ? ['separador', { etiqueta: 'Eliminar definitivamente', icono: 'delete_forever', peligro: true, onClick: () => setAEliminar(e) }]
                               : []),

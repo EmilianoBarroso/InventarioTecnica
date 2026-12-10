@@ -1,4 +1,3 @@
-import { usePage } from '@inertiajs/react'
 import { useEffect, useState } from 'react'
 import AccionesRapidas from '@/components/equipos/AccionesRapidas'
 import ConfirmarEliminacion from '@/components/equipos/ConfirmarEliminacion'
@@ -25,7 +24,7 @@ import { Card, CardHeader } from '@/components/ui/Card'
 import { Vacio } from '@/components/ui/Estados'
 import Menu from '@/components/ui/Menu'
 import TextoLargo from '@/components/ui/TextoLargo'
-import { usePagina, useToast } from '@/hooks/contexto'
+import { usePagina, usePermisos, useToast } from '@/hooks/contexto'
 import { estaDeBaja, estaEnReparacion } from '@/lib/equipo'
 import { fechaLarga } from '@/lib/fechas'
 import { Link } from '@/lib/navegacion'
@@ -50,7 +49,8 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos, toners = [],
   const esTelefono = tipo === 'telefono'
   const mantiene = conMantenimiento(config)
   const toast = useToast()
-  const administrador = Boolean(usePage().props.auth.user?.administrador)
+  // El visor solo consulta: no ve «Acciones», «Acciones rápidas» ni ningún botón que cambie algo.
+  const { administrador, puedeEditar } = usePermisos()
   const [eliminando, setEliminando] = useState(false)
   const [ventana, setVentana] = useState({ abierta: false, mantenimiento: null })
   const [dandoDeBaja, setDandoDeBaja] = useState(false)
@@ -102,7 +102,7 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos, toners = [],
     : { etiqueta: 'Dar de baja', icono: 'archive', onClick: () => setDandoDeBaja(true) }
   // Lo propio de los equipos de red de alta y de los teléfonos: va en «Acciones rápidas» y en el menú.
   const historial = { etiqueta: 'Ver historial', icono: 'history', onClick: verHistorial }
-  const rapidas = esTelefono
+  const propias = esTelefono
     ? [
         !deBaja && { etiqueta: 'Cambiar asignación', icono: 'swap_horiz', onClick: () => setAsignando(true) },
         { etiqueta: 'Registrar intervención', icono: 'build', onClick: () => setInterviniendo(true) },
@@ -115,6 +115,7 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos, toners = [],
           { etiqueta: 'Cambiar IP', icono: 'lan', onClick: () => setCambiandoIp(true) },
         ]
       : []
+  const rapidas = puedeEditar ? propias : []
   const acciones = [
     !esRed && { etiqueta: 'Editar', icono: 'edit', a: `${config.ruta}/${equipo.id}/editar` },
     ...rapidas,
@@ -135,17 +136,17 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos, toners = [],
     ...(deBaja && administrador
       ? ['separador', { etiqueta: 'Eliminar definitivamente', icono: 'delete_forever', peligro: true, onClick: () => setEliminando(true) }]
       : []),
-  ].filter(Boolean)
+  ].filter((a) => a && puedeEditar)
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-5">
       <div className="flex flex-wrap justify-end gap-2">
-        {mantiene && !deBaja && !(esImpresora && enReparacion) && (
+        {puedeEditar && mantiene && !deBaja && !(esImpresora && enReparacion) && (
           <Button variante="contorno" forma="esquinas" icono={esImpresora ? 'add' : 'build'} onClick={() => abrirMantenimiento()}>
             {esImpresora ? 'Enviar a reparación' : 'Mantenimiento'}
           </Button>
         )}
-        {esRed && (
+        {esRed && puedeEditar && (
           <>
             <Button as={Link} to={`${config.ruta}/${equipo.id}/editar`} forma="esquinas" icono="edit">
               Editar
@@ -173,14 +174,16 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos, toners = [],
           className="max-sm:flex-wrap max-sm:[&>div:last-child]:w-full max-sm:[&>div:last-child]:pl-8"
           titulo={`${g.este} ${config.singular} está en el Depósito desde el ${fechaLarga(equipo.fecha_baja).toLowerCase()}`}
           accion={
-            <div className="flex flex-wrap gap-2">
-              <Button variante="contorno" forma="esquinas" tamano="sm" icono="edit_location_alt" onClick={() => setCambiandoUbicacion(true)}>
-                Cambiar ubicación
-              </Button>
-              <Button variante="contorno" forma="esquinas" tamano="sm" icono="unarchive" onClick={() => setVolviendoAlta(true)}>
-                Volver a dar de alta
-              </Button>
-            </div>
+            puedeEditar && (
+              <div className="flex flex-wrap gap-2">
+                <Button variante="contorno" forma="esquinas" tamano="sm" icono="edit_location_alt" onClick={() => setCambiandoUbicacion(true)}>
+                  Cambiar ubicación
+                </Button>
+                <Button variante="contorno" forma="esquinas" tamano="sm" icono="unarchive" onClick={() => setVolviendoAlta(true)}>
+                  Volver a dar de alta
+                </Button>
+              </div>
+            )
           }
         >
           <p className="wrap-break-word">
@@ -200,9 +203,11 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos, toners = [],
           tono="aviso"
           titulo={`${g.este} ${config.singular} está en reparación desde el ${fechaLarga(equipo.fecha_reparacion).toLowerCase()}`}
           accion={
-            <Button variante="contorno" forma="esquinas" tamano="sm" icono="build_circle" onClick={() => setConfirmandoReparada(true)}>
-              Marcar como reparada
-            </Button>
+            puedeEditar && (
+              <Button variante="contorno" forma="esquinas" tamano="sm" icono="build_circle" onClick={() => setConfirmandoReparada(true)}>
+                Marcar como reparada
+              </Button>
+            )
           }
         >
           <TextoLargo>
@@ -232,14 +237,16 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos, toners = [],
             <Vacio icono="build" titulo="Sin mantenimientos registrados" className="pt-2">
               {deBaja
                 ? `${g.este} ${config.singular} está en el Depósito y no tuvo mantenimientos.`
-                : `Cuando se le haga un mantenimiento a ${g.este.toLowerCase()} ${config.singular}, registralo con el botón de arriba.`}
+                : puedeEditar
+                  ? `Cuando se le haga un mantenimiento a ${g.este.toLowerCase()} ${config.singular}, registralo con el botón de arriba.`
+                  : `${g.este} ${config.singular} todavía no tuvo mantenimientos.`}
             </Vacio>
           ) : (
             <TablaMantenimientos
               items={mantenimientos}
               tipo={equipo.tipo}
               sinPc
-              onEditar={(m) => abrirMantenimiento(m)}
+              onEditar={puedeEditar ? (m) => abrirMantenimiento(m) : undefined}
             />
           )}
         </Card>

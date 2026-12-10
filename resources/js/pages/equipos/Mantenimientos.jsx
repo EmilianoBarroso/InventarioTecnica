@@ -7,7 +7,7 @@ import { Card, CardHeader } from '@/components/ui/Card'
 import { Vacio } from '@/components/ui/Estados'
 import Paginacion from '@/components/ui/Paginacion'
 import { POR_PAGINA } from '@/config'
-import { usePagina, useToast } from '@/hooks/contexto'
+import { usePagina, usePermisos, useToast } from '@/hooks/contexto'
 import { paginar, useFiltros } from '@/hooks/useFiltros'
 import { esServidor, estaDeBaja, estaEnReparacion, resumenComponente, ubicacion } from '@/lib/equipo'
 import { fechaMedia, hoyISO } from '@/lib/fechas'
@@ -31,6 +31,8 @@ export default function Mantenimientos({ tipo, mantenimientos: items, equipos: l
   const nombres = pluralMin(config)
   // Textos y filtros propios del tipo (lib/tipos/<tipo>.js).
   const textos = config.mantenimiento
+  // El visor solo consulta: sin «Registrar…» (lo de cada fila lo oculta `TablaMantenimientos`).
+  const { puedeEditar } = usePermisos()
   usePagina({
     titulo: `Historial de mantenimiento de ${config.titulo ?? config.plural}`,
     subtitulo: `Todo lo que se le hizo a ${config.articulo === 'la' ? 'las' : 'los'} ${nombres} del hospital`,
@@ -105,7 +107,7 @@ export default function Mantenimientos({ tipo, mantenimientos: items, equipos: l
   }
   const { items: pagina, pagina: actual, total } = paginar(filtrados, f.pagina, POR_PAGINA)
 
-  const registrar = (
+  const registrar = puedeEditar && (
     <Button icono="add" forma="esquinas" onClick={() => setVentana({ abierta: true, mantenimiento: null, equipo: null })}>
       {textos.registrar}
     </Button>
@@ -117,7 +119,7 @@ export default function Mantenimientos({ tipo, mantenimientos: items, equipos: l
 
       {items.length === 0 ? (
         <Vacio icono="build" titulo="Todavía no hay mantenimientos" accion={registrar}>
-          Registrá el primero, o hacelo desde la ficha de cada {config.singular}.
+          {puedeEditar ? `Registrá el primero, o hacelo desde la ficha de cada ${config.singular}.` : 'Acá se ve todo lo que se les haga.'}
         </Vacio>
       ) : (
         <>
@@ -228,9 +230,9 @@ export default function Mantenimientos({ tipo, mantenimientos: items, equipos: l
               icono="search_off"
               titulo="Ningún mantenimiento coincide"
               accion={
-                (pcBuscada || hayFiltros) && (
+                ((puedeEditar && pcBuscada) || hayFiltros) && (
                   <div className="flex flex-wrap justify-center gap-2">
-                    {pcBuscada && (
+                    {puedeEditar && pcBuscada && (
                       <Button
                         icono="build"
                         forma="esquinas"

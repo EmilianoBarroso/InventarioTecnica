@@ -7,6 +7,18 @@ import Icon from './Icon'
 const ANCHO = 256
 const ALTO_ITEM = 40
 
+/** Los ítems que se ven: sin los `oculto` ni los separadores que quedan al principio, al final o repetidos. */
+function sinOcultos(items) {
+  const visibles = []
+  for (const item of items) {
+    if (!item || (item !== 'separador' && item.oculto)) continue
+    if (item === 'separador' && (!visibles.length || visibles.at(-1) === 'separador')) continue
+    visibles.push(item)
+  }
+  if (visibles.at(-1) === 'separador') visibles.pop()
+  return visibles
+}
+
 /**
  * Menú desplegable (acciones de una fila, «Acciones», usuario).
  * Se dibuja en un portal para que no lo recorte el scroll de las tablas.
@@ -21,7 +33,7 @@ export default function Menu({ items, children, encabezado }) {
   const navigate = useNavigate()
   const abierto = pos !== null
 
-  const visibles = items.filter((i) => i && (i === 'separador' || !i.oculto))
+  const visibles = sinOcultos(items)
   const cerrar = (devolverFoco = false) => {
     setPos(null)
     if (devolverFoco) boton.current?.focus()
@@ -125,8 +137,9 @@ export default function Menu({ items, children, encabezado }) {
   )
 }
 
-/** Botón «⋮» de las filas (esquinas de 12 px, con borde). */
+/** Botón «⋮» de las filas (esquinas de 12 px, con borde). No se dibuja si no queda ninguna opción. */
 export function MenuFila({ items, etiqueta = 'Más acciones' }) {
+  if (!sinOcultos(items).length) return null
   return (
     <Menu items={items}>
       {(props) => (

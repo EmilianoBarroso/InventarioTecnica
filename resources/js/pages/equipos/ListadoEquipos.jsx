@@ -19,7 +19,7 @@ import Pestanas from '@/components/ui/Pestanas'
 import Segmented from '@/components/ui/Segmented'
 import { Fila, Principal, Tabla, Td, Th } from '@/components/ui/Tabla'
 import { POR_PAGINA } from '@/config'
-import { usePagina, useToast } from '@/hooks/contexto'
+import { usePagina, usePermisos, useToast } from '@/hooks/contexto'
 import { paginar, useFiltros } from '@/hooks/useFiltros'
 import { esServidor, estaEnReparacion, ubicacion } from '@/lib/equipo'
 import { columnaArea, columnaUbicacionServidor } from '@/lib/tipos/comun'
@@ -91,6 +91,7 @@ export default function ListadoEquipos(props) {
 
 function Listado({ tipo, equipos: datos, enDeposito = 0, cantidadToner = 0, toners = [], impresoras = [] }) {
   const config = TIPOS[tipo]
+  const { puedeEditar } = usePermisos()
   const esPc = tipo === 'pc'
   const esImpresora = tipo === 'impresora'
   const esTelefono = tipo === 'telefono'
@@ -196,7 +197,8 @@ function Listado({ tipo, equipos: datos, enDeposito = 0, cantidadToner = 0, tone
 
   // En la pestaña «Servidores», el botón de alta carga un servidor.
   const consultaNueva = clasificacion === 'servidor' ? '?clasificacion=servidor' : ''
-  const nueva = (
+  // El visor solo consulta: no ve los botones que cargan o cambian algo.
+  const nueva = puedeEditar && (
     <Button as={Link} to={`${config.ruta}/nuevo${consultaNueva}`} icono="add" forma="esquinas">
       {configLista.nueva}
     </Button>
@@ -241,7 +243,7 @@ function Listado({ tipo, equipos: datos, enDeposito = 0, cantidadToner = 0, tone
           titulo={enDeposito > 0 ? `No hay ${plural} de alta` : `Todavía no cargaste ${plural}`}
           accion={nueva}
         >
-          Con «{configLista.nueva}» {configLista.articulo === 'la' ? 'la' : 'lo'} cargás paso a paso.
+          {puedeEditar && <>Con «{configLista.nueva}» {configLista.articulo === 'la' ? 'la' : 'lo'} cargás paso a paso.</>}
         </Vacio>
       ) : (
         <>
@@ -399,7 +401,7 @@ function Listado({ tipo, equipos: datos, enDeposito = 0, cantidadToner = 0, tone
                             En reparación
                           </Badge>
                         )}
-                        {mantiene && !(esImpresora && estaEnReparacion(e)) && (
+                        {puedeEditar && mantiene && !(esImpresora && estaEnReparacion(e)) && (
                           <Button
                             variante="suave"
                             forma="esquinas"
@@ -412,27 +414,29 @@ function Listado({ tipo, equipos: datos, enDeposito = 0, cantidadToner = 0, tone
                             {esImpresora ? 'Enviar a reparación' : 'Nuevo mantenimiento'}
                           </Button>
                         )}
-                        <MenuFila
-                          etiqueta={`Más acciones de ${e.nombre}`}
-                          items={[
-                            esImpresora && impresoraDeAlta(e) && {
-                              etiqueta: impresoraDeAlta(e).instalado ? 'Cambiar tóner' : 'Instalar tóner',
-                              icono: 'print',
-                              onClick: () => setACambiarToner(impresoraDeAlta(e)),
-                            },
-                            esTelefono && { etiqueta: 'Cambiar asignación', icono: 'swap_horiz', onClick: () => setAAsignar(e) },
-                            esTelefono && { etiqueta: 'Registrar intervención', icono: 'build', onClick: () => setAIntervenir(e) },
-                            { etiqueta: 'Editar', icono: 'edit', a: `${config.ruta}/${e.id}/editar` },
-                            conReparacion
-                              ? estaEnReparacion(e)
-                                ? { etiqueta: 'Marcar como reparada', icono: 'build_circle', onClick: () => setAMarcarReparada(e) }
-                                : esPc
-                                  ? { etiqueta: 'Enviar a reparación', icono: 'build_circle', onClick: () => setAReparar(e) }
-                                  : null
-                              : null,
-                            { etiqueta: 'Dar de baja', icono: 'archive', onClick: () => setADarDeBaja(e) },
-                          ]}
-                        />
+                        {puedeEditar && (
+                          <MenuFila
+                            etiqueta={`Más acciones de ${e.nombre}`}
+                            items={[
+                              esImpresora && impresoraDeAlta(e) && {
+                                etiqueta: impresoraDeAlta(e).instalado ? 'Cambiar tóner' : 'Instalar tóner',
+                                icono: 'print',
+                                onClick: () => setACambiarToner(impresoraDeAlta(e)),
+                              },
+                              esTelefono && { etiqueta: 'Cambiar asignación', icono: 'swap_horiz', onClick: () => setAAsignar(e) },
+                              esTelefono && { etiqueta: 'Registrar intervención', icono: 'build', onClick: () => setAIntervenir(e) },
+                              { etiqueta: 'Editar', icono: 'edit', a: `${config.ruta}/${e.id}/editar` },
+                              conReparacion
+                                ? estaEnReparacion(e)
+                                  ? { etiqueta: 'Marcar como reparada', icono: 'build_circle', onClick: () => setAMarcarReparada(e) }
+                                  : esPc
+                                    ? { etiqueta: 'Enviar a reparación', icono: 'build_circle', onClick: () => setAReparar(e) }
+                                    : null
+                                : null,
+                              { etiqueta: 'Dar de baja', icono: 'archive', onClick: () => setADarDeBaja(e) },
+                            ]}
+                          />
+                        )}
                       </div>
                     </Td>
                   </Fila>

@@ -12,7 +12,7 @@ import Paginacion from '@/components/ui/Paginacion'
 import Pestanas from '@/components/ui/Pestanas'
 import { Fila, Principal, Tabla, Td, Th } from '@/components/ui/Tabla'
 import { POR_PAGINA } from '@/config'
-import { usePagina, useToast } from '@/hooks/contexto'
+import { usePagina, usePermisos, useToast } from '@/hooks/contexto'
 import { paginar, useFiltros } from '@/hooks/useFiltros'
 import { CLASIFICACIONES_RED, tipoDeRed, ubicacion } from '@/lib/equipo'
 import { Link, useNavigate } from '@/lib/navegacion'
@@ -47,6 +47,7 @@ export default function ListadoRed({ equipos: datos }) {
   const equipos = useMemo(() => datos ?? [], [datos])
   const clasificacion = CLASIFICACIONES_RED.some((c) => c.valor === f.clasificacion) ? f.clasificacion : 'router'
   const config = configDe('red', { clasificacion })
+  const { puedeEditar } = usePermisos()
   const deLaClase = useMemo(() => equipos.filter((e) => e.clasificacion === clasificacion), [equipos, clasificacion])
 
   const areas = useMemo(() => unicos(deLaClase.map((e) => e.area)), [deLaClase])
@@ -103,7 +104,8 @@ export default function ListadoRed({ equipos: datos }) {
     setFiltro('sector', '')
   }
 
-  const nuevo = (
+  // El visor solo consulta: no ve los botones que cargan o cambian algo.
+  const nuevo = puedeEditar && (
     <Button as={Link} to={`${base.ruta}/nuevo?clasificacion=${clasificacion}`} icono="add" forma="esquinas">
       {config.nueva}
     </Button>
@@ -134,7 +136,7 @@ export default function ListadoRed({ equipos: datos }) {
 
         {deLaClase.length === 0 ? (
           <Vacio icono={config.icono} titulo={`No hay ${config.plural.toLowerCase()} de alta`} accion={nuevo}>
-            Con «{config.nueva}» lo cargás paso a paso.
+            {puedeEditar && <>Con «{config.nueva}» lo cargás paso a paso.</>}
           </Vacio>
         ) : (
           <>
@@ -228,24 +230,26 @@ export default function ListadoRed({ equipos: datos }) {
                       )}
                       <Td>
                         <div className="flex items-center justify-end 2xl:gap-2">
-                          <Button
-                            as={Link}
-                            to={`${base.ruta}/${e.id}/editar`}
-                            variante="fantasma"
-                            forma="esquinas"
-                            tamano="sm"
-                            icono="edit"
-                            aria-label={`Editar ${e.nombre}`}
-                            title={`Editar ${e.nombre}`}
-                          />
+                          {puedeEditar && (
+                            <Button
+                              as={Link}
+                              to={`${base.ruta}/${e.id}/editar`}
+                              variante="fantasma"
+                              forma="esquinas"
+                              tamano="sm"
+                              icono="edit"
+                              aria-label={`Editar ${e.nombre}`}
+                              title={`Editar ${e.nombre}`}
+                            />
+                          )}
                           <MenuFila
                             etiqueta={`Más acciones de ${e.nombre}`}
                             items={[
                               { etiqueta: 'Ver historial', icono: 'history', a: `${base.ruta}/${e.id}#historial` },
-                              { etiqueta: 'Editar ubicación', icono: 'edit_location_alt', onClick: () => setAMover(e) },
-                              { etiqueta: 'Cambiar IP', icono: 'lan', onClick: () => setACambiarIp(e) },
+                              { etiqueta: 'Editar ubicación', icono: 'edit_location_alt', oculto: !puedeEditar, onClick: () => setAMover(e) },
+                              { etiqueta: 'Cambiar IP', icono: 'lan', oculto: !puedeEditar, onClick: () => setACambiarIp(e) },
                               'separador',
-                              { etiqueta: 'Dar de baja', icono: 'archive', onClick: () => setADarDeBaja(e) },
+                              { etiqueta: 'Dar de baja', icono: 'archive', oculto: !puedeEditar, onClick: () => setADarDeBaja(e) },
                             ]}
                           />
                         </div>

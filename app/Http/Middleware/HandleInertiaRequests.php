@@ -38,7 +38,7 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             // La sesión, para el menú de usuario (nombre, rol y correo). `rol` es la etiqueta («Administrador») y
-            // `administrador` dice si puede lo que solo el administrador puede.
+            // `administrador` dice si puede lo que solo el administrador puede; `puedeEditar`, si no es visor.
             'auth' => [
                 'user' => $request->user()
                     ? [
@@ -46,6 +46,8 @@ class HandleInertiaRequests extends Middleware
                         'nombre' => $request->user()->name,
                         'rol' => $request->user()->etiquetaRol(),
                         'administrador' => $request->user()->esAdministrador(),
+                        // El visor solo consulta: se le ocultan los botones que cambian algo.
+                        'puedeEditar' => ! $request->user()->esVisor(),
                         'email' => $request->user()->email,
                     ]
                     : null,

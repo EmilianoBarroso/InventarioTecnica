@@ -8,7 +8,7 @@ import { Vacio } from '@/components/ui/Estados'
 import Paginacion from '@/components/ui/Paginacion'
 import { Fila, Tabla, Td, Th } from '@/components/ui/Tabla'
 import { POR_PAGINA } from '@/config'
-import { usePagina, useToast } from '@/hooks/contexto'
+import { usePagina, usePermisos, useToast } from '@/hooks/contexto'
 import { paginar, useFiltros } from '@/hooks/useFiltros'
 import { ubicacion } from '@/lib/equipo'
 import { fechaCorta, fechaMedia, hoyISO } from '@/lib/fechas'
@@ -25,6 +25,8 @@ const lugar = (m) => (enDeposito(m) ? ['Depósito', m.ubicacion].filter(Boolean)
 export default function HistorialTelefonos({ movimientos, telefonos }) {
   usePagina({ titulo: 'Historial de teléfonos', subtitulo: 'Todo lo que se le hizo a los teléfonos del hospital', volver: '/telefonos' })
   const toast = useToast()
+  // El visor solo consulta: sin «Registrar intervención».
+  const { puedeEditar } = usePermisos()
   const [f, setFiltro] = useFiltros(FILTROS)
   const [ventana, setVentana] = useState({ abierta: false, equipo: null })
 
@@ -58,7 +60,7 @@ export default function HistorialTelefonos({ movimientos, telefonos }) {
   const limpiar = () => {
     for (const nombre of Object.keys(FILTROS)) setFiltro(nombre, '')
   }
-  const registrar = (
+  const registrar = puedeEditar && (
     <Button icono="add" forma="esquinas" onClick={() => setVentana({ abierta: true, equipo: null })} disabled={telefonos.length === 0}>
       Registrar intervención
     </Button>
@@ -178,17 +180,19 @@ export default function HistorialTelefonos({ movimientos, telefonos }) {
                     </Td>
                     <Td>{m.usuario || <span className="text-muted italic">Sin registrar</span>}</Td>
                     <Td className="w-px">
-                      <Button
-                        variante="suave"
-                        forma="esquinas"
-                        tamano="sm"
-                        icono="add"
-                        onClick={() => setVentana({ abierta: true, equipo: m.telefono })}
-                        aria-label={`Registrar intervención de ${m.telefono.nombre}`}
-                        title={`Registrar intervención de ${m.telefono.nombre}`}
-                      >
-                        <span className="max-xl:sr-only">Registrar intervención</span>
-                      </Button>
+                      {puedeEditar && (
+                        <Button
+                          variante="suave"
+                          forma="esquinas"
+                          tamano="sm"
+                          icono="add"
+                          onClick={() => setVentana({ abierta: true, equipo: m.telefono })}
+                          aria-label={`Registrar intervención de ${m.telefono.nombre}`}
+                          title={`Registrar intervención de ${m.telefono.nombre}`}
+                        >
+                          <span className="max-xl:sr-only">Registrar intervención</span>
+                        </Button>
+                      )}
                     </Td>
                   </Fila>
                 ))}

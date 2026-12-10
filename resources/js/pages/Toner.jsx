@@ -14,7 +14,7 @@ import Paginacion from '@/components/ui/Paginacion'
 import Segmented from '@/components/ui/Segmented'
 import { Fila, Principal, Tabla, Td, Th } from '@/components/ui/Tabla'
 import { POR_PAGINA } from '@/config'
-import { useAuth, usePagina, useToast } from '@/hooks/contexto'
+import { usePagina, usePermisos, useToast } from '@/hooks/contexto'
 import { paginar, useFiltros } from '@/hooks/useFiltros'
 import { Link } from '@/lib/navegacion'
 import { moneda, numero } from '@/lib/numeros'
@@ -28,7 +28,8 @@ const FILTROS = { q: '', estado: 'todos' }
 export default function Toner() {
   usePagina({ titulo: 'Impresoras y tóner', subtitulo: 'Stock de tóner, sus compras y en qué impresoras se instala' })
   const toast = useToast()
-  const administrador = useAuth()?.usuario?.administrador
+  // El visor solo consulta: sin «Nuevo tóner», «Instalar», «Compra» ni ⋮ (si no queda ninguna opción).
+  const { administrador, puedeEditar } = usePermisos()
   const { toners: datos, impresoras, cantidadImpresoras } = usePage().props
   const [f, setFiltro] = useFiltros(FILTROS)
   const [edicion, setEdicion] = useState({ abierta: false, toner: null })
@@ -65,12 +66,12 @@ export default function Toner() {
     }
   }
 
-  const nuevo = (
+  const nuevo = puedeEditar && (
     <Button icono="add" forma="esquinas" onClick={() => setEdicion({ abierta: true, toner: null })}>
       Nuevo tóner
     </Button>
   )
-  const instalar = (
+  const instalar = puedeEditar && (
     <Button
       variante="contorno"
       forma="esquinas"
@@ -100,7 +101,7 @@ export default function Toner() {
 
       {items.length === 0 ? (
         <Vacio icono="inventory_2" titulo="Todavía no cargaste tóner" accion={nuevo}>
-          Cargá cada modelo con su stock inicial y el mínimo que querés tener.
+          {puedeEditar && 'Cargá cada modelo con su stock inicial y el mínimo que querés tener.'}
         </Vacio>
       ) : (
         <>
@@ -179,31 +180,35 @@ export default function Toner() {
                     <Td className="text-right whitespace-nowrap tabular-nums">{moneda(t.ultimo_precio)}</Td>
                     <Td>
                       <div className="flex items-center justify-end gap-2">
-                        <Button
-                          variante="contorno"
-                          forma="esquinas"
-                          tamano="sm"
-                          icono="add"
-                          onClick={() => setCompra({ abierta: true, toner: t })}
-                          aria-label={`Registrar compra de ${t.marca} ${t.modelo}`}
-                        >
-                          Compra
-                        </Button>
-                        <Button
-                          variante="contorno"
-                          forma="esquinas"
-                          tamano="sm"
-                          icono="print"
-                          disabled={t.cantidad === 0 || impresoras.length === 0}
-                          onClick={() => setInstalacion({ abierta: true, toner: t })}
-                          aria-label={`Instalar ${t.marca} ${t.modelo} en una impresora`}
-                        >
-                          Instalar
-                        </Button>
+                        {puedeEditar && (
+                          <>
+                            <Button
+                              variante="contorno"
+                              forma="esquinas"
+                              tamano="sm"
+                              icono="add"
+                              onClick={() => setCompra({ abierta: true, toner: t })}
+                              aria-label={`Registrar compra de ${t.marca} ${t.modelo}`}
+                            >
+                              Compra
+                            </Button>
+                            <Button
+                              variante="contorno"
+                              forma="esquinas"
+                              tamano="sm"
+                              icono="print"
+                              disabled={t.cantidad === 0 || impresoras.length === 0}
+                              onClick={() => setInstalacion({ abierta: true, toner: t })}
+                              aria-label={`Instalar ${t.marca} ${t.modelo} en una impresora`}
+                            >
+                              Instalar
+                            </Button>
+                          </>
+                        )}
                         <MenuFila
                           etiqueta={`Más acciones de ${t.marca} ${t.modelo}`}
                           items={[
-                            { etiqueta: 'Editar', icono: 'edit', onClick: () => setEdicion({ abierta: true, toner: t }) },
+                            { etiqueta: 'Editar', icono: 'edit', oculto: !puedeEditar, onClick: () => setEdicion({ abierta: true, toner: t }) },
                             ...(administrador ? ['separador'] : []),
                             { etiqueta: 'Eliminar', icono: 'delete', peligro: true, oculto: !administrador, onClick: () => setAEliminar(t) },
                           ]}

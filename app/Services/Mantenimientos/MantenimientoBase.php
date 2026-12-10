@@ -63,6 +63,8 @@ abstract class MantenimientoBase
             'tecnico' => $tecnico->name ?? '',
             // Un técnico desactivado no se elige para un registro nuevo; el que el registro ya tenía, sí se conserva.
             'tecnico_desactivado' => $tecnico !== null && ! $tecnico->activo && $actual?->tecnico_id !== $tecnico->id,
+            // Un visor solo consulta: no figura como técnico (salvo en un registro que ya lo tenía).
+            'tecnico_visor' => $tecnico !== null && $tecnico->esVisor() && $actual?->tecnico_id !== $tecnico->id,
             'proveedor' => null,
             'componentes' => [],
             // Si es un alta (no una edición): hay reglas que solo valen al registrar (ver `PcMantenimientoService`).
@@ -108,6 +110,8 @@ abstract class MantenimientoBase
             $errores['tecnico_id'] = 'Elegí el técnico.';
         } elseif ($d['tecnico_desactivado'] ?? false) {
             $errores['tecnico_id'] = 'Ese técnico está desactivado: elegí otro.';
+        } elseif ($d['tecnico_visor'] ?? false) {
+            $errores['tecnico_id'] = 'Ese usuario es solo de consulta: elegí otro.';
         }
 
         return $errores + $this->erroresPropios($d);
@@ -204,7 +208,7 @@ abstract class MantenimientoBase
         $deImpresoras = $recientes->filter(fn ($m) => $m->equipo?->tipo === Equipo::IMPRESORA);
 
         return [
-            'tecnicos' => User::activos()->orderBy('name')->get(['id', 'name'])->map(fn ($u) => ['id' => $u->id, 'nombre' => $u->name])->all(),
+            'tecnicos' => User::tecnicos()->orderBy('name')->get(['id', 'name'])->map(fn ($u) => ['id' => $u->id, 'nombre' => $u->name])->all(),
             'proveedores' => Texto::masUsados($recientes->pluck('proveedor')),
             // En las impresoras la descripción es el problema; el resto cuenta qué se hizo.
             'descripciones' => Texto::masUsados($recientes->reject(fn ($m) => $deImpresoras->contains($m))->pluck('descripcion')),

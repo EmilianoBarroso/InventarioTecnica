@@ -14,7 +14,7 @@ import Icon from '@/components/ui/Icon'
 import Indicador, { BASE_TARJETA } from '@/components/ui/Indicador'
 import Segmented from '@/components/ui/Segmented'
 import { Fila, Principal, Tabla, Td, Th } from '@/components/ui/Tabla'
-import { usePagina, useToast } from '@/hooks/contexto'
+import { usePagina, usePermisos, useToast } from '@/hooks/contexto'
 import { CLASIFICACIONES_RED, esServidor, estaDeBaja, estaEnReparacion, tipoDeRed, ubicacion } from '@/lib/equipo'
 import { fechaMedia } from '@/lib/fechas'
 import { Link, useLocation } from '@/lib/navegacion'
@@ -201,6 +201,8 @@ export default function Tablero() {
   usePagina({ titulo: 'Tablero', subtitulo: 'Cómo viene el inventario del hospital' })
   const { equipos: datosEquipos, toners: datosToners, estadisticasToner } = usePage().props
   const toast = useToast()
+  // El visor solo consulta: el estado vacío queda sin «Nueva…».
+  const { puedeEditar } = usePermisos()
   const [vista, setVista] = useState('grafico')
   const [compra, setCompra] = useState({ abierta: false, toner: null })
 
@@ -381,9 +383,11 @@ export default function Tablero() {
               icono={config.icono}
               titulo={detalle.vacio}
               accion={
-                <Button as={Link} to={`${config.ruta}/nuevo`} icono="add">
-                  {config.nueva}
-                </Button>
+                puedeEditar && (
+                  <Button as={Link} to={`${config.ruta}/nuevo`} icono="add">
+                    {config.nueva}
+                  </Button>
+                )
               }
             >
               {detalle.vacioAyuda}

@@ -7,7 +7,7 @@ import { Card, CardHeader } from '@/components/ui/Card'
 import { Vacio } from '@/components/ui/Estados'
 import Paginacion from '@/components/ui/Paginacion'
 import { POR_PAGINA } from '@/config'
-import { usePagina, useToast } from '@/hooks/contexto'
+import { usePagina, usePermisos, useToast } from '@/hooks/contexto'
 import { paginar, useFiltros } from '@/hooks/useFiltros'
 import { fechaMedia, hoyISO } from '@/lib/fechas'
 import { coincide } from '@/lib/utils'
@@ -28,6 +28,8 @@ export default function Historial({ utilizaciones, toners, impresoras }) {
     volver: '/toner',
   })
   const toast = useToast()
+  // El visor solo consulta: sin «Cambiar tóner».
+  const { puedeEditar } = usePermisos()
   const [f, setFiltro] = useFiltros(FILTROS)
   const [instalando, setInstalando] = useState(false)
 
@@ -75,15 +77,17 @@ export default function Historial({ utilizaciones, toners, impresoras }) {
         titulo="Historial"
         contador={utilizaciones.length}
         acciones={
-          <Button icono="print" forma="esquinas" onClick={() => setInstalando(true)} disabled={toners.length === 0 || impresoras.length === 0}>
-            Cambiar tóner
-          </Button>
+          puedeEditar && (
+            <Button icono="print" forma="esquinas" onClick={() => setInstalando(true)} disabled={toners.length === 0 || impresoras.length === 0}>
+              Cambiar tóner
+            </Button>
+          )
         }
       />
 
       {utilizaciones.length === 0 ? (
         <Vacio icono="history" titulo="Todavía no se instaló ningún tóner">
-          Con «Cambiar tóner» queda registrado en qué impresora se usa y con qué contador.
+          {puedeEditar && 'Con «Cambiar tóner» queda registrado en qué impresora se usa y con qué contador.'}
         </Vacio>
       ) : (
         <>

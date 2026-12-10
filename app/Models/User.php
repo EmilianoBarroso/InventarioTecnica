@@ -19,11 +19,17 @@ class User extends Authenticatable
 
     public const USUARIO = 'usuario';
 
+    /** Solo consulta: mira los equipos y dónde están, sin cambiar nada (ver `SoloLectura`). */
+    public const VISOR = 'visor';
+
     /** Lo que ve quien intenta ingresar (o sigue con la sesión abierta) con un usuario desactivado. */
     public const AVISO_DESACTIVADO = 'Tu usuario está desactivado. Pedile al administrador que lo reactive.';
 
+    /** Lo que ve el visor cuando intenta cambiar algo (o entra a mano a un formulario de alta o edición). */
+    public const AVISO_VISOR = 'Tu usuario es de solo consulta.';
+
     /** Los roles y cómo se muestran (el pasante queda para más adelante). */
-    public const ROLES = [self::ADMINISTRADOR => 'Administrador', self::USUARIO => 'Usuario'];
+    public const ROLES = [self::ADMINISTRADOR => 'Administrador', self::USUARIO => 'Usuario', self::VISOR => 'Visor'];
 
     /** Un usuario nuevo está activo (igual que el valor por defecto de la columna). */
     protected $attributes = ['activo' => true];
@@ -71,10 +77,21 @@ class User extends Authenticatable
         return $consulta->where('activo', true);
     }
 
+    /** Los que se eligen como técnico de un mantenimiento: activos y no visores. */
+    public function scopeTecnicos(Builder $consulta): Builder
+    {
+        return $consulta->activos()->where('rol', '!=', self::VISOR);
+    }
+
     /** @return HasMany<Mantenimiento, $this> */
     public function mantenimientos(): HasMany
     {
         return $this->hasMany(Mantenimiento::class, 'tecnico_id');
+    }
+
+    public function esVisor(): bool
+    {
+        return $this->rol === self::VISOR;
     }
 
     public function esAdministrador(): bool

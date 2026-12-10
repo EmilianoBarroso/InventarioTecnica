@@ -1,4 +1,3 @@
-import { usePage } from '@inertiajs/react'
 import { useMemo, useState } from 'react'
 import ModalInstalarToner from '@/components/toner/ModalInstalarToner'
 import { ModalCompra, ModalToner } from '@/components/toner/ModalesToner'
@@ -12,7 +11,7 @@ import Paginacion from '@/components/ui/Paginacion'
 import Pestanas from '@/components/ui/Pestanas'
 import { Fila, Tabla, Td, Th } from '@/components/ui/Tabla'
 import { POR_PAGINA } from '@/config'
-import { usePagina, useToast } from '@/hooks/contexto'
+import { usePagina, usePermisos, useToast } from '@/hooks/contexto'
 import { paginar } from '@/hooks/useFiltros'
 import { fechaCorta } from '@/lib/fechas'
 import { Link } from '@/lib/navegacion'
@@ -28,7 +27,8 @@ export default function FichaToner({ toner, compras, utilizaciones, impresoras }
     volver: '/toner',
   })
   const toast = useToast()
-  const administrador = Boolean(usePage().props.auth.user?.administrador)
+  // El visor solo consulta: sin «Editar», «Instalar» ni «Registrar compra».
+  const { administrador, puedeEditar } = usePermisos()
   const [pestana, setPestana] = useState('compras')
   const [pagina, setPagina] = useState(1)
   const [edicion, setEdicion] = useState(false)
@@ -65,17 +65,19 @@ export default function FichaToner({ toner, compras, utilizaciones, impresoras }
           icono="inventory_2"
           titulo="Datos del tóner"
           acciones={
-            <>
-              <Button variante="contorno" forma="esquinas" icono="edit" onClick={() => setEdicion(true)}>
-                Editar
-              </Button>
-              <Button variante="contorno" forma="esquinas" icono="print" disabled={toner.cantidad === 0 || impresoras.length === 0} onClick={() => setInstalando(true)}>
-                Instalar
-              </Button>
-              <Button forma="esquinas" icono="add" onClick={() => setComprando(true)}>
-                Registrar compra
-              </Button>
-            </>
+            puedeEditar && (
+              <>
+                <Button variante="contorno" forma="esquinas" icono="edit" onClick={() => setEdicion(true)}>
+                  Editar
+                </Button>
+                <Button variante="contorno" forma="esquinas" icono="print" disabled={toner.cantidad === 0 || impresoras.length === 0} onClick={() => setInstalando(true)}>
+                  Instalar
+                </Button>
+                <Button forma="esquinas" icono="add" onClick={() => setComprando(true)}>
+                  Registrar compra
+                </Button>
+              </>
+            )
           }
         />
         <div className="px-5 pb-5">
@@ -136,9 +138,10 @@ export default function FichaToner({ toner, compras, utilizaciones, impresoras }
             icono={pestana === 'compras' ? 'shopping_cart' : 'print'}
             titulo={pestana === 'compras' ? 'Todavía no hay compras' : 'Todavía no se instaló en ninguna impresora'}
           >
-            {pestana === 'compras'
-              ? 'Con «Registrar compra» queda la fecha, la cantidad y el precio.'
-              : 'Con «Instalar» queda en qué impresora y con qué contador.'}
+            {puedeEditar &&
+              (pestana === 'compras'
+                ? 'Con «Registrar compra» queda la fecha, la cantidad y el precio.'
+                : 'Con «Instalar» queda en qué impresora y con qué contador.')}
           </Vacio>
         ) : pestana === 'compras' ? (
           <Tabla etiqueta="Compras del tóner">

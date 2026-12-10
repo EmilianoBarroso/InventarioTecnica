@@ -8,7 +8,7 @@ import Icon from '@/components/ui/Icon'
 import { MenuFila } from '@/components/ui/Menu'
 import { Confirmar } from '@/components/ui/Modal'
 import { Fila, Principal, Tabla, Td, Th } from '@/components/ui/Tabla'
-import { useAuth, useToast } from '@/hooks/contexto'
+import { usePermisos, useToast } from '@/hooks/contexto'
 import { esServidor, estaDeBaja, ubicacion } from '@/lib/equipo'
 import { fechaCorta, fechaMedia } from '@/lib/fechas'
 import { TIPOS } from '@/lib/tipos'
@@ -35,7 +35,8 @@ export default function TablaMantenimientos({ items, tipo = 'pc', sinPc = false,
   // Por ejemplo, una impresora «En reparación» está en el proveedor: no se le registran mantenimientos hasta que vuelve.
   const bloqueado = (equipo) => Boolean(TIPOS[equipo.tipo]?.mantenimiento.bloqueado(equipo))
   const toast = useToast()
-  const administrador = useAuth()?.usuario?.administrador
+  // El visor solo consulta: sin «Nuevo…» ni lo que cambia algo en el ⋮ (si no queda nada, el ⋮ no se dibuja).
+  const { administrador, puedeEditar } = usePermisos()
   const [aEliminar, setAEliminar] = useState(null)
   const [eliminando, setEliminando] = useState(false)
   const [aDarDeAlta, setADarDeAlta] = useState(null)
@@ -126,7 +127,7 @@ export default function TablaMantenimientos({ items, tipo = 'pc', sinPc = false,
                       </Badge>
                     </div>
                   )}
-                  {onNuevo && m.equipo && !estaDeBaja(m.equipo) && !bloqueado(m.equipo) && (
+                  {puedeEditar && onNuevo && m.equipo && !estaDeBaja(m.equipo) && !bloqueado(m.equipo) && (
                     <Button
                       variante="suave"
                       forma="esquinas"
@@ -143,12 +144,15 @@ export default function TablaMantenimientos({ items, tipo = 'pc', sinPc = false,
                     etiqueta="Más acciones del mantenimiento"
                     items={[
                       ...(onNuevo && m.equipo && estaDeBaja(m.equipo)
-                        ? [{ etiqueta: 'Dar de alta', icono: 'unarchive', onClick: () => setADarDeAlta(m.equipo) }, 'separador']
+                        ? [{ etiqueta: 'Dar de alta', icono: 'unarchive', oculto: !puedeEditar, onClick: () => setADarDeAlta(m.equipo) }, 'separador']
                         : []),
                       ...(onNuevo && m.equipo && bloqueado(m.equipo)
-                        ? [{ etiqueta: 'Marcar como reparada', icono: 'build_circle', onClick: () => setAMarcarReparada(m.equipo) }, 'separador']
+                        ? [
+                            { etiqueta: 'Marcar como reparada', icono: 'build_circle', oculto: !puedeEditar, onClick: () => setAMarcarReparada(m.equipo) },
+                            'separador',
+                          ]
                         : []),
-                      { etiqueta: 'Editar', icono: 'edit', onClick: () => onEditar(m) },
+                      { etiqueta: 'Editar', icono: 'edit', oculto: !puedeEditar || !onEditar, onClick: () => onEditar(m) },
                       ...(administrador ? ['separador'] : []),
                       { etiqueta: 'Eliminar', icono: 'delete', peligro: true, oculto: !administrador, onClick: () => setAEliminar(m) },
                     ]}

@@ -110,14 +110,16 @@ export default function MenuLateral({ abierto, esEscritorio, onCerrar }) {
         <div className="shrink-0 border-t border-white/10 px-6 py-4">
           <p className="text-[11px] tracking-[0.18em] text-white/70 uppercase">{APP.nombre}</p>
           <p className="text-xs text-white/50">{APP.descripcion}</p>
-          <button
-            type="button"
-            onClick={() => setConfirmarReinicio(true)}
-            className="mt-3 -ml-1 inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 text-left text-xs text-white/55 transition-colors hover:text-white"
-          >
-            <Icon name="restart_alt" size={16} />
-            Restablecer datos de ejemplo
-          </button>
+          {usuario.puedeEditar && (
+            <button
+              type="button"
+              onClick={() => setConfirmarReinicio(true)}
+              className="mt-3 -ml-1 inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 text-left text-xs text-white/55 transition-colors hover:text-white"
+            >
+              <Icon name="restart_alt" size={16} />
+              Restablecer datos de ejemplo
+            </button>
+          )}
         </div>
       </aside>
 

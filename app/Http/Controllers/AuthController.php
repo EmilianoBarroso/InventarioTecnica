@@ -24,6 +24,7 @@ class AuthController extends Controller
                     'usuarios' => [
                         ['email' => 'soporte@hospital.uncu.edu.ar', 'rol' => User::ROLES[User::ADMINISTRADOR]],
                         ['email' => 'jorge.pereyra@hospital.uncu.edu.ar', 'rol' => User::ROLES[User::USUARIO]],
+                        ['email' => 'lucia.gomez@hospital.uncu.edu.ar', 'rol' => User::ROLES[User::VISOR]],
                     ],
                 ]
                 : null,

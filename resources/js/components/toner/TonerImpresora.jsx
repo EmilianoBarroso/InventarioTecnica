@@ -5,6 +5,7 @@ import { Card, CardHeader } from '@/components/ui/Card'
 import { Vacio } from '@/components/ui/Estados'
 import Paginacion from '@/components/ui/Paginacion'
 import { POR_PAGINA } from '@/config'
+import { usePermisos } from '@/hooks/contexto'
 import { paginar } from '@/hooks/useFiltros'
 import { fechaCorta } from '@/lib/fechas'
 import { Link } from '@/lib/navegacion'
@@ -13,6 +14,8 @@ import { numero } from '@/lib/numeros'
 /** Tarjeta «Tóner» de la ficha de una impresora: el que tiene instalado y todos los que usó, con su rendimiento. */
 export default function TonerImpresora({ utilizaciones, puedeCambiar, onCambiar }) {
   const [pagina, setPagina] = useState(1)
+  // El visor solo consulta: no ve «Cambiar tóner».
+  const { puedeEditar } = usePermisos()
   const actual = utilizaciones.find((u) => u.en_uso)
   const { items, pagina: paginaActual, total } = useMemo(() => paginar(utilizaciones, pagina, POR_PAGINA), [utilizaciones, pagina])
 
@@ -24,9 +27,11 @@ export default function TonerImpresora({ utilizaciones, puedeCambiar, onCambiar 
         contador={utilizaciones.length}
         nivel={3}
         acciones={
-          <Button variante="contorno" forma="esquinas" icono="print" onClick={onCambiar} disabled={!puedeCambiar}>
-            {actual ? 'Cambiar tóner' : 'Instalar tóner'}
-          </Button>
+          puedeEditar && (
+            <Button variante="contorno" forma="esquinas" icono="print" onClick={onCambiar} disabled={!puedeCambiar}>
+              {actual ? 'Cambiar tóner' : 'Instalar tóner'}
+            </Button>
+          )
         }
       />
       {actual && (
@@ -40,7 +45,9 @@ export default function TonerImpresora({ utilizaciones, puedeCambiar, onCambiar 
       )}
       {utilizaciones.length === 0 ? (
         <Vacio icono="inventory_2" titulo="Todavía no se registró ningún tóner" className="pt-2">
-          {puedeCambiar
+          {!puedeEditar
+            ? 'Acá se ve cada tóner que se le instale, con su rendimiento.'
+            : puedeCambiar
             ? 'Con «Instalar tóner» queda el modelo, la fecha y el contador, y se mide cuánto rinde cada uno.'
             : 'Cuando vuelva a estar de alta, podés registrar el tóner que se le instale.'}
         </Vacio>

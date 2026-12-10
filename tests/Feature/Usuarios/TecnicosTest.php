@@ -67,7 +67,7 @@ class TecnicosTest extends TestCase
             ->where('tecnicos.0.nombre', 'Jorge Pereyra')
             ->where('tecnicos.0.mantenimientos', 1)
             ->where('tecnicos.1.es_vos', true)
-            ->has('roles', 2));
+            ->has('roles', 3));
     }
 
     public function test_el_usuario_comun_recibe_403(): void
