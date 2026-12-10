@@ -38,6 +38,25 @@ reviews:
       instructions: |
         - Revisar que las migraciones sean reversibles y no rompan datos existentes al desplegar.
 
+    - path: "app/Services/**/*.php"
+      instructions: |
+        Buscar casos borde y, para cada problema, indicar con qué datos concretos falla:
+        - Dos usuarios guardando a la vez: stock de tóner negativo, N.º de inventario, IP o interno repetidos, falta de bloqueo (lockForUpdate) o de índice único.
+        - Equipos dados de baja o en reparación: que no se puedan editar, mantener ni recibir tóner cuando no corresponde.
+        - Que un sector no quede sin teléfono al cambiar de asignación o dar de baja.
+        - Fechas futuras, anteriores a un movimiento previo o iguales; contador de impresora menor que el anterior.
+        - Anular o eliminar registros que dejan el historial o el stock inconsistente.
+    - path: "app/Http/**/*.php"
+      instructions: |
+        - Verificar que cada acción de eliminar, anular o administrar usuarios exija permiso de administrador en el servidor, no solo ocultando el botón.
+        - Buscar datos sin validar: vacíos, solo espacios, textos demasiado largos, números negativos, IDs inexistentes o de otro tipo de equipo.
+        - Que siempre quede al menos un administrador activo.
+    - path: "resources/js/**/*"
+      instructions: |
+        - Buscar casos borde de pantalla: listas vacías, datos nulos, errores del servidor, doble clic al guardar y textos muy largos.
+    - path: "tests/**/*.php"
+      instructions: |
+        - Señalar qué casos borde y errores esperados faltan probar, no solo el camino feliz.
+
 chat:
   auto_reply: true
-
