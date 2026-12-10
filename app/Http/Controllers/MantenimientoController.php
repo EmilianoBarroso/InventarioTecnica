@@ -58,7 +58,7 @@ class MantenimientoController extends Controller
 
     public function destroy(Mantenimiento $mantenimiento): RedirectResponse
     {
-        MantenimientoBase::para($mantenimiento->equipo?->tipo ?? Equipo::PC)->eliminar($mantenimiento);
+        MantenimientoBase::para($mantenimiento->equipo->tipo ?? Equipo::PC)->eliminar($mantenimiento);
 
         return back();
     }

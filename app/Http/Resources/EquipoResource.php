@@ -35,7 +35,7 @@ class EquipoResource extends JsonResource
             'sistema_operativo' => $e->sistema_operativo ?? '',
             'interno' => $e->interno ?? '',
             'area' => $e->area->nombre,
-            'sector' => $e->sector?->nombre ?? '',
+            'sector' => $e->sector->nombre ?? '',
             // Solo en servidores, routers y access points: dónde está instalado.
             'ubicacion_fisica' => $e->ubicacion_fisica ?? '',
             'toner_id' => $e->toner_id,

@@ -38,8 +38,8 @@ class MantenimientoResource extends JsonResource
             'componentes' => $m->componentes->map(fn ($c) => $c->only(['componente', 'accion', 'detalle', 'nombre', 'marca', 'modelo', 'anterior']))->values(),
             // Con dónde está (área y sector), que el historial muestra debajo de cada equipo.
             'equipo' => $m->equipo ? $m->equipo->only(['id', 'tipo', 'clasificacion', 'nombre', 'numero_inventario', 'ip', 'estado']) + [
-                'area' => $m->equipo->area?->nombre ?? '',
-                'sector' => $m->equipo->sector?->nombre ?? '',
+                'area' => $m->equipo->area->nombre ?? '',
+                'sector' => $m->equipo->sector->nombre ?? '',
             ] : null,
         ];
     }

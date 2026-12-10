@@ -59,7 +59,7 @@ abstract class MantenimientoBase
             'tipo' => Texto::limpio($datos['tipo'] ?? null),
             'descripcion' => Texto::limpio($datos['descripcion'] ?? null),
             'tecnico_id' => $tecnico?->id,
-            'tecnico' => $tecnico?->name ?? '',
+            'tecnico' => $tecnico->name ?? '',
             // Un técnico desactivado no se elige para un registro nuevo; el que el registro ya tenía, sí se conserva.
             'tecnico_desactivado' => $tecnico !== null && ! $tecnico->activo && $actual?->tecnico_id !== $tecnico->id,
             'proveedor' => null,
@@ -161,7 +161,7 @@ abstract class MantenimientoBase
                 // La descripción es la de antes de guardar: si en la misma edición se cambió, la original queda acá.
                 $mantenimiento->cambiosFecha()->create([
                     'fecha_anterior' => $fechaAnterior, 'fecha_nueva' => $d['fecha'],
-                    'user_id' => $usuario?->id, 'usuario' => $usuario?->name ?? '', 'descripcion' => $descripcionAnterior,
+                    'user_id' => $usuario?->id, 'usuario' => $usuario->name ?? '', 'descripcion' => $descripcionAnterior,
                 ]);
             }
             $mantenimiento->componentes()->delete();
