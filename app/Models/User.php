@@ -80,7 +80,7 @@ class User extends Authenticatable
     /** Los que se eligen como técnico de un mantenimiento: activos y no visores. */
     public function scopeTecnicos(Builder $consulta): Builder
     {
-        return $consulta->activos()->where('rol', '!=', self::VISOR);
+        return $consulta->where('activo', true)->where('rol', '!=', self::VISOR);
     }
 
     /** @return HasMany<Mantenimiento, $this> */
