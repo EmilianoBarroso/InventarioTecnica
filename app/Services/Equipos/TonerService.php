@@ -269,7 +269,7 @@ class TonerService
             }
 
             $paginas = null;
-            if ($abierto && $contador !== null && ! isset($errores['contador'])) {
+            if ($abierto && $contador !== null && $contador <= self::MAXIMO_CONTADOR) {
                 if ($contador >= $abierto->contador_inicial) {
                     $paginas = $contador - $abierto->contador_inicial;
                 } else {

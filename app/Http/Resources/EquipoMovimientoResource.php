@@ -27,7 +27,7 @@ class EquipoMovimientoResource extends JsonResource
             'id' => $m->id,
             'equipo_id' => $m->equipo_id,
             'tipo' => $m->tipo,
-            'fecha' => $m->fecha?->toDateString() ?? '',
+            'fecha' => $m->fecha->toDateString(),
             'ubicacion' => $m->ubicacion ?? '',
             'area' => $m->area ?? '',
             'sector' => $m->sector ?? '',
