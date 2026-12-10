@@ -25,7 +25,7 @@ class EstadisticasTonerService
     {
         $hoy = CarbonImmutable::today();
         $hasta = $this->fecha($hasta, 'hasta') ?? $hoy;
-        $desde = $this->fecha($desde, 'desde') ?? $hasta->subMonths(self::MESES_A_CUBRIR)->addDay();
+        $desde = $this->fecha($desde, 'desde') ?? $hasta->subMonthsNoOverflow(self::MESES_A_CUBRIR)->addDay();
 
         if ($desde > $hasta) {
             throw ValidationException::withMessages(['desde' => 'La fecha Desde no puede ser posterior a Hasta.']);

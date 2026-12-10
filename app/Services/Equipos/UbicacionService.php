@@ -14,7 +14,6 @@ use Illuminate\Support\Facades\DB;
  * Áreas y sectores donde están los equipos. Si el nombre ya existe (sin importar mayúsculas ni tildes) se usa
  * el existente, con su grafía original; si no, se crea. Los sectores se buscan solo dentro de su área.
  * Para eliminar un área o un sector con equipos, sus equipos pasan antes a otra área y sector.
- * 
  */
 class UbicacionService
 {
@@ -119,9 +118,6 @@ class UbicacionService
     /**
      * Pasa todos los equipos de la consulta al destino (lo crea si no existe).
      * En los equipos con historial (red y teléfonos) el cambio queda además registrado.
-     * 
-     * @param HasMany<\App\Models\Equipo, Area>|HasMany<\App\Models\Equipo, Sector> $equipos
-     * 
      */
     private function moverEquipos(HasMany $equipos, array $destino, ?User $usuario): void
     {

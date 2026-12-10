@@ -93,7 +93,7 @@ class EstadisticasTonerTest extends TonerTestCase
         $this->escenario();
 
         $this->get('/toner/estadisticas')->assertInertia(fn ($p) => $p
-            ->where('estadisticas.desde', Carbon::today()->subMonths(6)->addDay()->toDateString())
+            ->where('estadisticas.desde', Carbon::today()->subMonthsNoOverflow(6)->addDay()->toDateString())
             ->where('estadisticas.hasta', Carbon::today()->toDateString())
             ->where('estadisticas.totales.consumidos', 3));
     }
@@ -111,7 +111,7 @@ class EstadisticasTonerTest extends TonerTestCase
 
         $this->get('/')->assertInertia(fn ($p) => $p
             ->component('Tablero')
-            ->where('estadisticasToner.desde', Carbon::today()->subMonths(6)->addDay()->toDateString())
+            ->where('estadisticasToner.desde', Carbon::today()->subMonthsNoOverflow(6)->addDay()->toDateString())
             ->where('estadisticasToner.totales.consumidos', 3)
             ->has('estadisticasToner.reposicion'));
     }
