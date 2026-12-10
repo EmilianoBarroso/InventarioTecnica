@@ -92,7 +92,7 @@ class VisorTest extends TestCase
     {
         $this->get('/pc/nuevo')
             ->assertForbidden()
-            ->assertInertia(fn ($p) => $p->component('SinPermiso')->where('mensaje', User::AVISO_VISOR));
+            ->assertInertia(fn ($p) => $p->component('SinPermiso')->where('mensaje', User::AVISO_VISOR)->where('auth.user.rol', 'Visor'));
     }
 
     public function test_una_escritura_desde_la_app_vuelve_con_el_aviso(): void
@@ -154,6 +154,20 @@ class VisorTest extends TestCase
             'equipo_id' => $pc->id, 'tipo_equipo' => 'pc', 'tipo' => 'correctivo', 'descripcion' => 'Se cambió el disco', 'tecnico_id' => $this->visor->id,
         ])->assertSessionHasErrors(['tecnico_id' => 'Ese usuario es solo de consulta: elegí otro.']);
         $this->assertSame(0, Mantenimiento::count());
+    }
+
+    public function test_un_mantenimiento_no_se_reasigna_a_un_visor(): void
+    {
+        $pc = $this->pc();
+        $tecnico = User::factory()->create();
+        $mantenimiento = $this->mantenimientoDe($pc, $tecnico);
+        $this->actingAs($tecnico);
+
+        $this->put("/mantenimientos/{$mantenimiento->id}", [
+            'equipo_id' => $pc->id, 'tipo_equipo' => 'pc', 'tipo' => 'preventivo', 'descripcion' => 'Limpieza', 'tecnico_id' => $this->visor->id,
+        ])->assertSessionHasErrors(['tecnico_id' => 'Ese usuario es solo de consulta: elegí otro.']);
+
+        $this->assertSame($tecnico->id, $mantenimiento->fresh()->tecnico_id);
     }
 
     public function test_un_mantenimiento_de_alguien_que_paso_a_visor_se_puede_editar(): void

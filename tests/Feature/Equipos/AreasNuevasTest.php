@@ -88,6 +88,18 @@ class AreasNuevasTest extends EquipoTestCase
         $this->assertSame(1, Sector::count());
     }
 
+    public function test_el_usuario_comun_no_edita_un_equipo_hacia_un_area_que_no_existe(): void
+    {
+        $this->post('/equipos', $this->datosPc())->assertSessionHasNoErrors();
+        $pc = Equipo::firstOrFail();
+
+        $this->put("/equipos/{$pc->id}", [...$this->datosPc(), 'area' => 'Neonatología', 'sector' => 'Box 3'])
+            ->assertSessionHasErrors(['area' => 'El área «Neonatología» no existe. Pedile al administrador que la agregue.']);
+
+        $this->assertSame('Guardia', $pc->fresh()->area->nombre);
+        $this->assertSame(1, Area::count());
+    }
+
     public function test_el_usuario_comun_no_vuelve_del_deposito_a_un_area_que_no_existe(): void
     {
         $equipo = $this->equipo(['estado' => Equipo::BAJA, 'ip' => null]);
