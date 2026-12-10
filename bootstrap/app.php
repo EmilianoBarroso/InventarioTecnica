@@ -23,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
             SoloLectura::class,
             HandleInertiaRequests::class,
         ]);
+        $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: HandleInertiaRequests::class);
         // Antes de buscar el registro de la dirección: al visor se le responde 403 exista o no.
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: SoloLectura::class);
     })
