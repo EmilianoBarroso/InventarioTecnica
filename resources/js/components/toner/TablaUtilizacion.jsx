@@ -14,8 +14,15 @@ import { tonerApi } from '@/services/toner'
  * Los registros de utilización de tóner: instalado (fecha · contador), reemplazado y páginas impresas. El abierto
  * figura «En uso». «Anular» lo ve solo el administrador, en la última instalación de cada impresora.
  * `conToner` / `conImpresora` eligen qué columnas se muestran (la ficha de cada uno ya sabe cuál es).
+ * `filaAImpresora`: un clic en la fila abre la impresora (en el historial general), salvo si fue eliminada.
  */
-export default function TablaUtilizacion({ items, conToner = false, conImpresora = false, etiqueta = 'Utilización de tóner' }) {
+export default function TablaUtilizacion({
+  items,
+  conToner = false,
+  conImpresora = false,
+  filaAImpresora = false,
+  etiqueta = 'Utilización de tóner',
+}) {
   const toast = useToast()
   const administrador = Boolean(usePage().props.auth.user?.administrador)
   const [aAnular, setAAnular] = useState(null)
@@ -55,7 +62,7 @@ export default function TablaUtilizacion({ items, conToner = false, conImpresora
         </thead>
         <tbody>
           {items.map((u) => (
-            <Fila key={u.id}>
+            <Fila key={u.id} a={filaAImpresora && u.equipo_id ? `/impresoras/${u.equipo_id}` : undefined}>
               {conToner && (
                 <Td>
                   <Link to={`/toner/${u.toner_id}`} className="rounded-md font-semibold text-title hover:underline">

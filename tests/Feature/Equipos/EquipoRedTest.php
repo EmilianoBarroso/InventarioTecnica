@@ -21,8 +21,8 @@ class EquipoRedTest extends EquipoTestCase
     {
         $this->post('/equipos', ['tipo' => 'red'])->assertSessionHasErrors([
             'nombre' => 'Indicá un nombre para reconocer el equipo de red.', 'marca' => 'Indicá la marca.',
-            'modelo' => 'Indicá el modelo.', 'ip' => 'Indicá la IP del equipo.',
-        ]);
+            'ip' => 'Indicá la IP del equipo.',
+        ])->assertSessionDoesntHaveErrors('modelo');
 
         $this->post('/equipos', $this->datosRed())->assertSessionHasNoErrors();
 
@@ -33,6 +33,13 @@ class EquipoRedTest extends EquipoTestCase
             ->where('mantenimientos', [])
             ->where('sugerencias', [])
         );
+    }
+
+    public function test_el_modelo_del_equipo_de_red_es_opcional(): void
+    {
+        $this->post('/equipos', $this->datosRed(['modelo' => '']))->assertSessionHasNoErrors();
+
+        $this->assertNull(Equipo::where('numero_inventario', 'RTR-1')->firstOrFail()->modelo);
     }
 
     public function test_cada_tipo_de_equipo_pide_sus_campos(): void

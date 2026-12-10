@@ -155,7 +155,7 @@ export default function HistorialRed({ movimientos, equipos }) {
               </thead>
               <tbody>
                 {pagina.map((m) => (
-                  <Fila key={m.id}>
+                  <Fila key={m.id} a={`/equipos-de-red/${m.equipo_id}`}>
                     <Td className="w-px whitespace-nowrap tabular-nums">
                       {fechaCorta(m.fecha)}
                       <div className="text-xs text-muted">{m.hora}</div>

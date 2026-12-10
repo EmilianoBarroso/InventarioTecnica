@@ -73,8 +73,12 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos, toners = [],
     titulo: equipo.nombre,
     subtitulo: `N.º de inventario ${equipo.numero_inventario} · cargado el ${fechaLarga(equipo.created_at).toLowerCase()}`,
     // Un equipo de baja ya no está en la lista de su tipo: se vuelve al Depósito.
-    // En los equipos de red, la lista se abre en la pestaña de su tipo.
-    volver: estaDeBaja(equipo) ? '/deposito' : esRed ? `${config.ruta}?clasificacion=${equipo.clasificacion}` : config.ruta,
+    // En los equipos de red y en PC y Servidores, la lista se abre en la pestaña de su tipo.
+    volver: estaDeBaja(equipo)
+      ? '/deposito'
+      : esRed || (esPc && equipo.clasificacion)
+        ? `${config.ruta}?clasificacion=${equipo.clasificacion}`
+        : config.ruta,
   })
 
   const abrirMantenimiento = (mantenimiento = null) => setVentana({ abierta: true, mantenimiento })

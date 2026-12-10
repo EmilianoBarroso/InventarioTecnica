@@ -15,6 +15,7 @@ import { Card, CardHeader } from '@/components/ui/Card'
 import { Vacio } from '@/components/ui/Estados'
 import { MenuFila } from '@/components/ui/Menu'
 import Paginacion from '@/components/ui/Paginacion'
+import Pestanas from '@/components/ui/Pestanas'
 import Segmented from '@/components/ui/Segmented'
 import { Fila, Principal, Tabla, Td, Th } from '@/components/ui/Tabla'
 import { POR_PAGINA } from '@/config'
@@ -29,19 +30,16 @@ import ListadoRed from './ListadoRed'
 
 // La lista trae solo los equipos activos (los de baja están en el Depósito). «De alta» incluye los que están en reparación.
 // El sector depende del área: solo se filtra por sector si hay un área elegida.
-// `clasificacion` solo se usa en «PC y Servidores».
-const FILTROS = { q: '', area: '', sector: '', clasificacion: 'todos', estado: 'alta' }
+// `clasificacion` solo se usa en «PC y Servidores», que tiene una pestaña por clasificación.
+const FILTROS = { q: '', area: '', sector: '', clasificacion: 'pc', estado: 'alta' }
 
-const CLASIFICACION = [
-  { valor: 'todos', etiqueta: 'Todos' },
-  { valor: 'pc', etiqueta: 'PC' },
-  { valor: 'servidor', etiqueta: 'Servidores' },
+const PESTANAS_PC = [
+  { valor: 'pc', etiqueta: 'PC', icono: 'computer' },
+  { valor: 'servidor', etiqueta: 'Servidores', icono: 'dns' },
 ]
 
 // Área y Sector con el mismo ancho (160 px desde md), así entran en una línea con el buscador y el estado.
 const ANCHO_FILTRO = 'min-w-48 flex-1 basis-48 md:w-40 md:min-w-0 md:flex-none md:shrink xl:shrink-0'
-// En «PC y Servidores» hay un filtro más: hasta las pantallas muy anchas, el Sector va un poco más angosto.
-const ANCHO_SECTOR_PC = 'min-w-48 flex-1 basis-48 md:w-32 md:min-w-0 md:flex-none md:shrink xl:shrink-0 2xl:w-40'
 
 /**
  * Qué le pasa y desde cuándo está en reparación: el motivo y, debajo, la fecha.
@@ -124,13 +122,17 @@ function Listado({ tipo, equipos: datos, enDeposito = 0, cantidadToner = 0, tone
   )
   const sector = f.area ? f.sector : ''
 
-  const clasificacion = esPc && CLASIFICACION.some((c) => c.valor === f.clasificacion) ? f.clasificacion : 'todos'
-  // Los de la clasificación elegida: las cantidades de la lista se cuentan sobre ellos.
+  const clasificacion = esPc ? (PESTANAS_PC.some((c) => c.valor === f.clasificacion) ? f.clasificacion : 'pc') : 'todos'
+  // Los de la pestaña elegida: las cantidades de la lista se cuentan sobre ellos.
   const deLaClase = useMemo(
     () => (clasificacion === 'todos' ? equipos : equipos.filter((e) => esServidor(e) === (clasificacion === 'servidor'))),
     [equipos, clasificacion],
   )
+  // Las palabras de la pestaña activa («Nuevo servidor», «servidores»…).
+  const configLista = configDe(tipo, { clasificacion })
+  const plural = clasificacion === 'servidor' ? 'servidores' : pluralMin(config)
   const enReparacion = deLaClase.filter(estaEnReparacion).length
+  const cantidadPestana = (valor) => equipos.filter((e) => esServidor(e) === (valor === 'servidor')).length
   const columnas =
     clasificacion === 'servidor' ? config.columnas.map((c) => (c === columnaArea ? columnaUbicacionServidor : c)) : config.columnas
   // Un `?estado=` viejo (por ejemplo «baja») o que este tipo no tiene cae en «De alta».
@@ -169,14 +171,21 @@ function Listado({ tipo, equipos: datos, enDeposito = 0, cantidadToner = 0, tone
   const detalleReparacion = esImpresora && estado === 'reparacion'
 
   const { items, pagina, total } = paginar(filtrados, f.pagina, POR_PAGINA)
-  const hayFiltros = Boolean(f.q || f.area || sector || clasificacion !== 'todos' || estado !== 'alta')
+  const hayFiltros = Boolean(f.q || f.area || sector || estado !== 'alta')
 
   const limpiar = () => {
     setFiltro('q', '')
     setFiltro('area', '')
     setFiltro('sector', '')
-    setFiltro('clasificacion', 'todos')
     setFiltro('estado', 'alta')
+  }
+
+  // Cada pestaña tiene sus áreas y sectores: al cambiar, lo elegido deja de servir.
+  const elegirPestana = (valor) => {
+    setFiltro('area', '')
+    setFiltro('sector', '')
+    setFiltro('estado', 'alta')
+    setFiltro('clasificacion', valor)
   }
 
   // Cada área tiene sus sectores: al cambiar el área, el sector elegido deja de servir.
@@ -185,11 +194,11 @@ function Listado({ tipo, equipos: datos, enDeposito = 0, cantidadToner = 0, tone
     setFiltro('sector', '')
   }
 
-  // Con el filtro «Servidores», el botón de alta carga un servidor.
+  // En la pestaña «Servidores», el botón de alta carga un servidor.
   const consultaNueva = clasificacion === 'servidor' ? '?clasificacion=servidor' : ''
   const nueva = (
     <Button as={Link} to={`${config.ruta}/nuevo${consultaNueva}`} icono="add" forma="esquinas">
-      {configDe(tipo, { clasificacion }).nueva}
+      {configLista.nueva}
     </Button>
   )
 
@@ -214,22 +223,29 @@ function Listado({ tipo, equipos: datos, enDeposito = 0, cantidadToner = 0, tone
       {/* El tóner está dentro de las impresoras: las dos pestañas van arriba. */}
       {esImpresora ? (
         <PestanasImpresoras activa="impresoras" cantidadImpresoras={deLaClase.length} cantidadToner={cantidadToner} acciones={accionesDeLista} />
+      ) : esPc ? (
+        <Pestanas
+          etiqueta="Clasificación"
+          valor={clasificacion}
+          onCambiar={elegirPestana}
+          acciones={accionesDeLista}
+          opciones={PESTANAS_PC.map((o) => ({ ...o, cantidad: cantidadPestana(o.valor) }))}
+        />
       ) : (
         <CardHeader icono={config.icono} titulo={titulo} contador={deLaClase.length} acciones={accionesDeLista} />
       )}
 
-      {equipos.length === 0 ? (
+      {deLaClase.length === 0 ? (
         <Vacio
           icono={config.icono}
-          titulo={enDeposito > 0 ? `No hay ${pluralMin(config)} de alta` : `Todavía no cargaste ${pluralMin(config)}`}
+          titulo={enDeposito > 0 ? `No hay ${plural} de alta` : `Todavía no cargaste ${plural}`}
           accion={nueva}
         >
-          Con «{config.nueva}» {config.articulo === 'la' ? 'la' : 'lo'} cargás paso a paso.
+          Con «{configLista.nueva}» {configLista.articulo === 'la' ? 'la' : 'lo'} cargás paso a paso.
         </Vacio>
       ) : (
         <>
-          {/* En «PC y Servidores» hay un filtro más: pasan a una sola línea recién en pantallas anchas. */}
-          <div className={cn('flex flex-wrap items-center gap-3 px-5 pb-4', esPc ? 'xl:flex-nowrap' : 'md:flex-nowrap')}>
+          <div className="flex flex-wrap items-center gap-3 px-5 pb-4 md:flex-nowrap">
             <Buscador
               value={f.q}
               onChange={(e) => setFiltro('q', e.target.value)}
@@ -258,22 +274,11 @@ function Listado({ tipo, equipos: datos, enDeposito = 0, cantidadToner = 0, tone
               disabled={!f.area}
               aria-label="Filtrar por sector"
               title={f.area ? sector || `Todos los sectores de «${f.area}»` : 'Elegí primero un área'}
-              className={esPc ? ANCHO_SECTOR_PC : ANCHO_FILTRO}
+              className={ANCHO_FILTRO}
             />
-            {esPc && (
-              <Segmented
-                etiqueta="Clasificación"
-                angosto
-                valor={clasificacion}
-                onCambiar={(v) => setFiltro('clasificacion', v)}
-                className="max-w-full md:shrink-0"
-                opciones={CLASIFICACION}
-              />
-            )}
             {conReparacion && (
               <Segmented
                 etiqueta="Estado"
-                angosto={esPc}
                 valor={estado}
                 onCambiar={(v) => setFiltro('estado', v)}
                 className="max-w-full md:ml-auto md:shrink-0"
@@ -300,10 +305,10 @@ function Listado({ tipo, equipos: datos, enDeposito = 0, cantidadToner = 0, tone
               Probá con otra búsqueda o cambiá los filtros.
             </Vacio>
           ) : (
-            <Tabla etiqueta={`Listado de ${pluralMin(config)}`}>
+            <Tabla etiqueta={`Listado de ${plural}`}>
               <thead>
                 <tr>
-                  {!config.sinNombre && <Th>{config.columnaNombre ?? config.singular.charAt(0).toUpperCase() + config.singular.slice(1)}</Th>}
+                  {!config.sinNombre && <Th>{configLista.columnaNombre ?? configLista.singular.charAt(0).toUpperCase() + configLista.singular.slice(1)}</Th>}
                   {columnas.map((c) => (
                     <Th key={c.etiqueta} className={cn(c.centro && 'w-px text-center')} title={c.corta ? c.etiqueta : undefined}>
                       {c.insignia === 'sistema' && estado === 'reparacion' ? 'Qué le pasa' : (c.corta ?? c.etiqueta)}
@@ -317,7 +322,7 @@ function Listado({ tipo, equipos: datos, enDeposito = 0, cantidadToner = 0, tone
               </thead>
               <tbody>
                 {items.map((e) => (
-                  <Fila key={e.id}>
+                  <Fila key={e.id} a={`${config.ruta}/${e.id}`}>
                     {!config.sinNombre && (
                     <Td className="w-[26%] max-w-0">
                       <Link
@@ -407,16 +412,6 @@ function Listado({ tipo, equipos: datos, enDeposito = 0, cantidadToner = 0, tone
                             {esImpresora ? 'Enviar a reparación' : 'Nuevo mantenimiento'}
                           </Button>
                         )}
-                        <Button
-                          as={Link}
-                          to={`${config.ruta}/${e.id}`}
-                          variante="fantasma"
-                          forma="esquinas"
-                          tamano="sm"
-                          icono="visibility"
-                          aria-label={`Ver ${e.nombre}`}
-                          title={`Ver ${e.nombre}`}
-                        />
                         <MenuFila
                           etiqueta={`Más acciones de ${e.nombre}`}
                           items={[

@@ -137,7 +137,7 @@ export default function Historial({ utilizaciones, toners, impresoras }) {
                 : 'Probá con otra búsqueda o cambiá el filtro.'}
             </Vacio>
           ) : (
-            <TablaUtilizacion items={items} conToner conImpresora etiqueta="Historial de tóner" />
+            <TablaUtilizacion items={items} conToner conImpresora filaAImpresora etiqueta="Historial de tóner" />
           )}
 
           <Paginacion pagina={pagina} total={total} porPagina={POR_PAGINA} onCambiar={(p) => setFiltro('pagina', p)} />

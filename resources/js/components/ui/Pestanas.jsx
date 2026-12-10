@@ -31,7 +31,7 @@ export default function Pestanas({ opciones, valor, onCambiar, etiqueta, accione
           )
         })}
       </div>
-      {acciones && <div className="py-2.5">{acciones}</div>}
+      {acciones && <div className="flex flex-wrap items-center gap-2 py-2.5">{acciones}</div>}
     </div>
   )
 }

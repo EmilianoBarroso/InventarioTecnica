@@ -70,7 +70,7 @@ export default function TablaMantenimientos({ items, tipo = 'pc', sinPc = false,
         </thead>
         <tbody>
           {items.map((m) => (
-            <Fila key={m.id}>
+            <Fila key={m.id} a={!sinPc && m.equipo ? `${TIPOS[m.equipo.tipo]?.ruta ?? '/pc'}/${m.equipo.id}` : undefined}>
               <Td className="min-w-24">
                 <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
                   {fechaMedia(m.fecha)}

@@ -31,7 +31,7 @@ class RedService extends EquipoBase
             'nombre' => $this->campoNombre('el equipo de red'),
             'numero_inventario' => $this->campoInventario(),
             'marca' => $this->campoMarca(true),
-            'modelo' => $this->campoModelo(true),
+            'modelo' => $this->campoModelo(false),
             'puertos' => ['requerido' => true, 'error' => 'Indicá la cantidad de bocas.', 'visible' => $esDe(Equipo::CLASE_ROUTER, Equipo::CLASE_SWITCH)],
             'wifi' => ['requerido' => true, 'error' => 'Indicá si tiene Wi-Fi.', 'opciones' => ['si', 'no'], 'visible' => $esDe(Equipo::CLASE_ROUTER)],
             'ip' => $this->campoIp(['requerido' => true]),

@@ -16,7 +16,7 @@ import { Fila, Principal, Tabla, Td, Th } from '@/components/ui/Tabla'
 import { POR_PAGINA } from '@/config'
 import { useAuth, usePagina, useToast } from '@/hooks/contexto'
 import { paginar, useFiltros } from '@/hooks/useFiltros'
-import { Link, useNavigate } from '@/lib/navegacion'
+import { Link } from '@/lib/navegacion'
 import { moneda, numero } from '@/lib/numeros'
 import { estaBajo } from '@/lib/toner'
 import { cn, coincide } from '@/lib/utils'
@@ -29,7 +29,6 @@ export default function Toner() {
   usePagina({ titulo: 'Impresoras y tóner', subtitulo: 'Stock de tóner, sus compras y en qué impresoras se instala' })
   const toast = useToast()
   const administrador = useAuth()?.usuario?.administrador
-  const navigate = useNavigate()
   const { toners: datos, impresoras, cantidadImpresoras } = usePage().props
   const [f, setFiltro] = useFiltros(FILTROS)
   const [edicion, setEdicion] = useState({ abierta: false, toner: null })
@@ -146,7 +145,7 @@ export default function Toner() {
               </thead>
               <tbody>
                 {pagina.map((t) => (
-                  <Fila key={t.id}>
+                  <Fila key={t.id} a={`/toner/${t.id}`}>
                     <Td>
                       <Principal
                         titulo={
@@ -204,7 +203,6 @@ export default function Toner() {
                         <MenuFila
                           etiqueta={`Más acciones de ${t.marca} ${t.modelo}`}
                           items={[
-                            { etiqueta: 'Ver ficha', icono: 'visibility', onClick: () => navigate(`/toner/${t.id}`) },
                             { etiqueta: 'Editar', icono: 'edit', onClick: () => setEdicion({ abierta: true, toner: t }) },
                             ...(administrador ? ['separador'] : []),
                             { etiqueta: 'Eliminar', icono: 'delete', peligro: true, oculto: !administrador, onClick: () => setAEliminar(t) },

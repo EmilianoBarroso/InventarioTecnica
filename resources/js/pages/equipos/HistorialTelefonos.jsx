@@ -159,7 +159,7 @@ export default function HistorialTelefonos({ movimientos, telefonos }) {
               </thead>
               <tbody>
                 {pagina.map((m) => (
-                  <Fila key={m.id}>
+                  <Fila key={m.id} a={`/telefonos/${m.equipo_id}`}>
                     <Td className="w-px whitespace-nowrap tabular-nums">
                       {fechaCorta(m.fecha)}
                       <div className="text-xs text-muted">{m.hora}</div>

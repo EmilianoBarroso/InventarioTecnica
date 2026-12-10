@@ -202,7 +202,7 @@ export default function ListadoRed({ equipos: datos }) {
                 </thead>
                 <tbody>
                   {items.map((e) => (
-                    <Fila key={e.id}>
+                    <Fila key={e.id} a={`${base.ruta}/${e.id}`}>
                       <Td className="w-[30%]">
                         <Link to={`${base.ruta}/${e.id}`} className="flex items-center gap-3 rounded-md hover:underline" title={e.nombre}>
                           {/* En pantallas angostas se saca el ícono, para darle lugar al nombre. */}
@@ -228,16 +228,6 @@ export default function ListadoRed({ equipos: datos }) {
                       )}
                       <Td>
                         <div className="flex items-center justify-end 2xl:gap-2">
-                          <Button
-                            as={Link}
-                            to={`${base.ruta}/${e.id}`}
-                            variante="fantasma"
-                            forma="esquinas"
-                            tamano="sm"
-                            icono="visibility"
-                            aria-label={`Ver ${e.nombre}`}
-                            title={`Ver ${e.nombre}`}
-                          />
                           <Button
                             as={Link}
                             to={`${base.ruta}/${e.id}/editar`}

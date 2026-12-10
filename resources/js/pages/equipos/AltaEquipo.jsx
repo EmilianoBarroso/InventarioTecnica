@@ -139,8 +139,9 @@ function Asistente({ tipo, equipo, ubicaciones, toners, mismos }) {
   // En el alta, si hay parecidas hay que confirmar que es otra PC antes de guardar.
   const pendienteConfirmar = !edicion && coincidencias.length > 0 && confirmadaClave !== clave
 
-  // En los equipos de red, la lista se abre en la pestaña del tipo que se estaba cargando.
-  const lista = tipo === 'red' && valores.clasificacion ? `${config.ruta}?clasificacion=${valores.clasificacion}` : config.ruta
+  // En los equipos de red y en PC y Servidores, la lista se abre en la pestaña de lo que se estaba cargando.
+  const lista =
+    (tipo === 'red' || tipo === 'pc') && valores.clasificacion ? `${config.ruta}?clasificacion=${valores.clasificacion}` : config.ruta
   const volver = edicion ? `${config.ruta}/${equipo.id}` : lista
 
   usePagina({

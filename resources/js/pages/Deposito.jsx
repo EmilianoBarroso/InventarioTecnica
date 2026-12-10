@@ -160,7 +160,7 @@ export default function Deposito() {
               </thead>
               <tbody>
                 {items.map((e) => (
-                  <Fila key={e.id}>
+                  <Fila key={e.id} a={ficha(e)}>
                     <Td className="w-[25%] max-w-0">
                       <Link to={ficha(e)} className="block rounded-md hover:underline" title={e.nombre}>
                         <Principal titulo={e.nombre} detalle={detalle(e)} truncar />
@@ -192,7 +192,6 @@ export default function Deposito() {
                           etiqueta={`Más acciones de ${e.nombre}`}
                           items={[
                             { etiqueta: 'Cambiar ubicación', icono: 'edit_location_alt', onClick: () => setACambiar(e) },
-                            { etiqueta: 'Ver ficha', icono: 'visibility', a: ficha(e) },
                             ...(administrador
                               ? ['separador', { etiqueta: 'Eliminar definitivamente', icono: 'delete_forever', peligro: true, onClick: () => setAEliminar(e) }]
                               : []),

@@ -48,7 +48,7 @@ export const red = {
     nombre('el equipo de red', 'Router de borde'),
     inventario('RTR-0006'),
     marca(true, 'MikroTik'),
-    modelo(true, 'RB4011iGS+'),
+    modelo(false, 'RB4011iGS+'),
     {
       campo: 'puertos',
       etiqueta: 'Cantidad de bocas o puertos',

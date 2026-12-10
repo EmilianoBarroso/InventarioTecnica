@@ -1,4 +1,8 @@
+import { useNavigate } from '@/lib/navegacion'
 import { cn } from '@/lib/utils'
+
+// Lo que tiene su propia acción dentro de la fila: el clic ahí no abre el destino de la fila.
+const INTERACTIVO = 'a, button, input, select, textarea, label, [role="menuitem"]'
 
 export function Tabla({ children, className, etiqueta }) {
   return (
@@ -34,9 +38,37 @@ export function Td({ children, className, ...props }) {
   )
 }
 
-export function Fila({ children, className, ...props }) {
+/**
+ * Fila de tabla. Con `a` (el destino, como en los ítems de `MenuFila`), un clic en cualquier parte de la fila lo abre;
+ * con Ctrl, Cmd, Shift o el botón del medio, en una pestaña nueva. No abre nada si el clic fue sobre un enlace, botón
+ * o campo de la fila, si viene de un portal (el menú «⋮», una ventana) o si se está seleccionando texto.
+ */
+export function Fila({ children, className, a, ...props }) {
+  const navegar = useNavigate()
+
+  const abrir = (ev) => {
+    if (!ev.currentTarget.contains(ev.target) || ev.target.closest(INTERACTIVO)) return
+    if (window.getSelection()?.toString()) return
+    if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button === 1) window.open(a, '_blank')
+    else navegar(a)
+  }
+
+  const conDestino = a
+    ? {
+        onClick: abrir,
+        // El botón del medio: igual que en un enlace, abre en una pestaña nueva. Al apretarlo, Chrome en Windows
+        // empieza a desplazar la página y no avisa el clic: por eso se cancela ese desplazamiento (salvo en enlaces y botones).
+        onMouseDown: (ev) => ev.button === 1 && !ev.target.closest(INTERACTIVO) && ev.preventDefault(),
+        onAuxClick: (ev) => ev.button === 1 && abrir(ev),
+      }
+    : {}
+
   return (
-    <tr className={cn('border-t border-line-soft transition-colors hover:bg-hover/50', className)} {...props}>
+    <tr
+      className={cn('border-t border-line-soft transition-colors hover:bg-hover/50', a && 'cursor-pointer', className)}
+      {...conDestino}
+      {...props}
+    >
       {children}
     </tr>
   )
