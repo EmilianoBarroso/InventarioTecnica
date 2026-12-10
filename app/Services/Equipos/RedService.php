@@ -83,7 +83,7 @@ class RedService extends EquipoBase
 
     /**
      * Pasa un equipo de alta a otra área, sector o ubicación física (el switch no tiene). El área y el sector se crean
-     * si no existen. Queda como un movimiento nuevo, con lo que había antes y lo de ahora, a nombre de `$usuario`.
+     * si no existen (solo el administrador; ver `UbicacionService::erroresSiNoExiste`). Queda como un movimiento nuevo, con lo que había antes y lo de ahora, a nombre de `$usuario`.
      */
     public function cambiarUbicacion(Equipo $equipo, array $datos, ?User $usuario = null): Equipo
     {

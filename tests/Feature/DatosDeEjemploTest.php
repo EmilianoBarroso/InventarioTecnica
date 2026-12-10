@@ -31,7 +31,7 @@ class DatosDeEjemploTest extends TestCase
         $this->assertDatabaseCount('toner', 6);
         $this->assertDatabaseCount('mantenimientos', 15);
         $this->assertDatabaseCount('areas', 14);
-        $this->assertDatabaseCount('users', 3);
+        $this->assertDatabaseCount('users', 4);
         $this->assertSame(4, Equipo::deBaja()->count());
         $this->assertSame(3, Equipo::where('estado', Equipo::REPARACION)->count());
         $this->assertSame(3, Equipo::where('tipo', Equipo::PC)->where('clasificacion', Equipo::CLASE_SERVIDOR)->count());
@@ -72,14 +72,16 @@ class DatosDeEjemploTest extends TestCase
         }
     }
 
-    public function test_los_usuarios_de_ejemplo_son_un_administrador_y_dos_usuarios_y_son_los_tecnicos(): void
+    public function test_los_usuarios_de_ejemplo_son_un_administrador_dos_usuarios_y_una_visor(): void
     {
         $this->seed(DatabaseSeeder::class);
 
         $this->assertSame(
-            ['Mariana Torres' => 'administrador', 'Jorge Pereyra' => 'usuario', 'Ignacio Bustos' => 'usuario'],
+            ['Mariana Torres' => 'administrador', 'Jorge Pereyra' => 'usuario', 'Ignacio Bustos' => 'usuario', 'Lucía Gómez' => 'visor'],
             User::orderBy('id')->pluck('rol', 'name')->all(),
         );
+        // La visor solo consulta: no figura como técnico en los mantenimientos de ejemplo.
+        $this->assertSame(0, Mantenimiento::where('tecnico', 'Lucía Gómez')->count());
         $this->assertSame(0, Mantenimiento::whereNull('tecnico_id')->count(), 'todos los mantenimientos tienen su técnico vinculado');
         foreach (Mantenimiento::with('responsable')->get() as $m) {
             $this->assertSame($m->tecnico, $m->responsable->name);
@@ -112,7 +114,7 @@ class DatosDeEjemploTest extends TestCase
 
         $this->seed(DatosDeEjemploSeeder::class);
 
-        $this->assertDatabaseCount('users', 3);
+        $this->assertDatabaseCount('users', 4);
         $this->assertSame(0, Mantenimiento::whereNull('tecnico_id')->count());
     }
 

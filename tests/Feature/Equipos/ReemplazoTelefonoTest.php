@@ -11,10 +11,10 @@ class ReemplazoTelefonoTest extends EquipoTestCase
 {
     private function datos(array $cambios = []): array
     {
-        return $cambios + [
+        return $this->conUbicacion($cambios + [
             'tipo' => 'telefono', 'interno' => '2201', 'numero_inventario' => 'TEL-0001', 'marca' => 'Panasonic',
             'modelo' => 'KX-T7730', 'ip' => '10.20.1.1', 'area' => 'Guardia', 'sector' => 'Box 1',
-        ];
+        ]);
     }
 
     private function telefono(int $n = 1, array $cambios = []): Equipo
@@ -46,9 +46,9 @@ class ReemplazoTelefonoTest extends EquipoTestCase
 
     private function asignar(Equipo $telefono, array $datos = [])
     {
-        return $this->post("/equipos/{$telefono->id}/asignacion", $datos + [
+        return $this->post("/equipos/{$telefono->id}/asignacion", $this->conUbicacion($datos + [
             'area' => 'Quirófano', 'sector' => 'Sala 1', 'interno' => '2301',
-        ]);
+        ]));
     }
 
     public function test_cambiar_solo_el_interno_no_pide_reemplazo(): void

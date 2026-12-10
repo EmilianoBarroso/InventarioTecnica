@@ -152,6 +152,7 @@ export function PasoDatos({ tipo, form, toners, equipos = [], coincidencias = []
  * los de esa área. Mientras no hay área, el sector está deshabilitado.
  * `ubicaciones`: [{ id, nombre, equipos, sectores: [{ id, nombre, equipos }] }] (las guardadas).
  * En servidores, routers y access points se suma «Ubicación física».
+ * Agregar un área o un sector es solo del administrador (el usuario común elige de la lista; ver `CampoUbicacion`).
  * «Eliminar» quita sin preguntar lo que todavía no se guardó; lo guardado pasa por `ModalEliminarUbicacion` y es solo
  * del administrador (para el usuario común, el botón no aparece).
  * Al editar un equipo de red la ubicación se ve pero no se cambia.
@@ -254,12 +255,15 @@ export function PasoUbicacion({ tipo, form, ubicaciones, onElegirArea, onElegirS
 
         {areas.length === 0 && !areaPendiente && (
           <Alert tono="info" className="sm:col-span-2">
-            Todavía no hay áreas cargadas. Agregá la primera con «Agregar un área nueva».
+            {administrador
+              ? 'Todavía no hay áreas cargadas. Agregá la primera con «Agregar un área nueva».'
+              : 'Todavía no hay áreas cargadas. Pedile al administrador que agregue la primera.'}
           </Alert>
         )}
         {sinSectores && (
           <Alert tono="info" className="sm:col-span-2">
-            «{area}» todavía no tiene sectores. Agregá el primero con «Agregar un sector nuevo».
+            «{area}» todavía no tiene sectores.{' '}
+            {administrador ? 'Agregá el primero con «Agregar un sector nuevo».' : 'Pedile al administrador que agregue el primero.'}
           </Alert>
         )}
         {areaPendiente && (

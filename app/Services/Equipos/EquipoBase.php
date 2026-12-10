@@ -130,7 +130,7 @@ abstract class EquipoBase
         return $errores + $this->erroresPropios($d) + $this->erroresUnicos($d, $ignorarId);
     }
 
-    /** El área y el sector donde está el equipo, los dos obligatorios. */
+    /** El área y el sector donde está el equipo, los dos obligatorios (y existentes, salvo para el administrador). */
     protected function erroresUbicacion(array $d): array
     {
         $errores = [];
@@ -146,7 +146,8 @@ abstract class EquipoBase
             $errores['sector'] = 'Es demasiado largo (máximo 120 caracteres).';
         }
 
-        return $errores;
+        // Un área o sector que no existe lo crea solo el administrador.
+        return $errores ?: app(UbicacionService::class)->erroresSiNoExiste($d['area'], $d['sector']);
     }
 
     /** Los servidores, routers y access points dicen además dónde están instalados. */
@@ -504,7 +505,7 @@ abstract class EquipoBase
         if (isset($datos['wifi'])) {
             $datos['wifi'] = $datos['wifi'] === 'si';
         }
-        // El área y el sector se crean si no existían (el sector, dentro de esa área).
+        // El área y el sector se crean si no existían (el sector, dentro de esa área): solo puede el administrador.
         // No vienen al editar un equipo de red (`camposFijos`).
         if (isset($d['area'])) {
             $ubicacion = app(UbicacionService::class);

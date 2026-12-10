@@ -10,11 +10,11 @@ class EquipoRedTest extends EquipoTestCase
 {
     private function datosRed(array $cambios = []): array
     {
-        return $cambios + [
+        return $this->conUbicacion($cambios + [
             'tipo' => 'red', 'clasificacion' => 'router', 'nombre' => 'Router de borde', 'numero_inventario' => 'RTR-1',
             'marca' => 'MikroTik', 'modelo' => 'RB4011', 'ip' => '10.10.254.1', 'puertos' => '8', 'wifi' => 'si',
             'area' => 'Guardia', 'sector' => 'Triage', 'ubicacion_fisica' => 'Rack principal',
-        ];
+        ]);
     }
 
     public function test_da_de_alta_un_equipo_de_red(): void
@@ -111,7 +111,7 @@ class EquipoRedTest extends EquipoTestCase
 
     public function test_la_vuelta_del_deposito_pide_la_ubicacion_fisica_segun_el_tipo(): void
     {
-        $destino = ['area' => 'Guardia', 'sector' => 'Triage'];
+        $destino = $this->conUbicacion(['area' => 'Guardia', 'sector' => 'Triage']);
         $baja = fn (string $clase, string $numero) => $this->equipo([
             'tipo' => Equipo::RED, 'clasificacion' => $clase, 'numero_inventario' => $numero, 'ip' => null,
             'estado' => Equipo::BAJA,

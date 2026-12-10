@@ -33,12 +33,14 @@ Route::middleware('auth')->group(function () {
         Route::post('/tecnicos/{user}/desactivar', [TecnicoController::class, 'desactivar'])->whereNumber('user');
         Route::post('/tecnicos/{user}/activar', [TecnicoController::class, 'activar'])->whereNumber('user');
         Route::post('/tecnicos/{user}/contrasena', [TecnicoController::class, 'contrasena'])->whereNumber('user');
+        // «Área nueva»: un área (o una que ya existe) con un sector nuevo.
+        Route::post('/areas', [UbicacionController::class, 'store']);
     });
 
     // Eliminar y anular: solo el administrador (el usuario común registra y edita, no borra).
     Route::middleware('can:administrar')->group(function () {
         Route::delete('/equipos/{equipo}', [EquipoController::class, 'destroy']);
-        // Áreas y sectores: se crean al guardar un equipo; acá solo se eliminan (sus equipos pasan antes a otro lugar).
+        // Áreas y sectores: sus equipos pasan antes a otro lugar.
         Route::delete('/areas/{area}', [UbicacionController::class, 'destroyArea']);
         Route::delete('/sectores/{sector}', [UbicacionController::class, 'destroySector']);
         Route::delete('/mantenimientos/{mantenimiento}', [MantenimientoController::class, 'destroy']);

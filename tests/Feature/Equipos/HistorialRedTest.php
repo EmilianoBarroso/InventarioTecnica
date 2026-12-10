@@ -11,21 +11,21 @@ class HistorialRedTest extends EquipoTestCase
 {
     private function red(array $cambios = []): Equipo
     {
-        $this->post('/equipos', $cambios + [
+        $this->post('/equipos', $this->conUbicacion($cambios + [
             'tipo' => 'red', 'clasificacion' => 'router', 'nombre' => 'Router de borde', 'numero_inventario' => 'RTR-1',
             'marca' => 'MikroTik', 'modelo' => 'RB4011', 'ip' => '10.10.254.1', 'puertos' => '8', 'wifi' => 'si',
             'area' => 'Guardia', 'sector' => 'Triage', 'ubicacion_fisica' => 'Rack principal',
-        ])->assertSessionHasNoErrors();
+        ]))->assertSessionHasNoErrors();
 
         return Equipo::latest('id')->firstOrFail();
     }
 
     private function telefono(): void
     {
-        $this->post('/equipos', [
+        $this->post('/equipos', $this->conUbicacion([
             'tipo' => 'telefono', 'interno' => '2201', 'numero_inventario' => 'TEL-0001', 'marca' => 'Panasonic',
             'modelo' => 'KX-T7730', 'ip' => '10.20.1.1', 'area' => 'Guardia', 'sector' => 'Box 1',
-        ])->assertSessionHasNoErrors();
+        ]))->assertSessionHasNoErrors();
     }
 
     public function test_el_historial_general_trae_solo_los_registros_de_los_equipos_de_red(): void

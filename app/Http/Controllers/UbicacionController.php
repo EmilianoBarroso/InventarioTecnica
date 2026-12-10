@@ -9,12 +9,20 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Eliminar áreas y sectores (desde la tarjeta «Ubicación» del alta). Se crean al guardar un equipo.
- * Si tienen equipos, llegan `destino_area` y `destino_sector`: a dónde pasan antes de eliminar.
+ * Áreas y sectores, solo del administrador: se crean con «Área nueva» (en «Técnicos») o al guardar un equipo, y se
+ * eliminan desde la tarjeta «Ubicación» del alta. Si tienen equipos, llegan `destino_area` y `destino_sector`: a
+ * dónde pasan antes de eliminar.
  */
 class UbicacionController extends Controller
 {
     public function __construct(private UbicacionService $ubicacion) {}
+
+    public function store(Request $request): RedirectResponse
+    {
+        $this->ubicacion->crear($request->only(['area', 'sector']));
+
+        return back();
+    }
 
     public function destroyArea(Request $request, Area $area): RedirectResponse
     {

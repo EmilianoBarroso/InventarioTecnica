@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import ModalAreaNueva from '@/components/tecnicos/ModalAreaNueva'
 import { ModalContrasena, ModalTecnico } from '@/components/tecnicos/ModalesTecnico'
 import Badge from '@/components/ui/Badge'
 import Button from '@/components/ui/Button'
@@ -25,7 +26,7 @@ const ESTADOS = [
 ]
 
 /** Técnicos: los usuarios del sistema (solo el administrador). Se desactivan, no se eliminan. */
-export default function Tecnicos({ tecnicos, roles }) {
+export default function Tecnicos({ tecnicos, roles, ubicaciones }) {
   usePagina({
     titulo: 'Técnicos',
     subtitulo: 'Quiénes usan el sistema y quiénes pueden figurar como técnico',
@@ -38,6 +39,7 @@ export default function Tecnicos({ tecnicos, roles }) {
     tecnico: null,
   })
   const [aDesactivar, setADesactivar] = useState(null)
+  const [areaNueva, setAreaNueva] = useState(false)
   const [desactivando, setDesactivando] = useState(false)
 
   const filtrados = useMemo(
@@ -74,10 +76,16 @@ export default function Tecnicos({ tecnicos, roles }) {
     }
   }
 
+  // Las áreas y los sectores los crea solo el administrador: el resto elige de la lista.
   const nuevo = (
-    <Button icono="add" forma="esquinas" onClick={() => setEdicion({ abierta: true, tecnico: null })}>
-      Nuevo técnico
-    </Button>
+    <>
+      <Button variante="contorno" forma="esquinas" icono="add_location_alt" onClick={() => setAreaNueva(true)}>
+        Área nueva
+      </Button>
+      <Button icono="add" forma="esquinas" onClick={() => setEdicion({ abierta: true, tecnico: null })}>
+        Nuevo técnico
+      </Button>
+    </>
   )
 
   return (
@@ -213,6 +221,16 @@ export default function Tecnicos({ tecnicos, roles }) {
         onGuardado={() => {
           toast.exito(`Se restableció la contraseña de ${contrasena.tecnico.nombre}.`)
           setContrasena({ abierta: false, tecnico: null })
+        }}
+      />
+
+      <ModalAreaNueva
+        abierto={areaNueva}
+        onCerrar={() => setAreaNueva(false)}
+        ubicaciones={ubicaciones}
+        onGuardado={(d) => {
+          toast.exito(`Se agregó «${d.sector}» en «${d.area}».`)
+          setAreaNueva(false)
         }}
       />
 

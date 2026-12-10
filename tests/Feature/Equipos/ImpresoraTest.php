@@ -11,10 +11,10 @@ class ImpresoraTest extends EquipoTestCase
     public function test_da_de_alta_una_impresora_con_su_toner(): void
     {
         $toner = Toner::create(['marca' => 'HP', 'modelo' => 'CF258A', 'cantidad' => 2, 'minimo' => 1]);
-        $datos = [
+        $datos = $this->conUbicacion([
             'tipo' => 'impresora', 'nombre' => 'Impresora de guardia', 'numero_inventario' => 'imp-1', 'marca' => 'HP',
             'modelo' => 'M404', 'area' => 'Guardia', 'sector' => 'Triage',
-        ];
+        ]);
 
         $this->post('/equipos', $datos + ['toner_id' => 9999])->assertSessionHasErrors(['toner_id' => 'Elegí un tóner de la lista.']);
         $this->post('/equipos', $datos + ['toner_id' => $toner->id])->assertSessionHasNoErrors();

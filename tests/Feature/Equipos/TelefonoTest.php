@@ -9,10 +9,10 @@ class TelefonoTest extends EquipoTestCase
 {
     private function datos(array $cambios = []): array
     {
-        return $cambios + [
+        return $this->conUbicacion($cambios + [
             'tipo' => 'telefono', 'interno' => '2201', 'numero_inventario' => 'TEL-1', 'marca' => 'Yealink',
             'modelo' => 'T31P', 'ip' => '10.1.1.1', 'area' => 'Guardia', 'sector' => 'Triage',
-        ];
+        ]);
     }
 
     public function test_todos_los_datos_son_obligatorios(): void

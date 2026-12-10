@@ -12,10 +12,10 @@ class HistorialTelefonoTest extends EquipoTestCase
 {
     private function datos(array $cambios = []): array
     {
-        return $cambios + [
+        return $this->conUbicacion($cambios + [
             'tipo' => 'telefono', 'interno' => '2201', 'numero_inventario' => 'TEL-0001', 'marca' => 'Panasonic',
             'modelo' => 'KX-T7730', 'ip' => '10.20.1.1', 'area' => 'Guardia', 'sector' => 'Box 1',
-        ];
+        ]);
     }
 
     private function telefono(array $cambios = []): Equipo
@@ -93,7 +93,7 @@ class HistorialTelefonoTest extends EquipoTestCase
         $this->telefono(['interno' => '2202', 'numero_inventario' => 'TEL-0002', 'ip' => '10.20.1.2']);
 
         $this->post("/equipos/{$telefono->id}/baja", ['ubicacion' => 'Estante 2']);
-        $this->post("/equipos/{$telefono->id}/alta", ['area' => 'Quirófano', 'sector' => 'Sala 1'])->assertSessionHasNoErrors();
+        $this->post("/equipos/{$telefono->id}/alta", $this->conUbicacion(['area' => 'Quirófano', 'sector' => 'Sala 1']))->assertSessionHasNoErrors();
 
         [$vuelta, $baja] = $telefono->movimientos()->get()->all();
         $this->assertSame(['Guardia', '2201', 'Estante 2'], [$baja->area, $baja->interno, $baja->ubicacion]);

@@ -72,7 +72,7 @@ class DepositoTest extends EquipoTestCase
     {
         $equipo = $this->enDeposito(['ip' => null]);
 
-        $this->from('/deposito')->post("/equipos/{$equipo->id}/alta", ['area' => 'Guardia', 'sector' => 'Triage'])
+        $this->from('/deposito')->post("/equipos/{$equipo->id}/alta", $this->conUbicacion(['area' => 'Guardia', 'sector' => 'Triage']))
             ->assertRedirect('/deposito')->assertSessionHasNoErrors();
 
         $this->get('/deposito')->assertInertia(fn (Pagina $pagina) => $pagina->has('equipos', 0));
@@ -261,7 +261,7 @@ class DepositoTest extends EquipoTestCase
         $equipo = $this->equipo();
         $this->post("/equipos/{$equipo->id}/baja", ['ubicacion' => 'Estante 1']);
 
-        $this->post("/equipos/{$equipo->id}/alta", ['area' => 'Guardia', 'sector' => 'Triage'])->assertSessionHasNoErrors();
+        $this->post("/equipos/{$equipo->id}/alta", $this->conUbicacion(['area' => 'Guardia', 'sector' => 'Triage']))->assertSessionHasNoErrors();
 
         $this->assertNull($equipo->fresh()->ubicacion_deposito);
         $this->assertDatabaseCount('equipo_movimientos', 2);
@@ -290,10 +290,10 @@ class DepositoTest extends EquipoTestCase
     {
         $equipo = $this->equipo();
         $this->post("/equipos/{$equipo->id}/baja", ['ubicacion' => 'Estante 1', 'observaciones' => 'Sin soporte.']);
-        $usuario = User::factory()->create(['name' => 'Jorge Pereyra']);
+        // El área «Laboratorio» y el sector «Química» no existían: como es el administrador, se crean.
+        $usuario = User::factory()->administrador()->create(['name' => 'Jorge Pereyra']);
 
         $this->travel(2)->days();
-        // El área «Laboratorio» y el sector «Química» no existían: se crean.
         $this->actingAs($usuario)->post("/equipos/{$equipo->id}/alta", [
             'area' => ' Laboratorio ', 'sector' => 'Química', 'fecha' => '2020-01-01',
         ])->assertSessionHasNoErrors();
@@ -352,7 +352,7 @@ class DepositoTest extends EquipoTestCase
     {
         $equipo = $this->equipo();
 
-        $this->post("/equipos/{$equipo->id}/alta", ['area' => 'Laboratorio', 'sector' => 'Química'])
+        $this->post("/equipos/{$equipo->id}/alta", $this->conUbicacion(['area' => 'Laboratorio', 'sector' => 'Química']))
             ->assertSessionHasErrors(['general' => 'Ese equipo no está en el Depósito.']);
 
         $this->assertSame('Guardia', $equipo->fresh()->area->nombre);

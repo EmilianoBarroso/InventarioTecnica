@@ -3,34 +3,97 @@
 namespace App\Services\Equipos;
 
 use App\Models\Area;
+use App\Models\Equipo;
 use App\Models\Sector;
 use App\Models\User;
 use App\Services\Concerns\ValidaDatos;
 use App\Support\Texto;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * Áreas y sectores donde están los equipos. Si el nombre ya existe (sin importar mayúsculas ni tildes) se usa
  * el existente, con su grafía original; si no, se crea. Los sectores se buscan solo dentro de su área.
- * Para eliminar un área o un sector con equipos, sus equipos pasan antes a otra área y sector.
+ * Crearlos es solo del administrador («Área nueva» en «Técnicos», o al guardar un equipo): el resto elige de la
+ * lista (ver `erroresSiNoExiste`). Para eliminar un área o un sector con equipos, sus equipos pasan antes a otra
+ * área y sector.
  */
 class UbicacionService
 {
     use ValidaDatos;
 
+    /** El área con ese nombre (sin importar mayúsculas ni tildes), sin crearla. */
+    public function buscarArea(string $nombre): ?Area
+    {
+        return Area::all()->first(fn ($a) => Texto::normalizar($a->nombre) === Texto::normalizar($nombre));
+    }
+
+    /** El sector con ese nombre dentro del área, sin crearlo. */
+    public function buscarSector(Area $area, string $nombre): ?Sector
+    {
+        return $area->sectores()->get()->first(fn ($s) => Texto::normalizar($s->nombre) === Texto::normalizar($nombre));
+    }
+
     public function area(string $nombre): Area
     {
-        $existente = Area::all()->first(fn ($a) => Texto::normalizar($a->nombre) === Texto::normalizar($nombre));
-
-        return $existente ?? Area::create(['nombre' => $nombre]);
+        return $this->buscarArea($nombre) ?? Area::create(['nombre' => $nombre]);
     }
 
     public function sector(Area $area, string $nombre): Sector
     {
-        $existente = $area->sectores()->get()->first(fn ($s) => Texto::normalizar($s->nombre) === Texto::normalizar($nombre));
+        return $this->buscarSector($area, $nombre) ?? $area->sectores()->create(['nombre' => $nombre]);
+    }
 
-        return $existente ?? $area->sectores()->create(['nombre' => $nombre]);
+    /**
+     * «Área nueva» (desde «Técnicos», solo el administrador): crea el área, o usa la que ya existe, y le agrega el
+     * sector. Si el sector ya está en esa área, no se agrega nada.
+     */
+    public function crear(array $datos): Sector
+    {
+        $area = Texto::limpio($datos['area'] ?? null);
+        $sector = Texto::limpio($datos['sector'] ?? null);
+        $errores = [];
+        if ($area === '') {
+            $errores['area'] = 'Indicá el área.';
+        } elseif (mb_strlen($area) > 120) {
+            $errores['area'] = 'Es demasiado largo (máximo 120 caracteres).';
+        }
+        if ($sector === '') {
+            $errores['sector'] = 'Indicá el sector.';
+        } elseif (mb_strlen($sector) > 120) {
+            $errores['sector'] = 'Es demasiado largo (máximo 120 caracteres).';
+        }
+        $this->lanzar($errores);
+
+        $existente = $this->buscarArea($area);
+        $repetido = $existente ? $this->buscarSector($existente, $sector) : null;
+        if ($repetido) {
+            $this->lanzar(['sector' => "El sector «{$repetido->nombre}» ya existe en «{$existente->nombre}»."]);
+        }
+
+        return DB::transaction(fn () => $this->sector($existente ?? $this->area($area), $sector));
+    }
+
+    /**
+     * Al guardar un equipo, solo el administrador crea áreas y sectores al vuelo: al resto se le pide que elija uno
+     * de la lista. Fuera de una sesión (seeders, consola) no se controla.
+     */
+    public function erroresSiNoExiste(string $area, string $sector): array
+    {
+        if (! auth()->check() || Gate::allows('administrar')) {
+            return [];
+        }
+
+        $existente = $this->buscarArea($area);
+        if (! $existente) {
+            return ['area' => "El área «{$area}» no existe. Pedile al administrador que la agregue."];
+        }
+        if (! $this->buscarSector($existente, $sector)) {
+            return ['sector' => "El sector «{$sector}» no existe en «{$existente->nombre}». Pedile al administrador que lo agregue."];
+        }
+
+        return [];
     }
 
     /**
@@ -118,10 +181,9 @@ class UbicacionService
     /**
      * Pasa todos los equipos de la consulta al destino (lo crea si no existe).
      * En los equipos con historial (red y teléfonos) el cambio queda además registrado.
-     * 
-     * 
-     * @param HasMany<\App\Models\Equipo, Area>|HasMany<\App\Models\Equipo, Sector> $equipos
-     * 
+     *
+     *
+     * @param  HasMany<Equipo, Area>|HasMany<Equipo, Sector>  $equipos
      */
     private function moverEquipos(HasMany $equipos, array $destino, ?User $usuario): void
     {

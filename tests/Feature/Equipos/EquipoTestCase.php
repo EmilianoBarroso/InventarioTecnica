@@ -5,10 +5,15 @@ namespace Tests\Feature\Equipos;
 use App\Models\Area;
 use App\Models\Equipo;
 use App\Models\User;
+use App\Services\Equipos\UbicacionService;
+use App\Support\Texto;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Lo que comparten las pruebas de equipos: sesión iniciada y equipos de ejemplo. */
+/**
+ * Lo que comparten las pruebas de equipos: sesión iniciada (usuario común) y equipos de ejemplo.
+ * El usuario común solo elige áreas y sectores que existen: los datos de prueba los crean antes con `conUbicacion()`.
+ */
 abstract class EquipoTestCase extends TestCase
 {
     use RefreshDatabase;
@@ -17,6 +22,33 @@ abstract class EquipoTestCase extends TestCase
     {
         parent::setUp();
         $this->actingAs(User::factory()->create());
+    }
+
+    /**
+     * Un área con sus sectores, como si el administrador los hubiera agregado con «Área nueva». Si ya están (sin
+     * importar mayúsculas ni tildes), se usan los existentes.
+     */
+    protected function ubicacion(string $area, string ...$sectores): Area
+    {
+        $ubicaciones = app(UbicacionService::class);
+        $creada = $ubicaciones->area($area);
+        foreach ($sectores as $sector) {
+            $ubicaciones->sector($creada, $sector);
+        }
+
+        return $creada;
+    }
+
+    /** Deja creados el área y el sector de los datos (salvo vacíos o largos, que son errores a probar). */
+    protected function conUbicacion(array $datos): array
+    {
+        $area = Texto::limpio($datos['area'] ?? null);
+        $sector = Texto::limpio($datos['sector'] ?? null);
+        if ($area !== '' && mb_strlen($area) <= 120) {
+            $this->ubicacion($area, ...($sector !== '' && mb_strlen($sector) <= 120 ? [$sector] : []));
+        }
+
+        return $datos;
     }
 
     protected function administrador(): User
@@ -40,7 +72,7 @@ abstract class EquipoTestCase extends TestCase
 
     protected function datosPc(array $cambios = []): array
     {
-        return $cambios + [
+        return $this->conUbicacion($cambios + [
             'tipo' => 'pc', 'clasificacion' => 'pc', 'nombre' => 'PC nueva', 'numero_inventario' => 'inf-0002', 'ip' => '10.0.0.2',
             'sistema_operativo' => 'Windows 11', 'area' => 'Guardia', 'sector' => 'Triage',
             'componentes' => [
@@ -48,6 +80,6 @@ abstract class EquipoTestCase extends TestCase
                 ['tipo' => 'Memoria RAM', 'nombre' => 'DDR4', 'marca' => '', 'modelo' => '8 GB'],
                 ['tipo' => 'Disco', 'nombre' => 'SSD', 'marca' => '', 'modelo' => '480 GB'],
             ],
-        ];
+        ]);
     }
 }

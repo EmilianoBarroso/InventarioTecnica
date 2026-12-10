@@ -58,10 +58,10 @@ class ServidorTest extends EquipoTestCase
 
     public function test_los_otros_equipos_no_tienen_clasificacion(): void
     {
-        $this->post('/equipos', [
+        $this->post('/equipos', $this->conUbicacion([
             'tipo' => 'impresora', 'clasificacion' => 'servidor', 'nombre' => 'Impresora', 'numero_inventario' => 'IMP-0001',
             'marca' => 'HP', 'modelo' => 'M404dn', 'ip' => '10.0.0.9', 'area' => 'Guardia', 'sector' => 'Triage',
-        ])->assertSessionHasNoErrors();
+        ]))->assertSessionHasNoErrors();
 
         $this->assertNull(Equipo::firstOrFail()->clasificacion);
     }
@@ -120,7 +120,7 @@ class ServidorTest extends EquipoTestCase
 
         $this->post("/equipos/{$servidor->id}/baja", ['ubicacion' => 'Estante 1'])->assertSessionHasNoErrors();
         $this->get('/deposito')->assertInertia(fn ($pagina) => $pagina->where('equipos.0.clasificacion', 'servidor'));
-        $destino = ['area' => 'Informática', 'sector' => 'Servidores'];
+        $destino = $this->conUbicacion(['area' => 'Informática', 'sector' => 'Servidores']);
         $this->post("/equipos/{$servidor->id}/alta", $destino)
             ->assertSessionHasErrors(['ubicacion_fisica' => 'Indicá dónde está instalado el servidor.']);
         $this->assertTrue($servidor->fresh()->estaDeBaja());

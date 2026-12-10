@@ -43,7 +43,9 @@ class ComunTest extends EquipoTestCase
 
     public function test_el_sector_nuevo_se_crea_dentro_del_area_elegida(): void
     {
-        $this->post('/equipos', $this->datosPc(['area' => 'Pediatría', 'sector' => 'Sala 1']))->assertRedirect();
+        // Un área y un sector que no existen los crea al guardar solo el administrador (ver `AreasNuevasTest`).
+        $this->administrador();
+        $this->post('/equipos', [...$this->datosPc(), 'area' => 'Pediatría', 'sector' => 'Sala 1'])->assertSessionHasNoErrors();
 
         $pc = Equipo::first();
         $this->assertSame('Pediatría', $pc->area->nombre);
@@ -53,10 +55,11 @@ class ComunTest extends EquipoTestCase
 
     public function test_el_mismo_sector_en_dos_areas_son_dos_sectores_distintos(): void
     {
-        $this->post('/equipos', $this->datosPc(['area' => 'Guardia', 'sector' => 'Enfermería']))->assertRedirect();
-        $this->post('/equipos', $this->datosPc([
-            'numero_inventario' => 'INF-0003', 'ip' => '10.0.0.3', 'area' => 'Quirófano', 'sector' => 'Enfermería',
-        ]))->assertRedirect();
+        $this->administrador();
+        $this->post('/equipos', [...$this->datosPc(), 'area' => 'Guardia', 'sector' => 'Enfermería'])->assertSessionHasNoErrors();
+        $this->post('/equipos', [
+            ...$this->datosPc(), 'numero_inventario' => 'INF-0003', 'ip' => '10.0.0.3', 'area' => 'Quirófano', 'sector' => 'Enfermería',
+        ])->assertSessionHasNoErrors();
 
         $this->assertSame(2, Sector::where('nombre', 'Enfermería')->count());
         $this->assertNotSame(Equipo::first()->sector_id, Equipo::latest('id')->first()->sector_id);

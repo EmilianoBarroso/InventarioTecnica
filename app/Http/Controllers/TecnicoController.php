@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\GuardarTecnicoRequest;
 use App\Http\Resources\TecnicoResource;
 use App\Models\User;
+use App\Services\Equipos\UbicacionService;
 use App\Services\Usuarios\TecnicoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,6 +22,8 @@ class TecnicoController extends Controller
         return Inertia::render('Tecnicos', [
             'tecnicos' => TecnicoResource::collection(User::withCount('mantenimientos')->orderBy('name')->get()),
             'roles' => collect(User::ROLES)->map(fn ($etiqueta, $valor) => ['valor' => $valor, 'etiqueta' => $etiqueta])->values(),
+            // Para «Área nueva»: las áreas que ya existen, con sus sectores.
+            'ubicaciones' => app(UbicacionService::class)->ubicaciones(),
         ]);
     }
 
