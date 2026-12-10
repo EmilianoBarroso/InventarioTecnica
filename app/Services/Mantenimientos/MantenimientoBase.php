@@ -33,6 +33,7 @@ abstract class MantenimientoBase
         return app(match ($tipo) {
             Equipo::PC => PcMantenimientoService::class,
             Equipo::IMPRESORA => ImpresoraMantenimientoService::class,
+            default => throw new \InvalidArgumentException("Tipo de equipo desconocido: {$tipo}"),
         });
     }
 

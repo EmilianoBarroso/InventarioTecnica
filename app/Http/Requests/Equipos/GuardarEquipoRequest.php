@@ -31,6 +31,7 @@ abstract class GuardarEquipoRequest extends FormRequest
             Equipo::IMPRESORA => GuardarImpresoraRequest::class,
             Equipo::TELEFONO => GuardarTelefonoRequest::class,
             Equipo::RED => GuardarRedRequest::class,
+            default => throw new \InvalidArgumentException("Tipo de equipo desconocido: {$tipo}"),
         });
     }
 

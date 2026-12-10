@@ -37,6 +37,7 @@ abstract class GuardarMantenimientoRequest extends FormRequest
         return app(match ($tipo) {
             Equipo::PC => GuardarMantenimientoPcRequest::class,
             Equipo::IMPRESORA => GuardarMantenimientoImpresoraRequest::class,
+            default => throw new \InvalidArgumentException("Tipo de equipo desconocido: {$tipo}"),
         });
     }
 

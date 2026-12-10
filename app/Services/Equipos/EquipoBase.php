@@ -66,6 +66,7 @@ abstract class EquipoBase
             Equipo::IMPRESORA => ImpresoraService::class,
             Equipo::TELEFONO => TelefonoService::class,
             Equipo::RED => RedService::class,
+            default => throw new \InvalidArgumentException("Tipo de equipo desconocido: {$tipo}"),
         });
     }
 

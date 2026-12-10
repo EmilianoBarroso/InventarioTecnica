@@ -45,6 +45,7 @@ class TiposEquipo
             Equipo::IMPRESORA => 'la impresora',
             Equipo::TELEFONO => 'el teléfono',
             Equipo::RED => 'el equipo de red',
+            default => throw new \InvalidArgumentException("Tipo de equipo desconocido: {$tipo}"),
         };
     }
 }
