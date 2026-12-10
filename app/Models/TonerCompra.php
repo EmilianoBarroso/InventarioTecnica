@@ -17,6 +17,7 @@ class TonerCompra extends Model
         return ['fecha' => 'date', 'cantidad' => 'integer', 'precio_unitario' => 'decimal:2'];
     }
 
+    /** @return BelongsTo<Toner, $this> */
     public function toner(): BelongsTo
     {
         return $this->belongsTo(Toner::class);

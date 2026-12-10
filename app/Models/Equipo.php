@@ -71,50 +71,71 @@ class Equipo extends Model
         return ['fecha_baja' => 'date', 'fecha_reparacion' => 'date', 'puertos' => 'integer', 'wifi' => 'boolean'];
     }
 
+    /** @return BelongsTo<Area, $this> */
     public function area(): BelongsTo
     {
         return $this->belongsTo(Area::class);
     }
 
+    /** @return BelongsTo<Sector, $this> */
     public function sector(): BelongsTo
     {
         return $this->belongsTo(Sector::class);
     }
 
+    /** @return BelongsTo<Toner, $this> */
     public function toner(): BelongsTo
     {
         return $this->belongsTo(Toner::class);
     }
 
-    /** Los tóner que se instalaron en esta impresora, el más reciente primero. */
+    /**
+     * Los tóner que se instalaron en esta impresora, el más reciente primero.
+     *
+     * @return HasMany<TonerUtilizacion, $this>
+     */
     public function utilizacionesToner(): HasMany
     {
         return $this->hasMany(TonerUtilizacion::class)->orderByDesc('fecha_instalacion')->orderByDesc('id');
     }
 
-    /** El tóner instalado hoy (el registro sin fecha de reemplazo). */
+    /**
+     * El tóner instalado hoy (el registro sin fecha de reemplazo).
+     *
+     * @return HasOne<TonerUtilizacion, $this>
+     */
     public function utilizacionActual(): HasOne
     {
         return $this->hasOne(TonerUtilizacion::class)->ofMany(['id' => 'max'], fn (Builder $consulta) => $consulta->whereNull('fecha_reemplazo'));
     }
 
+    /** @return HasMany<Componente, $this> */
     public function componentes(): HasMany
     {
         return $this->hasMany(Componente::class)->orderBy('orden');
     }
 
+    /** @return HasMany<Mantenimiento, $this> */
     public function mantenimientos(): HasMany
     {
         return $this->hasMany(Mantenimiento::class);
     }
 
-    /** Sus movimientos (ver `EquipoMovimiento`), del más reciente al más viejo. */
+    /**
+     * Sus movimientos (ver `EquipoMovimiento`), del más reciente al más viejo.
+     *
+     * @return HasMany<EquipoMovimiento, $this>
+     */
     public function movimientos(): HasMany
     {
         return $this->hasMany(EquipoMovimiento::class)->orderByDesc('fecha')->orderByDesc('created_at')->orderByDesc('id');
     }
 
-    /** La última vez que se lo dio de baja: dice quién lo mandó al Depósito. */
+    /**
+     * La última vez que se lo dio de baja: dice quién lo mandó al Depósito.
+     *
+     * @return HasOne<EquipoMovimiento, $this>
+     */
     public function ultimaBaja(): HasOne
     {
         return $this->hasOne(EquipoMovimiento::class)->ofMany(

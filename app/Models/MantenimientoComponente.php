@@ -16,6 +16,7 @@ class MantenimientoComponente extends Model
     /** `nombre`, `marca` y `modelo`: por cuál se reemplazó el procesador, la RAM o el disco (vacíos en el resto y en los viejos). */
     protected $fillable = ['mantenimiento_id', 'componente', 'accion', 'detalle', 'nombre', 'marca', 'modelo', 'anterior', 'orden'];
 
+    /** @return BelongsTo<Mantenimiento, $this> */
     public function mantenimiento(): BelongsTo
     {
         return $this->belongsTo(Mantenimiento::class);

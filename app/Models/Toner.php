@@ -31,17 +31,23 @@ class Toner extends Model
         return ['stock_inicial' => 'integer', 'cantidad' => 'integer', 'minimo' => 'integer'];
     }
 
-    /** Las impresoras que usan este tóner. */
+    /**
+     * Las impresoras que usan este tóner.
+     *
+     * @return HasMany<Equipo, $this>
+     */
     public function impresoras(): HasMany
     {
         return $this->hasMany(Equipo::class)->where('tipo', Equipo::IMPRESORA);
     }
 
+    /** @return HasMany<TonerCompra, $this> */
     public function compras(): HasMany
     {
         return $this->hasMany(TonerCompra::class)->orderByDesc('fecha')->orderByDesc('id');
     }
 
+    /** @return HasMany<TonerUtilizacion, $this> */
     public function utilizaciones(): HasMany
     {
         return $this->hasMany(TonerUtilizacion::class)->orderByDesc('fecha_instalacion')->orderByDesc('id');

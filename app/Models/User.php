@@ -71,6 +71,7 @@ class User extends Authenticatable
         return $consulta->where('activo', true);
     }
 
+    /** @return HasMany<Mantenimiento, $this> */
     public function mantenimientos(): HasMany
     {
         return $this->hasMany(Mantenimiento::class, 'tecnico_id');

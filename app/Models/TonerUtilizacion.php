@@ -33,11 +33,13 @@ class TonerUtilizacion extends Model
         return $consulta->selectRaw('toner_utilizaciones.*, (toner_utilizaciones.equipo_id is not null and toner_utilizaciones.id = (select max(u2.id) from toner_utilizaciones u2 where u2.equipo_id = toner_utilizaciones.equipo_id)) as es_ultima');
     }
 
+    /** @return BelongsTo<Toner, $this> */
     public function toner(): BelongsTo
     {
         return $this->belongsTo(Toner::class);
     }
 
+    /** @return BelongsTo<Equipo, $this> */
     public function equipo(): BelongsTo
     {
         return $this->belongsTo(Equipo::class);

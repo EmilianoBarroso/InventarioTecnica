@@ -50,6 +50,7 @@ class EquipoMovimiento extends Model
         return ['fecha' => 'date'];
     }
 
+    /** @return BelongsTo<Equipo, $this> */
     public function equipo(): BelongsTo
     {
         return $this->belongsTo(Equipo::class);

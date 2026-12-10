@@ -13,11 +13,13 @@ class Sector extends Model
 
     protected $fillable = ['area_id', 'nombre'];
 
+    /** @return BelongsTo<Area, $this> */
     public function area(): BelongsTo
     {
         return $this->belongsTo(Area::class);
     }
 
+    /** @return HasMany<Equipo, $this> */
     public function equipos(): HasMany
     {
         return $this->hasMany(Equipo::class);

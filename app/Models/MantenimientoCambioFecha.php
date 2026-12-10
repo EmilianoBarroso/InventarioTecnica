@@ -19,6 +19,7 @@ class MantenimientoCambioFecha extends Model
         return ['fecha_anterior' => 'date', 'fecha_nueva' => 'date'];
     }
 
+    /** @return BelongsTo<Mantenimiento, $this> */
     public function mantenimiento(): BelongsTo
     {
         return $this->belongsTo(Mantenimiento::class);

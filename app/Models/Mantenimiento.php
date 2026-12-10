@@ -22,23 +22,33 @@ class Mantenimiento extends Model
         return ['fecha' => 'date', 'fecha_regreso' => 'date'];
     }
 
+    /** @return BelongsTo<Equipo, $this> */
     public function equipo(): BelongsTo
     {
         return $this->belongsTo(Equipo::class);
     }
 
-    /** El usuario que hizo el mantenimiento (no se llama `tecnico` porque así se llama la columna con su nombre). */
+    /**
+     * El usuario que hizo el mantenimiento (no se llama `tecnico` porque así se llama la columna con su nombre).
+     *
+     * @return BelongsTo<User, $this>
+     */
     public function responsable(): BelongsTo
     {
         return $this->belongsTo(User::class, 'tecnico_id');
     }
 
+    /** @return HasMany<MantenimientoComponente, $this> */
     public function componentes(): HasMany
     {
         return $this->hasMany(MantenimientoComponente::class)->orderBy('orden');
     }
 
-    /** Las veces que un administrador le cambió la fecha, de la más vieja a la más nueva. */
+    /**
+     * Las veces que un administrador le cambió la fecha, de la más vieja a la más nueva.
+     *
+     * @return HasMany<MantenimientoCambioFecha, $this>
+     */
     public function cambiosFecha(): HasMany
     {
         return $this->hasMany(MantenimientoCambioFecha::class)->orderBy('id');
