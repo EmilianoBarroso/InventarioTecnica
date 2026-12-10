@@ -9,7 +9,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * Un modelo de tóner. Su stock es `stock_inicial` + compras − instalaciones; `cantidad` guarda ese resultado
  * (lo recalcula `TonerService`, no se suma ni se resta).
+ * 
+ * @property-read int|null $compradas
+ * @property-read int|null $consumidas
+ * @property-read string|null $ultimo_precio
+ * 
  */
+
 class Toner extends Model
 {
     protected $table = 'toner';
