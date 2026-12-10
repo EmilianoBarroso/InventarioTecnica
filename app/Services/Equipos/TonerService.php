@@ -162,6 +162,11 @@ class TonerService
                 'general' => "No se puede eliminar «{$toner->marca} {$toner->modelo}»: tiene compras o instalaciones registradas.",
             ]);
         }
+                if (TonerUtilizacion::where('toner_anterior_id', $toner->id)->exists()) {
+            $this->lanzar([
+                'general' => "No se puede eliminar «{$toner->marca} {$toner->modelo}»: figura como tóner anterior en el historial.",
+            ]);
+        }
         $toner->delete();
     }
 
