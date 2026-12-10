@@ -307,11 +307,13 @@ class TonerService
     public function anularInstalacion(TonerUtilizacion $utilizacion): void
     {
         DB::transaction(function () use ($utilizacion) {
+            // Bloqueos en el mismo orden que `instalar` (impresora, tóner, registro), antes de leer o calcular.
+            $impresora = $utilizacion->equipo_id === null ? null : Equipo::lockForUpdate()->find($utilizacion->equipo_id);
+            $toner = Toner::lockForUpdate()->findOrFail($utilizacion->toner_id);
             $utilizacion = TonerUtilizacion::lockForUpdate()->findOrFail($utilizacion->id);
             if ($utilizacion->equipo_id === null) {
                 $this->lanzar(['general' => 'No se puede anular: la impresora ya no existe.']);
             }
-            $impresora = Equipo::lockForUpdate()->find($utilizacion->equipo_id);
             $ultima = (int) TonerUtilizacion::where('equipo_id', $utilizacion->equipo_id)->max('id');
             if ($ultima !== $utilizacion->id) {
                 $this->lanzar(['general' => 'Solo se puede anular la última instalación de la impresora.']);
@@ -326,7 +328,6 @@ class TonerService
                 $impresora->update(['toner_id' => $utilizacion->toner_anterior_id]);
             }
 
-            $toner = Toner::lockForUpdate()->findOrFail($utilizacion->toner_id);
             $utilizacion->delete();
             $this->recalcular($toner);
         });
