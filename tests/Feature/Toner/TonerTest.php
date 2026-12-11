@@ -46,4 +46,12 @@ class TonerTest extends TonerTestCase
         $this->assertTrue((new Toner(['cantidad' => 1, 'minimo' => 2]))->estaBajo());
         $this->assertFalse((new Toner(['cantidad' => 2, 'minimo' => 2]))->estaBajo());
     }
+
+    public function test_cantidad_y_minimo_enormes_se_rechazan_sin_romper(): void
+    {
+        $this->administrador();
+
+        $this->post('/toner', ['marca' => 'HP', 'modelo' => 'X1', 'cantidad' => '99999999999999999999', 'minimo' => '100000'])
+            ->assertSessionHasErrors(['cantidad', 'minimo']);
+    }
 }

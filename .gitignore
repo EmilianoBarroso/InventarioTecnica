@@ -19,6 +19,7 @@
 .claude/
 .claudeignore
 CLAUDE.local.md
+.coderabbit.yaml
 
 # IDE
 .vscode/

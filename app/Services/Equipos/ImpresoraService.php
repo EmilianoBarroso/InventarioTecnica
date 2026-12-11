@@ -34,14 +34,16 @@ class ImpresoraService extends EquipoBase
 
     protected function limpiarPropio(array $limpio, array $datos, ?Equipo $actual): array
     {
-        $limpio['toner_id'] = (int) $limpio['toner_id'] ?: null;
+        // Vacío = sin tóner; algo que no es un número entero queda en 0 y falla en la validación.
+        $toner = (string) $limpio['toner_id'];
+        $limpio['toner_id'] = $toner === '' ? null : (ctype_digit($toner) ? (int) $toner : 0);
 
         return $limpio;
     }
 
     protected function erroresPropios(array $d): array
     {
-        if (! empty($d['toner_id']) && ! Toner::whereKey($d['toner_id'])->exists()) {
+        if ($d['toner_id'] !== null && ! Toner::whereKey($d['toner_id'])->exists()) {
             return ['toner_id' => 'Elegí un tóner de la lista.'];
         }
 

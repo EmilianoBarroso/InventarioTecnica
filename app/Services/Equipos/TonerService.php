@@ -82,11 +82,15 @@ class TonerService
             $errores['modelo'] = 'Es demasiado largo (máximo 80 caracteres).';
         }
         // El alta pide el stock inicial; la edición solo si el modelo todavía no tiene movimientos.
-        if ((! $actual || array_key_exists('cantidad', $d)) && ($d['cantidad'] ?? null) === null) {
-            $errores['cantidad'] = 'La cantidad tiene que ser un número entero, 0 o más.';
+        if ((! $actual || array_key_exists('cantidad', $d)) && (($d['cantidad'] ?? null) === null || $d['cantidad'] > self::MAXIMO_UNIDADES)) {
+            $errores['cantidad'] = ($d['cantidad'] ?? null) === null
+                ? 'La cantidad tiene que ser un número entero, 0 o más.'
+                : 'La cantidad no puede pasar de '.self::MAXIMO_UNIDADES.'.';
         }
-        if ($d['minimo'] === null) {
-            $errores['minimo'] = 'El mínimo tiene que ser un número entero, 0 o más.';
+        if ($d['minimo'] === null || $d['minimo'] > self::MAXIMO_UNIDADES) {
+            $errores['minimo'] = $d['minimo'] === null
+                ? 'El mínimo tiene que ser un número entero, 0 o más.'
+                : 'El mínimo no puede pasar de '.self::MAXIMO_UNIDADES.'.';
         }
         if ($d['marca'] !== '' && $d['modelo'] !== '' && ! isset($errores['modelo'])) {
             $repetido = Toner::query()

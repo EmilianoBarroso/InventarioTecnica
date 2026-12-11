@@ -17,6 +17,7 @@ class ImpresoraTest extends EquipoTestCase
         ]);
 
         $this->post('/equipos', $datos + ['toner_id' => 9999])->assertSessionHasErrors(['toner_id' => 'Elegí un tóner de la lista.']);
+        $this->post('/equipos', $datos + ['toner_id' => $toner->id.'abc'])->assertSessionHasErrors(['toner_id' => 'Elegí un tóner de la lista.']);
         $this->post('/equipos', $datos + ['toner_id' => $toner->id])->assertSessionHasNoErrors();
 
         $impresora = Equipo::where('numero_inventario', 'IMP-1')->firstOrFail();

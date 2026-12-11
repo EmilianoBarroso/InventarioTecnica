@@ -28,7 +28,7 @@ class PcMantenimientoService extends MantenimientoBase
 
     protected function limpiarPropio(array $limpio, array $datos): array
     {
-        foreach ($datos['componentes'] ?? [] as $c) {
+        foreach (is_array($datos['componentes'] ?? null) ? $datos['componentes'] : [] as $c) {
             $c = is_array($c) ? $c : [];
             $componente = Texto::limpio($c['componente'] ?? null);
             $principal = ComponentesPrincipales::nombre($componente);

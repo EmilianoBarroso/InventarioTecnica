@@ -16,6 +16,11 @@ class PcTest extends MantenimientoTestCase
         $this->post('/mantenimientos', $this->datos())->assertSessionHasNoErrors();
     }
 
+    public function test_componentes_que_no_es_lista_no_rompe_el_servidor(): void
+    {
+        $this->post('/mantenimientos', $this->datos(['componentes' => 'texto suelto']))->assertStatus(302);
+    }
+
     public function test_un_mantenimiento_de_pc_no_la_manda_a_reparacion(): void
     {
         $this->post('/mantenimientos', $this->datos())->assertSessionHasNoErrors();
