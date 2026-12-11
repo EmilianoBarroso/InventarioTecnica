@@ -12,7 +12,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Los teléfonos fijos: marca, modelo, IP y el N.º de interno, que no se repite. Todos los datos son obligatorios.
  * No tienen mantenimiento: llevan un historial con sus intervenciones y todo lo que les cambia. Por eso el área, el
- * sector y el interno se cambian solo con `cambiarAsignacion`, no desde la edición.
+ * sector y el interno no se cambian desde la edición: el interno es del lugar y lo que se cambia es el aparato
+ * (`cambiarTelefono`). `cambiarAsignacion` queda para que el administrador corrija una carga mal hecha.
  * Un sector no se queda sin teléfono: si el último se va o se da de baja, se indica el que lo reemplaza.
  */
 class TelefonoService extends EquipoBase
@@ -168,10 +169,22 @@ class TelefonoService extends EquipoBase
         });
     }
 
-    /** La baja del último teléfono de un sector pide su reemplazo, que puede tomar el interno que queda libre. */
+    /**
+     * «Cambiar teléfono»: el interno es del lugar, así que lo que se cambia es el aparato. El que sale va al Depósito
+     * y el que entra (del Depósito o uno nuevo) toma su interno, su área y su sector. Todo o nada.
+     */
+    public function cambiarTelefono(Equipo $equipo, array $datos, ?User $usuario = null): Equipo
+    {
+        return $this->darDeBaja($equipo, ['cambio' => true] + $datos, $usuario);
+    }
+
+    /**
+     * «Cambiar teléfono» y la baja del último teléfono de un sector piden el aparato que entra, que se queda con el
+     * mismo interno.
+     */
     protected function alDarDeBaja(Equipo $equipo, array $datos): array
     {
-        if (! $this->quedaSinTelefono($equipo)) {
+        if (empty($datos['cambio']) && ! $this->quedaSinTelefono($equipo)) {
             return parent::alDarDeBaja($equipo, $datos);
         }
         [$reemplazo, $errores] = $this->datosDelReemplazo($equipo, $datos, libera: true);
@@ -198,6 +211,10 @@ class TelefonoService extends EquipoBase
     private function datosDelReemplazo(Equipo $equipo, array $datos, bool $libera): array
     {
         $pedido = (array) ($datos['reemplazo'] ?? []);
+        if ($libera) {
+            // El interno no se mueve: lo toma el que entra, llegue lo que llegue.
+            $pedido['interno'] = $equipo->interno;
+        }
         $reemplazo = ['equipo' => null, 'nuevo' => null, 'interno' => Texto::limpio($pedido['interno'] ?? null)];
         $errores = [];
         $origen = $pedido['origen'] ?? null;
@@ -225,7 +242,9 @@ class TelefonoService extends EquipoBase
         } else {
             $lugar = "{$equipo->area->nombre} › {$equipo->sector->nombre}";
 
-            return [$reemplazo, ['reemplazo' => "$lugar se queda sin teléfono: elegí el que lo reemplaza."]];
+            $falta = empty($datos['cambio']) ? "$lugar se queda sin teléfono: elegí el que lo reemplaza." : 'Elegí el teléfono que entra.';
+
+            return [$reemplazo, ['reemplazo' => $falta]];
         }
 
         if ($error = $this->errorInterno($reemplazo['interno'], [$equipo->id])) {

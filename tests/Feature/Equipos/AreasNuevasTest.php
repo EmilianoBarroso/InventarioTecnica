@@ -110,7 +110,7 @@ class AreasNuevasTest extends EquipoTestCase
         $this->assertTrue($equipo->fresh()->estaDeBaja());
     }
 
-    public function test_el_usuario_comun_no_cambia_la_asignacion_a_un_sector_que_no_existe(): void
+    public function test_el_usuario_comun_no_corrige_la_asignacion_de_un_telefono(): void
     {
         $guardia = $this->ubicacion('Guardia', 'Box 1', 'Triage');
         $telefono = $this->equipo([
@@ -120,7 +120,7 @@ class AreasNuevasTest extends EquipoTestCase
         ]);
 
         $this->post("/equipos/{$telefono->id}/asignacion", ['area' => 'Guardia', 'sector' => 'Neonatos', 'interno' => '2201'])
-            ->assertSessionHasErrors(['sector' => 'El sector «Neonatos» no existe en «Guardia». Pedile al administrador que lo agregue.']);
+            ->assertForbidden();
 
         $this->assertSame('Box 1', $telefono->fresh()->sector->nombre);
         $this->assertSame(0, Sector::where('nombre', 'Neonatos')->count());

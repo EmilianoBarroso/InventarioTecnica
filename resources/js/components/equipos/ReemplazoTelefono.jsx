@@ -36,20 +36,22 @@ export const datosReemplazo = (valores) =>
   )
 
 /**
- * El teléfono que queda en el sector que se vacía: uno del Depósito o uno nuevo, con el interno que se indique.
- * Va en «Cambiar asignación» y en «Dar de baja». `form`: el de `useFormulario`. Lee `telefonos` de las props.
+ * El teléfono que entra en lugar de otro: uno del Depósito o uno nuevo. Con `internoFijo` toma el interno del que sale.
+ * Va en «Cambiar teléfono», en «Dar de baja» y en «Corregir asignación». `form`: el de `useFormulario`. Lee `telefonos` de las props.
  */
-export default function ReemplazoTelefono({ form, equipo, ayudaInterno }) {
+export default function ReemplazoTelefono({ form, equipo, ayudaInterno, internoFijo = false, aviso }) {
   const deposito = (usePage().props.telefonos ?? []).filter(estaDeBaja)
   const { valores, campo, errores, cambiar, setErrores } = form
   const nuevo = valores['reemplazo.origen'] === 'nuevo'
 
   return (
     <div id="reemplazo" tabIndex={-1} className="flex flex-col gap-4 rounded-xl border border-line p-4">
-      <Alert tono="aviso">{errores.reemplazo ?? `${ubicacion(equipo)} se queda sin teléfono: elegí el que lo reemplaza.`}</Alert>
+      <Alert tono="aviso">
+        {errores.reemplazo ?? aviso ?? `${ubicacion(equipo)} se queda sin teléfono: elegí el que lo reemplaza.`}
+      </Alert>
 
       <Segmented
-        etiqueta="De dónde sale el reemplazo"
+        etiqueta="De dónde sale el teléfono"
         className="self-start"
         valor={valores['reemplazo.origen']}
         onCambiar={(v) => {
@@ -97,15 +99,21 @@ export default function ReemplazoTelefono({ form, equipo, ayudaInterno }) {
         </Field>
       )}
 
-      <Field id="reemplazo.interno" etiqueta="Interno del reemplazo" requerido error={errores['reemplazo.interno']} ayuda={ayudaInterno}>
-        <Input
-          {...campo('reemplazo.interno', { ayuda: true })}
-          maxLength={20}
-          inputMode="numeric"
-          autoComplete="off"
-          aria-required
-        />
-      </Field>
+      {internoFijo ? (
+        <p className="text-sm text-muted">
+          Queda con el interno <strong className="font-semibold">{equipo.interno}</strong>, en {ubicacion(equipo)}.
+        </p>
+      ) : (
+        <Field id="reemplazo.interno" etiqueta="Interno del reemplazo" requerido error={errores['reemplazo.interno']} ayuda={ayudaInterno}>
+          <Input
+            {...campo('reemplazo.interno', { ayuda: true })}
+            maxLength={20}
+            inputMode="numeric"
+            autoComplete="off"
+            aria-required
+          />
+        </Field>
+      )}
     </div>
   )
 }

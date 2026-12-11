@@ -376,6 +376,14 @@ abstract class EquipoBase
         return $equipo;
     }
 
+    /** Solo los teléfonos tienen «Cambiar teléfono» (ver `TelefonoService`). */
+    public function cambiarTelefono(Equipo $equipo, array $datos, ?User $usuario = null): Equipo
+    {
+        $this->lanzar(['general' => 'El cambio de aparato es solo de teléfonos.']);
+
+        return $equipo;
+    }
+
     /** Solo los teléfonos registran intervenciones (ver `TelefonoService`). */
     public function registrarIntervencion(Equipo $equipo, array $datos, ?User $usuario = null): Equipo
     {

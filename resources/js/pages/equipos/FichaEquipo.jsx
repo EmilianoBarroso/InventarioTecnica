@@ -6,6 +6,7 @@ import HistorialTelefono from '@/components/equipos/HistorialTelefono'
 import ModalBaja from '@/components/equipos/ModalBaja'
 import ModalCambiarAsignacion from '@/components/equipos/ModalCambiarAsignacion'
 import ModalCambiarIp from '@/components/equipos/ModalCambiarIp'
+import ModalCambiarTelefono from '@/components/equipos/ModalCambiarTelefono'
 import ModalCambiarUbicacion from '@/components/equipos/ModalCambiarUbicacion'
 import ModalIntervencion from '@/components/equipos/ModalIntervencion'
 import ModalReparada from '@/components/equipos/ModalReparada'
@@ -62,6 +63,7 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos, toners = [],
   const [cambiandoIp, setCambiandoIp] = useState(false)
   const [interviniendo, setInterviniendo] = useState(false)
   const [asignando, setAsignando] = useState(false)
+  const [cambiandoTelefono, setCambiandoTelefono] = useState(false)
   const [cambiandoToner, setCambiandoToner] = useState(false)
 
   // Desde «Ver historial» de la lista se llega con #historial.
@@ -104,7 +106,8 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos, toners = [],
   const historial = { etiqueta: 'Ver historial', icono: 'history', onClick: verHistorial }
   const propias = esTelefono
     ? [
-        !deBaja && { etiqueta: 'Cambiar asignación', icono: 'swap_horiz', onClick: () => setAsignando(true) },
+        !deBaja && { etiqueta: 'Cambiar teléfono', icono: 'swap_horiz', onClick: () => setCambiandoTelefono(true) },
+        !deBaja && administrador && { etiqueta: 'Corregir asignación', icono: 'edit_location_alt', onClick: () => setAsignando(true) },
         { etiqueta: 'Registrar intervención', icono: 'build', onClick: () => setInterviniendo(true) },
         historial,
       ].filter(Boolean)
@@ -285,12 +288,21 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos, toners = [],
 
       {esTelefono && (
         <>
+          <ModalCambiarTelefono
+            abierto={cambiandoTelefono}
+            onCerrar={() => setCambiandoTelefono(false)}
+            equipo={equipo}
+            onGuardado={() => {
+              toast.exito(`Se cambió el teléfono del interno ${equipo.interno}.`)
+              setCambiandoTelefono(false)
+            }}
+          />
           <ModalCambiarAsignacion
             abierto={asignando}
             onCerrar={() => setAsignando(false)}
             equipo={equipo}
             onGuardado={() => {
-              toast.exito(`Se cambió la asignación de «${equipo.nombre}».`)
+              toast.exito(`Se corrigió la asignación de «${equipo.nombre}».`)
               setAsignando(false)
             }}
           />

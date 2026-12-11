@@ -33,7 +33,7 @@ function Formulario({ equipo, onCerrar, onGuardado }) {
 
       <p className="text-sm text-muted">
         {g.este} {g.config.singular} sale del inventario activo y pasa a la sección Depósito, con todos sus datos y su
-        historial. Su IP{esTelefono ? ' y su interno quedan libres' : ' queda libre'} para otro equipo.
+        historial. Su IP{esTelefono && !pideReemplazo ? ' y su interno quedan libres' : ' queda libre'} para otro equipo.
       </p>
 
       <Field id="ubicacion" etiqueta="Ubicación física" requerido error={errores.ubicacion} ayuda="Por ahora se escribe a mano.">
@@ -45,7 +45,7 @@ function Formulario({ equipo, onCerrar, onGuardado }) {
       </Field>
 
       {pideReemplazo && (
-        <ReemplazoTelefono form={form} equipo={equipo} ayudaInterno="El interno queda libre: lo toma el reemplazo, o indicá otro." />
+        <ReemplazoTelefono form={form} equipo={equipo} internoFijo />
       )}
 
       <AvisoRegistro />

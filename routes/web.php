@@ -83,7 +83,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/equipos/{equipo}/ubicacion-deposito', [EquipoController::class, 'ubicacionDeposito']);
     Route::post('/equipos/{equipo}/ubicacion', [EquipoController::class, 'ubicacion']);
     Route::post('/equipos/{equipo}/ip', [EquipoController::class, 'ip']);
-    Route::post('/equipos/{equipo}/asignacion', [EquipoController::class, 'asignacion']);
+    // «Corregir asignación» cambia el interno o mueve el aparato: solo el administrador. El resto usa «Cambiar teléfono».
+    Route::post('/equipos/{equipo}/asignacion', [EquipoController::class, 'asignacion'])->middleware('can:administrar');
+    Route::post('/equipos/{equipo}/reemplazo', [EquipoController::class, 'reemplazo']);
     Route::post('/equipos/{equipo}/intervencion', [EquipoController::class, 'intervencion']);
     Route::post('/equipos/{equipo}/reparacion', [EquipoController::class, 'reparacion']);
     Route::delete('/equipos/{equipo}/reparacion', [EquipoController::class, 'reparada']);

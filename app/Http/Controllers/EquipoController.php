@@ -222,6 +222,14 @@ class EquipoController extends Controller
         return back();
     }
 
+    /** «Cambiar teléfono»: sale uno al Depósito y entra otro con el mismo interno. */
+    public function reemplazo(Request $request, Equipo $equipo): RedirectResponse
+    {
+        EquipoBase::para($equipo->tipo)->cambiarTelefono($equipo, $request->all(), $request->user());
+
+        return back();
+    }
+
     /** «Registrar intervención» (teléfonos). */
     public function intervencion(Request $request, Equipo $equipo): RedirectResponse
     {

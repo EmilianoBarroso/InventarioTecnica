@@ -17,8 +17,8 @@ export const telefono = {
   conMantenimiento: false,
   // Al editar, el interno y la ubicación se ven pero no se cambian (equivale a `TelefonoService::camposFijos()`).
   fijosAlEditar: {
-    interno: 'Se cambia con «Cambiar asignación» desde la ficha, así queda en el historial.',
-    ubicacion: 'Se cambia con «Cambiar asignación» desde la ficha, así queda en el historial.',
+    interno: 'El interno es del lugar y no se cambia. Para poner otro aparato está «Cambiar teléfono».',
+    ubicacion: 'Para poner otro aparato está «Cambiar teléfono». Si se cargó mal, la corrige el administrador.',
   },
   campos: [
     {

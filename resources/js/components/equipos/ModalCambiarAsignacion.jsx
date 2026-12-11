@@ -73,13 +73,13 @@ function Formulario({ equipo, onCerrar, onGuardado }) {
   )
 }
 
-/** «Cambiar asignación» de un teléfono de alta: área, sector e interno. Queda en su historial. */
+/** «Corregir asignación» (administrador): área, sector e interno de un teléfono mal cargado. Queda en su historial. */
 export default function ModalCambiarAsignacion({ abierto, onCerrar, equipo, onGuardado }) {
   return (
     <Modal
       abierto={abierto}
       onCerrar={onCerrar}
-      titulo="Cambiar asignación"
+      titulo="Corregir asignación"
       descripcion={equipo ? `${equipo.nombre} · N.º ${equipo.numero_inventario}` : undefined}
     >
       {equipo && <Formulario equipo={equipo} onCerrar={onCerrar} onGuardado={onGuardado} />}

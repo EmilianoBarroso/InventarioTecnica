@@ -31,7 +31,10 @@ export const equiposApi = {
   /** «Cambiar IP» de un equipo de red; queda en su historial. */
   cambiarIp: (id, datos) => enviar('post', `/equipos/${id}/ip`, datos),
 
-  /** «Cambiar asignación» de un teléfono, con su reemplazo si el sector queda vacío. */
+  /** «Cambiar teléfono»: el que sale va al Depósito y el que entra toma su interno. */
+  cambiarTelefono: (id, datos) => enviar('post', `/equipos/${id}/reemplazo`, datos),
+
+  /** «Corregir asignación» de un teléfono (administrador), con su reemplazo si el sector queda vacío. */
   cambiarAsignacion: (id, datos) => enviar('post', `/equipos/${id}/asignacion`, datos),
 
   /** «Registrar intervención» de un teléfono; queda en su historial. */

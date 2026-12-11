@@ -71,6 +71,15 @@ class HistorialTelefonoTest extends EquipoTestCase
         $this->assertDatabaseCount('equipo_movimientos', 1);
     }
 
+    public function test_la_intervencion_acepta_hasta_300_caracteres(): void
+    {
+        $telefono = $this->telefono();
+
+        $this->post("/equipos/{$telefono->id}/intervencion", ['descripcion' => str_repeat('a', 300)])->assertSessionHasNoErrors();
+
+        $this->assertSame(300, mb_strlen($telefono->movimientos()->first()->observaciones));
+    }
+
     public function test_editar_deja_la_modificacion_con_su_detalle(): void
     {
         $telefono = $this->telefono();

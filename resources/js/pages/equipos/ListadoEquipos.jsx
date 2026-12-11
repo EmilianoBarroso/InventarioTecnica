@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from '@/lib/navegacion'
 import ModalBaja from '@/components/equipos/ModalBaja'
 import ModalCambiarAsignacion from '@/components/equipos/ModalCambiarAsignacion'
+import ModalCambiarTelefono from '@/components/equipos/ModalCambiarTelefono'
 import ModalIntervencion from '@/components/equipos/ModalIntervencion'
 import ModalInstalarToner from '@/components/toner/ModalInstalarToner'
 import ModalReparada from '@/components/equipos/ModalReparada'
@@ -91,7 +92,7 @@ export default function ListadoEquipos(props) {
 
 function Listado({ tipo, equipos: datos, enDeposito = 0, cantidadToner = 0, toners = [], impresoras = [] }) {
   const config = TIPOS[tipo]
-  const { puedeEditar } = usePermisos()
+  const { administrador, puedeEditar } = usePermisos()
   const esPc = tipo === 'pc'
   const esImpresora = tipo === 'impresora'
   const esTelefono = tipo === 'telefono'
@@ -109,6 +110,7 @@ function Listado({ tipo, equipos: datos, enDeposito = 0, cantidadToner = 0, tone
   const [aMarcarReparada, setAMarcarReparada] = useState(null)
   const [aIntervenir, setAIntervenir] = useState(null)
   const [aAsignar, setAAsignar] = useState(null)
+  const [aCambiarTelefono, setACambiarTelefono] = useState(null)
   const [aCambiarToner, setACambiarToner] = useState(null)
 
   const equipos = useMemo(() => datos ?? [], [datos])
@@ -423,7 +425,9 @@ function Listado({ tipo, equipos: datos, enDeposito = 0, cantidadToner = 0, tone
                                 icono: 'print',
                                 onClick: () => setACambiarToner(impresoraDeAlta(e)),
                               },
-                              esTelefono && { etiqueta: 'Cambiar asignación', icono: 'swap_horiz', onClick: () => setAAsignar(e) },
+                              esTelefono && { etiqueta: 'Cambiar teléfono', icono: 'swap_horiz', onClick: () => setACambiarTelefono(e) },
+                              esTelefono &&
+                                administrador && { etiqueta: 'Corregir asignación', icono: 'edit_location_alt', onClick: () => setAAsignar(e) },
                               esTelefono && { etiqueta: 'Registrar intervención', icono: 'build', onClick: () => setAIntervenir(e) },
                               { etiqueta: 'Editar', icono: 'edit', a: `${config.ruta}/${e.id}/editar` },
                               conReparacion
@@ -511,12 +515,21 @@ function Listado({ tipo, equipos: datos, enDeposito = 0, cantidadToner = 0, tone
 
       {esTelefono && (
         <>
+          <ModalCambiarTelefono
+            abierto={Boolean(aCambiarTelefono)}
+            onCerrar={() => setACambiarTelefono(null)}
+            equipo={aCambiarTelefono}
+            onGuardado={(equipo) => {
+              toast.exito(`Se cambió el teléfono del interno ${equipo.interno}.`)
+              setACambiarTelefono(null)
+            }}
+          />
           <ModalCambiarAsignacion
             abierto={Boolean(aAsignar)}
             onCerrar={() => setAAsignar(null)}
             equipo={aAsignar}
             onGuardado={(equipo) => {
-              toast.exito(`Se cambió la asignación de «${equipo.nombre}».`)
+              toast.exito(`Se corrigió la asignación de «${equipo.nombre}».`)
               setAAsignar(null)
             }}
           />
