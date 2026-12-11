@@ -174,6 +174,56 @@ class TecnicosTest extends TestCase
         $this->assertNotSame('viejo', $tecnico->fresh()->remember_token);
     }
 
+    public function test_elimina_un_usuario_y_un_visor(): void
+    {
+        config(['session.driver' => 'database']);
+        $usuario = User::factory()->create();
+        $visor = User::factory()->create(['rol' => User::VISOR]);
+        DB::table('sessions')->insert([
+            ['id' => 's1', 'user_id' => $usuario->id, 'payload' => '', 'last_activity' => time()],
+            ['id' => 's2', 'user_id' => $this->admin->id, 'payload' => '', 'last_activity' => time()],
+        ]);
+
+        $this->delete("/tecnicos/{$usuario->id}")->assertSessionHasNoErrors();
+        $this->delete("/tecnicos/{$visor->id}")->assertSessionHasNoErrors();
+
+        $this->assertModelMissing($usuario);
+        $this->assertModelMissing($visor);
+        $this->assertDatabaseMissing('sessions', ['id' => 's1']);
+        $this->assertDatabaseHas('sessions', ['id' => 's2']);
+    }
+
+    public function test_al_eliminarlo_sus_mantenimientos_conservan_el_nombre(): void
+    {
+        $tecnico = User::factory()->create(['name' => 'Jorge Pereyra']);
+        $mantenimiento = $this->mantenimientoDe($tecnico);
+
+        $this->delete("/tecnicos/{$tecnico->id}")->assertSessionHasNoErrors();
+
+        $this->assertSame('Jorge Pereyra', $mantenimiento->fresh()->tecnico);
+        $this->assertNull($mantenimiento->fresh()->tecnico_id);
+    }
+
+    public function test_un_administrador_no_se_elimina(): void
+    {
+        $otro = User::factory()->administrador()->create();
+
+        $this->delete("/tecnicos/{$otro->id}")
+            ->assertSessionHasErrors(['general' => 'Un administrador no se elimina: primero cambiale el rol.']);
+
+        $this->assertModelExists($otro);
+    }
+
+    public function test_solo_el_administrador_elimina(): void
+    {
+        $victima = User::factory()->create();
+
+        $this->actingAs(User::factory()->create())->delete("/tecnicos/{$victima->id}")->assertForbidden();
+        $this->actingAs(User::factory()->create(['rol' => User::VISOR]))->delete("/tecnicos/{$victima->id}")->assertForbidden();
+
+        $this->assertModelExists($victima);
+    }
+
     public function test_restablece_la_contrasena(): void
     {
         $tecnico = User::factory()->create();

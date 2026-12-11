@@ -25,7 +25,7 @@ const ESTADOS = [
   { valor: 'todos', etiqueta: 'Todos' },
 ]
 
-/** Técnicos: los usuarios del sistema (solo el administrador). Se desactivan, no se eliminan. */
+/** Técnicos: los usuarios del sistema (solo el administrador). Se desactivan; los Usuario y Visor también se eliminan. */
 export default function Tecnicos({ tecnicos, roles, ubicaciones }) {
   usePagina({
     titulo: 'Técnicos',
@@ -41,6 +41,8 @@ export default function Tecnicos({ tecnicos, roles, ubicaciones }) {
   const [aDesactivar, setADesactivar] = useState(null)
   const [areaNueva, setAreaNueva] = useState(false)
   const [desactivando, setDesactivando] = useState(false)
+  const [aEliminar, setAEliminar] = useState(null)
+  const [eliminando, setEliminando] = useState(false)
 
   const filtrados = useMemo(
     () =>
@@ -64,6 +66,19 @@ export default function Tecnicos({ tecnicos, roles, ubicaciones }) {
     } finally {
       setADesactivar(null)
       setDesactivando(false)
+    }
+  }
+
+  const eliminar = async () => {
+    setEliminando(true)
+    try {
+      await tecnicosApi.eliminar(aEliminar.id)
+      toast.exito(`Se eliminó a ${aEliminar.nombre}.`)
+    } catch (e) {
+      toast.error(e.message || 'No se pudo eliminar al técnico.')
+    } finally {
+      setAEliminar(null)
+      setEliminando(false)
     }
   }
 
@@ -191,6 +206,13 @@ export default function Tecnicos({ tecnicos, roles, ubicaciones }) {
                               icono: 'person_check',
                               onClick: () => reactivar(t),
                             },
+                        {
+                          etiqueta: 'Eliminar',
+                          icono: 'delete',
+                          peligro: true,
+                          oculto: t.rol === 'administrador',
+                          onClick: () => setAEliminar(t),
+                        },
                       ]}
                     />
                   </div>
@@ -246,6 +268,22 @@ export default function Tecnicos({ tecnicos, roles, ubicaciones }) {
         <strong className="font-semibold text-title">{aDesactivar?.nombre}</strong> no va a poder ingresar y se le
         cierra la sesión que tenga abierta. No aparece más como técnico en los mantenimientos nuevos, pero su nombre se
         conserva en los que ya hizo. Podés reactivarlo cuando quieras.
+      </Confirmar>
+
+      <Confirmar
+        abierto={Boolean(aEliminar)}
+        onCerrar={() => !eliminando && setAEliminar(null)}
+        onConfirmar={eliminar}
+        cargando={eliminando}
+        titulo="Eliminar al técnico"
+        textoConfirmar="Eliminar"
+        icono="delete"
+      >
+        <strong className="font-semibold text-title">{aEliminar?.nombre}</strong> se borra del sistema y no se puede
+        deshacer.{' '}
+        {aEliminar?.mantenimientos > 0 &&
+          `Figura en ${numero(aEliminar.mantenimientos)} ${aEliminar.mantenimientos === 1 ? 'mantenimiento: conserva' : 'mantenimientos: conservan'} su nombre, pero al editar alguno vas a tener que elegir el técnico. `}
+        Si solo querés que no ingrese, desactivalo.
       </Confirmar>
     </Card>
   )

@@ -30,6 +30,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/tecnicos', [TecnicoController::class, 'index']);
         Route::post('/tecnicos', [TecnicoController::class, 'store']);
         Route::put('/tecnicos/{user}', [TecnicoController::class, 'update'])->whereNumber('user');
+        Route::delete('/tecnicos/{user}', [TecnicoController::class, 'destroy'])->whereNumber('user');
         Route::post('/tecnicos/{user}/desactivar', [TecnicoController::class, 'desactivar'])->whereNumber('user');
         Route::post('/tecnicos/{user}/activar', [TecnicoController::class, 'activar'])->whereNumber('user');
         Route::post('/tecnicos/{user}/contrasena', [TecnicoController::class, 'contrasena'])->whereNumber('user');

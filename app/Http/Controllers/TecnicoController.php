@@ -55,6 +55,13 @@ class TecnicoController extends Controller
         return back();
     }
 
+    public function destroy(User $user): RedirectResponse
+    {
+        $this->tecnicos->eliminar($user);
+
+        return back();
+    }
+
     public function contrasena(Request $request, User $user): RedirectResponse
     {
         $this->tecnicos->restablecerContrasena($user, $this->tecnicos->limpiar($request->all()));

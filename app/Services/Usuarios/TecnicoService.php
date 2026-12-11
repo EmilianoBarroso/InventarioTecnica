@@ -10,8 +10,8 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
- * Los técnicos son los usuarios del sistema. Se crean, se editan, se desactivan (nunca se eliminan: su nombre sigue en
- * los registros) y se les restablece la contraseña. Siempre queda al menos un administrador activo.
+ * Los técnicos son los usuarios del sistema. Se crean, se editan, se desactivan, se les restablece la contraseña y los
+ * Usuario y Visor también se eliminan (su nombre sigue en los registros). Siempre queda al menos un administrador activo.
  */
 class TecnicoService
 {
@@ -123,6 +123,23 @@ class TecnicoService
     public function activar(User $tecnico): void
     {
         $tecnico->update(['activo' => true]);
+    }
+
+    /**
+     * Solo Usuario y Visor: así nadie se elimina a sí mismo y siempre queda un administrador. Sus mantenimientos
+     * conservan el nombre (`tecnico_id` queda en null por la FK).
+     */
+    public function eliminar(User $tecnico): void
+    {
+        if ($tecnico->esAdministrador()) {
+            $this->lanzar(['general' => 'Un administrador no se elimina: primero cambiale el rol.']);
+        }
+
+        DB::transaction(function () use ($tecnico) {
+            // La tabla de sesiones no tiene FK: se borran a mano.
+            $this->cerrarSesiones($tecnico);
+            $tecnico->delete();
+        });
     }
 
     /** El administrador le pone una contraseña nueva; se cierran las sesiones que tuviera abiertas. */
