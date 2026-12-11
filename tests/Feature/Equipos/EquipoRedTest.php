@@ -121,6 +121,8 @@ class EquipoRedTest extends EquipoTestCase
             $equipo = $baja($clase, "RED-$clase");
             $this->post("/equipos/{$equipo->id}/alta", $destino)
                 ->assertSessionHasErrors(['ubicacion_fisica' => "Indicá dónde está instalado $que."]);
+            // El intento rechazado no tiene que haber sacado el equipo del Depósito.
+            $this->assertTrue($equipo->refresh()->estaDeBaja());
             $this->post("/equipos/{$equipo->id}/alta", $destino + ['ubicacion_fisica' => 'Rack 2'])->assertSessionHasNoErrors();
             $this->assertSame('Rack 2', $equipo->refresh()->ubicacion_fisica);
         }

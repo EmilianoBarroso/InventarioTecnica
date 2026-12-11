@@ -56,6 +56,21 @@ class HistorialRedTest extends EquipoTestCase
             ->where('equipos.0.id', $router->id));
     }
 
+    public function test_el_historial_general_ordena_por_fecha_y_no_por_orden_de_carga(): void
+    {
+        $router = $this->red();
+
+        // El cambio de IP se carga después, pero con fecha del día anterior.
+        $this->travel(-1)->days();
+        $this->post("/equipos/{$router->id}/ip", ['ip' => '10.10.254.9'])->assertSessionHasNoErrors();
+        $this->travelBack();
+
+        $this->get('/equipos-de-red/historial')->assertInertia(fn (Assert $page) => $page
+            ->has('movimientos', 2)
+            ->where('movimientos.0.tipo', 'ingreso')
+            ->where('movimientos.1.tipo', 'ip'));
+    }
+
     public function test_sin_sesion_va_al_ingreso_y_otros_tipos_no_tienen_historial_general(): void
     {
         auth()->logout();
