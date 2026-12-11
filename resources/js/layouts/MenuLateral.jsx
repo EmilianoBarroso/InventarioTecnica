@@ -1,14 +1,11 @@
-import { usePage } from '@inertiajs/react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { Link, useLocation } from '@/lib/navegacion'
 import Logo from '@/components/Logo'
 import { IconButton } from '@/components/ui/Button'
 import Icon from '@/components/ui/Icon'
-import { Confirmar } from '@/components/ui/Modal'
 import { APP } from '@/config'
-import { useAuth, useToast } from '@/hooks/contexto'
+import { useAuth } from '@/hooks/contexto'
 import { cn } from '@/lib/utils'
-import { enviar } from '@/services/http'
 
 const SECCIONES = [
   {
@@ -53,26 +50,14 @@ function Item({ a, etiqueta, icono, exacto, tambien = [] }) {
 
 /** Menú lateral azul. En pantallas chicas es un cajón que se abre con ☰. */
 export default function MenuLateral({ abierto, esEscritorio, onCerrar }) {
-  const [confirmarReinicio, setConfirmarReinicio] = useState(false)
-  const [reiniciando, setReiniciando] = useState(false)
   const { usuario } = useAuth()
-  const { datosDeEjemplo } = usePage().props
-  const toast = useToast()
+  const secciones = SECCIONES.filter((s) => !s.soloAdministrador || usuario.administrador)
   const cajon = useRef(null)
 
   // En celular, al abrir el cajón el foco pasa a él (para el teclado y el lector de pantalla).
   useEffect(() => {
     if (!esEscritorio && abierto) cajon.current?.querySelector('button')?.focus()
   }, [esEscritorio, abierto])
-
-  const restablecer = () => {
-    setReiniciando(true)
-    enviar('post', '/restablecer')
-      .then(() => setConfirmarReinicio(false))
-      .catch((error) => toast.error(error.message))
-      .finally(() => setReiniciando(false))
-  }
-  const secciones = SECCIONES.filter((s) => !s.soloAdministrador || usuario.administrador)
 
   return (
     <>
@@ -129,30 +114,8 @@ export default function MenuLateral({ abierto, esEscritorio, onCerrar }) {
         <div className="shrink-0 border-t border-white/10 px-6 py-4">
           <p className="text-[11px] tracking-[0.18em] text-white/70 uppercase">{APP.nombre}</p>
           <p className="text-xs text-white/50">{APP.descripcion}</p>
-          {datosDeEjemplo && usuario.puedeEditar && (
-            <button
-              type="button"
-              onClick={() => setConfirmarReinicio(true)}
-              className="mt-3 -ml-1 inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 text-left text-xs text-white/55 transition-colors hover:text-white"
-            >
-              <Icon name="restart_alt" size={16} />
-              Restablecer datos de ejemplo
-            </button>
-          )}
         </div>
       </aside>
-
-      <Confirmar
-        abierto={confirmarReinicio}
-        onCerrar={() => !reiniciando && setConfirmarReinicio(false)}
-        onConfirmar={restablecer}
-        cargando={reiniciando}
-        titulo="Restablecer los datos de ejemplo"
-        textoConfirmar="Restablecer"
-        icono="restart_alt"
-      >
-        Se borra lo que cargaste o modificaste y vuelven los datos de ejemplo. Tu sesión se mantiene.
-      </Confirmar>
     </>
   )
 }

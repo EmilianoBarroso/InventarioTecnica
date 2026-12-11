@@ -129,9 +129,13 @@ class EquipoController extends Controller
         return Inertia::render('equipos/AltaEquipo', $this->datosDelFormulario($tipo) + ['equipo' => null]);
     }
 
-    public function edit(Equipo $equipo, string $tipo): Response
+    public function edit(Equipo $equipo, string $tipo): Response|RedirectResponse
     {
         $equipo = $this->delTipo($tipo, $equipo);
+        // Uno del Depósito no se edita: se ve su ficha.
+        if ($equipo->estaDeBaja()) {
+            return redirect(TiposEquipo::ruta($tipo).'/'.$equipo->id);
+        }
 
         return Inertia::render('equipos/AltaEquipo', $this->datosDelFormulario($tipo) + ['equipo' => new EquipoResource($equipo)]);
     }

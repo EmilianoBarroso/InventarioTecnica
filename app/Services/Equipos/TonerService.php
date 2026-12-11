@@ -167,7 +167,11 @@ class TonerService
                 'general' => "No se puede eliminar «{$toner->marca} {$toner->modelo}»: figura como tóner anterior en el historial.",
             ]);
         }
-        $toner->delete();
+        DB::transaction(function () use ($toner) {
+            // Las del Depósito que lo tenían quedan sin tóner (se les elige otro si vuelven).
+            Equipo::deTipo(Equipo::IMPRESORA)->deBaja()->where('toner_id', $toner->id)->update(['toner_id' => null]);
+            $toner->delete();
+        });
     }
 
     private function nombreDe(?User $usuario): string

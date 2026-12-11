@@ -5,6 +5,7 @@ namespace App\Services\Equipos;
 use App\Models\Equipo;
 use App\Models\Mantenimiento;
 use App\Models\Toner;
+use App\Models\User;
 use App\Support\Texto;
 use Illuminate\Support\Facades\DB;
 
@@ -45,6 +46,20 @@ class ImpresoraService extends EquipoBase
         }
 
         return [];
+    }
+
+    /** Si se da de baja estando en el proveedor, el envío queda cerrado con esa aclaración. */
+    protected function alDarDeBaja(Equipo $equipo, array $datos): array
+    {
+        $envio = $equipo->estaEnReparacion()
+            ? Mantenimiento::where('equipo_id', $equipo->id)->whereNull('fecha_regreso')->orderByDesc('fecha')->orderByDesc('id')->first()
+            : null;
+
+        return [[], function (?User $usuario) use ($envio) {
+            $envio?->update(['fecha_regreso' => $this->hoy(), 'resultado' => 'Se dio de baja sin volver del proveedor.']);
+
+            return [];
+        }];
     }
 
     /** Vuelve del proveedor: en el último envío se guarda cuándo volvió y qué le hicieron. */

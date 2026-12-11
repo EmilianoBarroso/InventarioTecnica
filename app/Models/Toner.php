@@ -44,7 +44,7 @@ class Toner extends Model
      */
     public function impresoras(): HasMany
     {
-        return $this->hasMany(Equipo::class)->where('tipo', Equipo::IMPRESORA);
+        return $this->hasMany(Equipo::class)->where('tipo', Equipo::IMPRESORA)->where('estado', '!=', Equipo::BAJA);
     }
 
     /** @return HasMany<TonerCompra, $this> */

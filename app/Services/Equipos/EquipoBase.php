@@ -240,6 +240,10 @@ abstract class EquipoBase
 
     public function actualizar(Equipo $equipo, array $d, ?User $usuario = null): Equipo
     {
+        if ($equipo->estaDeBaja()) {
+            $this->lanzar(['general' => 'Ese equipo está en el Depósito: volvelo a dar de alta para editarlo.']);
+        }
+
         return DB::transaction(function () use ($equipo, $d) {
             $equipo->update($this->columnas(Arr::except($d, $this->camposFijos())));
             $this->despuesDeGuardar($equipo, $d, false);

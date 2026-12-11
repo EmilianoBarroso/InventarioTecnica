@@ -256,7 +256,10 @@ function Asistente({ tipo, equipo, ubicaciones, toners, mismos }) {
         await equiposApi.verificar(tipo, valores, equipo?.id)
       } catch (error) {
         setEnviando(false)
-        if (error.errores) return mostrarErrores(error.errores)
+        if (error.errores) {
+          mostrarErrores(error.errores)
+          return setErrorGeneral(error.general ?? '')
+        }
         return setErrorGeneral(error.message)
       }
       setEnviando(false)
@@ -283,8 +286,10 @@ function Asistente({ tipo, equipo, ubicaciones, toners, mismos }) {
       )
     } catch (error) {
       setEnviando(false)
-      if (error.errores) mostrarErrores(error.errores)
-      else setErrorGeneral(error.message || 'No se pudo guardar. Probá de nuevo en unos minutos.')
+      if (error.errores) {
+        mostrarErrores(error.errores)
+        setErrorGeneral(error.general ?? '')
+      } else setErrorGeneral(error.message || 'No se pudo guardar. Probá de nuevo en unos minutos.')
     }
   }
 

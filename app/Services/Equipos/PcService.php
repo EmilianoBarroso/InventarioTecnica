@@ -143,6 +143,8 @@ class PcService extends EquipoBase
         }
         if ($motivo === '') {
             $errores['motivo'] = 'Contá qué le pasa.';
+        } elseif (mb_strlen($motivo) > 120) {
+            $errores['motivo'] = 'Es demasiado largo (máximo 120 caracteres).';
         }
         $this->lanzar($errores);
 

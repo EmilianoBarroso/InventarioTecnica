@@ -63,7 +63,7 @@ npm run build            # arma la interfaz (public/build)
 
 Usuarios de prueba, con contraseña `inventario` (se muestran en el ingreso solo en entorno local): `soporte@hospital.uncu.edu.ar` (administrador), `jorge.pereyra@hospital.uncu.edu.ar` e `ignacio.bustos@hospital.uncu.edu.ar` (usuarios). Los usuarios son también los técnicos que se eligen al registrar un mantenimiento.
 
-Los datos de ejemplo son ficticios. «Restablecer datos de ejemplo» (pie del menú, solo en entorno local) borra lo cargado y los vuelve a poner.
+Los datos de ejemplo son ficticios. `php artisan db:seed` **borra lo cargado** y los vuelve a poner; en producción no corre. Para instalar en producción: `php artisan migrate --force` y `php artisan inventario:crear-administrador`.
 
 Mientras se desarrolla la interfaz: `npm run dev` (Vite) en otra terminal, junto con `php artisan serve`. Con `npm run build` queda lista y no hace falta Vite.
 
@@ -74,7 +74,7 @@ Otros comandos: `php artisan test` (pruebas), `vendor/bin/pint` (estilo del cód
 ## Cómo está armado (MVC)
 
 - **Modelos** (`app/Models`): `Equipo` (PC, impresoras, teléfonos y equipos de red, con campo `tipo`), `EquipoMovimiento`, `Componente`, `Area`, `Toner`, `Mantenimiento`, `MantenimientoComponente` y `User`.
-- **Controladores** (`app/Http/Controllers`): finos; reciben el pedido y devuelven la página o redirigen. `EquipoController`, `MantenimientoController`, `TonerController`, `TableroController`, `DepositoController`, `AuthController` y `DatosDeEjemploController`.
+- **Controladores** (`app/Http/Controllers`): finos; reciben el pedido y devuelven la página o redirigen. `EquipoController`, `MantenimientoController`, `TonerController`, `TableroController`, `DepositoController`, y `AuthController`, entre otros.
 - **Validación** (`app/Http/Requests`): un Request por equipo en `Equipos/` (`GuardarPcRequest`, `GuardarImpresoraRequest`…) y en `Mantenimientos/` (`GuardarMantenimientoPcRequest`…), más `GuardarTonerRequest` e `IngresarRequest`. Los errores llegan a las pantallas como `{ campo: mensaje }`.
 - **Reglas de negocio** (`app/Services`), **un archivo por equipo** para que, si algo falla, el error diga de cuál es:
   - `Equipos/`: `EquipoBase` (lo común: N.º de inventario e IP únicos, área, baja y alta) y `PcService`, `ImpresoraService`, `TelefonoService`, `RedService` (los campos y lo propio de cada uno).

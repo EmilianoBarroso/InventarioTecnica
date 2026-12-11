@@ -120,7 +120,7 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos, toners = [],
       : []
   const rapidas = puedeEditar ? propias : []
   const acciones = [
-    !esRed && { etiqueta: 'Editar', icono: 'edit', a: `${config.ruta}/${equipo.id}/editar` },
+    !esRed && !deBaja && { etiqueta: 'Editar', icono: 'edit', a: `${config.ruta}/${equipo.id}/editar` },
     ...rapidas,
     impresoraDeAlta
       ? { etiqueta: impresoraDeAlta.instalado ? 'Cambiar tóner' : 'Instalar tóner', icono: 'print', onClick: () => setCambiandoToner(true) }
@@ -151,9 +151,11 @@ export default function FichaEquipo({ tipo, equipo, mantenimientos, toners = [],
         )}
         {esRed && puedeEditar && (
           <>
-            <Button as={Link} to={`${config.ruta}/${equipo.id}/editar`} forma="esquinas" icono="edit">
-              Editar
-            </Button>
+            {!deBaja && (
+              <Button as={Link} to={`${config.ruta}/${equipo.id}/editar`} forma="esquinas" icono="edit">
+                Editar
+              </Button>
+            )}
             <Button variante="contorno" forma="esquinas" icono={cambiarEstado.icono} onClick={cambiarEstado.onClick}>
               {cambiarEstado.etiqueta}
             </Button>

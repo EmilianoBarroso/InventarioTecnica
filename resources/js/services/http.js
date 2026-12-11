@@ -2,16 +2,17 @@ import { router } from '@inertiajs/react'
 
 /** Error con la forma de una respuesta de Laravel (422 con errores por campo, 409…). */
 export class ErrorApi extends Error {
-  constructor(mensaje, { estado = 422, errores = null } = {}) {
+  constructor(mensaje, { estado = 422, errores = null, general = '' } = {}) {
     super(mensaje)
     this.name = 'ErrorApi'
     this.estado = estado
     this.errores = errores
+    this.general = general
   }
 }
 
-export function errorDeValidacion(errores) {
-  return new ErrorApi('Revisá los datos marcados.', { estado: 422, errores })
+export function errorDeValidacion(errores, general = '') {
+  return new ErrorApi('Revisá los datos marcados.', { estado: 422, errores, general })
 }
 
 /**
@@ -20,7 +21,7 @@ export function errorDeValidacion(errores) {
  */
 function aError(errores) {
   const { general, ...porCampo } = errores
-  if (Object.keys(porCampo).length) return errorDeValidacion(porCampo)
+  if (Object.keys(porCampo).length) return errorDeValidacion(porCampo, general)
   return new ErrorApi(general || 'No se pudo guardar. Probá de nuevo en unos minutos.', { estado: 409 })
 }
 

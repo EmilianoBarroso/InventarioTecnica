@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\AuthController;
-use App\Http\Controllers\DatosDeEjemploController;
 use App\Http\Controllers\DepositoController;
 use App\Http\Controllers\EquipoController;
 use App\Http\Controllers\MantenimientoController;
@@ -22,7 +21,6 @@ Route::middleware('guest')->group(function () {
 // Todo lo demás pide sesión.
 Route::middleware('auth')->group(function () {
     Route::post('/salir', [AuthController::class, 'salir']);
-    Route::post('/restablecer', [DatosDeEjemploController::class, 'restablecer']);
     Route::put('/mi-contrasena', [TecnicoController::class, 'miContrasena']);
 
     // Técnicos: solo el administrador.

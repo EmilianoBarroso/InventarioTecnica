@@ -14,7 +14,6 @@ use App\Support\ComponentesPrincipales;
 use App\Support\SistemasOperativos;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DatosDeEjemploSeeder;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -107,7 +106,7 @@ class DatosDeEjemploTest extends TestCase
         $this->assertSame($cambio->fecha_anterior->toDateString(), $cambio->mantenimiento->created_at->toDateString());
     }
 
-    public function test_restablecer_vuelve_a_cargar_los_usuarios_que_faltan(): void
+    public function test_volver_a_cargar_los_datos_repone_los_usuarios_que_faltan(): void
     {
         $this->seed(DatabaseSeeder::class);
         User::where('name', 'Jorge Pereyra')->delete();
@@ -209,35 +208,5 @@ class DatosDeEjemploTest extends TestCase
             $this->get($ruta)->assertOk();
         }
         $this->get('/telefonos/mantenimientos')->assertNotFound();
-    }
-
-    public function test_restablecer_solo_funciona_en_un_entorno_local(): void
-    {
-        $this->seed(DatabaseSeeder::class);
-        $this->actingAs(User::first());
-
-        $this->post('/restablecer')->assertForbidden();
-    }
-
-    public function test_restablecer_vuelve_a_los_datos_de_ejemplo(): void
-    {
-        $this->seed(DatabaseSeeder::class);
-        $this->actingAs(User::first());
-        $this->app['env'] = 'local';
-        $this->withoutMiddleware(ValidateCsrfToken::class); // en «local» sí se verifica el token; acá no es lo que se prueba
-        Equipo::query()->update(['nombre' => 'Cambiado']);
-
-        $this->post('/restablecer')->assertRedirect('/');
-
-        $this->assertSame('PC de admisión de guardia', Equipo::find(1)->nombre);
-    }
-
-    public function test_el_boton_de_restablecer_solo_se_muestra_en_desarrollo(): void
-    {
-        $this->actingAs(User::factory()->create());
-        $this->get('/')->assertInertia(fn ($pagina) => $pagina->where('datosDeEjemplo', false));
-
-        $this->app['env'] = 'local';
-        $this->get('/')->assertInertia(fn ($pagina) => $pagina->where('datosDeEjemplo', true));
     }
 }

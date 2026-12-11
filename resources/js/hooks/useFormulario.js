@@ -52,6 +52,7 @@ export function useFormulario(valoresIniciales, validar = () => ({})) {
     } catch (error) {
       if (error?.errores) {
         setErrores(error.errores)
+        setErrorGeneral(error.general ?? '')
         enfocar(Object.keys(error.errores)[0])
       } else {
         setErrorGeneral(error?.message || 'No se pudo guardar. Probá de nuevo en unos minutos.')
