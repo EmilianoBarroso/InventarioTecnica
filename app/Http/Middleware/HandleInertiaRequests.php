@@ -37,6 +37,8 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
+            // «Restablecer datos de ejemplo» solo existe en la computadora de desarrollo.
+            'datosDeEjemplo' => app()->isLocal(),
             // La sesión, para el menú de usuario (nombre, rol y correo). `rol` es la etiqueta («Administrador») y
             // `administrador` dice si puede lo que solo el administrador puede; `puedeEditar`, si no es visor.
             'auth' => [

@@ -46,7 +46,7 @@ export function Datos({ items, className }) {
         .map(({ etiqueta, valor, ancho }) => (
           <div key={etiqueta} className={ancho ? 'sm:col-span-2' : undefined}>
             <dt className="text-[11px] font-black tracking-[0.06em] text-muted uppercase">{etiqueta}</dt>
-            <dd className="mt-1 text-sm font-semibold break-words text-title">{valor || '—'}</dd>
+            <dd className="mt-1 text-sm font-semibold break-words text-title">{valor || valor === 0 ? valor : '—'}</dd>
           </div>
         ))}
     </dl>

@@ -8,9 +8,15 @@ export default function TextoLargo({ children, lineas = 2, className }) {
   const ref = useRef(null)
 
   // Solo se mide con el texto acortado: si algo queda cortado, se ofrece «Ver más».
+  // Se vuelve a medir si cambia el ancho (girar el celular, achicar la ventana).
   useLayoutEffect(() => {
-    if (abierto || !ref.current) return
-    setHayMas(ref.current.scrollHeight > ref.current.clientHeight + 1)
+    const texto = ref.current
+    if (abierto || !texto) return
+    const medir = () => setHayMas(texto.scrollHeight > texto.clientHeight + 1)
+    medir()
+    const observador = new ResizeObserver(medir)
+    observador.observe(texto)
+    return () => observador.disconnect()
   }, [abierto, children])
 
   return (

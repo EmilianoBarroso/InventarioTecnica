@@ -231,4 +231,13 @@ class DatosDeEjemploTest extends TestCase
 
         $this->assertSame('PC de admisión de guardia', Equipo::find(1)->nombre);
     }
+
+    public function test_el_boton_de_restablecer_solo_se_muestra_en_desarrollo(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $this->get('/')->assertInertia(fn ($pagina) => $pagina->where('datosDeEjemplo', false));
+
+        $this->app['env'] = 'local';
+        $this->get('/')->assertInertia(fn ($pagina) => $pagina->where('datosDeEjemplo', true));
+    }
 }

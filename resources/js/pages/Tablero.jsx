@@ -209,7 +209,7 @@ export default function Tablero() {
   // El tipo elegido vive en la dirección (?tipo=impresora): sobrevive a recargar y se puede compartir.
   const { search } = useLocation()
   const pedido = new URLSearchParams(search).get('tipo')
-  const tipo = DETALLE[pedido] ? pedido : 'pc'
+  const tipo = Object.hasOwn(DETALLE, pedido ?? '') ? pedido : 'pc'
   const elegirTipo = (clave) =>
     router.replace({ url: clave === 'pc' ? '/' : `/?tipo=${clave}`, preserveState: true, preserveScroll: true })
 
@@ -354,28 +354,6 @@ export default function Tablero() {
                 )}
               </Card>
             </div>
-
-            <Card>
-              <CardHeader
-                icono="bar_chart"
-                titulo={detalle.anio}
-                contador={cargadosEnElAnio}
-                acciones={
-                  <Segmented
-                    etiqueta="Forma de ver los datos"
-                    valor={vista}
-                    onCambiar={setVista}
-                    opciones={[
-                      { valor: 'grafico', etiqueta: 'Gráfico' },
-                      { valor: 'tabla', etiqueta: 'Tabla' },
-                    ]}
-                  />
-                }
-              />
-              <div className="px-5 pb-5">
-                <GraficoMensual datos={meses} vista={vista} unidad={detalle.unidad} titulo={detalle.anioTitulo} />
-              </div>
-            </Card>
           </>
         ) : (
           <Card>
@@ -392,6 +370,31 @@ export default function Tablero() {
             >
               {detalle.vacioAyuda}
             </Vacio>
+          </Card>
+        )}
+
+        {/* El año cuenta todo lo cargado: se ve aunque ya no quede ninguno de alta. */}
+        {delTipo.length > 0 && (
+          <Card>
+            <CardHeader
+              icono="bar_chart"
+              titulo={detalle.anio}
+              contador={cargadosEnElAnio}
+              acciones={
+                <Segmented
+                  etiqueta="Forma de ver los datos"
+                  valor={vista}
+                  onCambiar={setVista}
+                  opciones={[
+                    { valor: 'grafico', etiqueta: 'Gráfico' },
+                    { valor: 'tabla', etiqueta: 'Tabla' },
+                  ]}
+                />
+              }
+            />
+            <div className="px-5 pb-5">
+              <GraficoMensual datos={meses} vista={vista} unidad={detalle.unidad} titulo={detalle.anioTitulo} />
+            </div>
           </Card>
         )}
       </div>

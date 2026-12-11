@@ -37,6 +37,12 @@ export function enviar(metodo, url, datos = {}, opciones = {}) {
       ...opciones,
       onSuccess: () => resolver(),
       onError: (errores) => rechazar(aError(errores)),
+      // Llega siempre. Si no hubo ni éxito ni errores (se cortó la conexión, el servidor falló o la visita se
+      // canceló), se rechaza para que el formulario no quede bloqueado. Si ya se resolvió, no hace nada.
+      onFinish: (visita) => {
+        opciones.onFinish?.(visita)
+        rechazar(new ErrorApi('No se pudo completar el cambio. Revisá la conexión y probá de nuevo.', { estado: 0 }))
+      },
     }
     if (metodo === 'delete') router.delete(url, { ...manejadores, data: datos })
     else router[metodo](url, datos, manejadores)

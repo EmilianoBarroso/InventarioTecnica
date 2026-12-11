@@ -43,8 +43,10 @@ export default function Menu({ items, children, encabezado }) {
     const r = boton.current.getBoundingClientRect()
     const alto = visibles.length * ALTO_ITEM + 16 + (encabezado ? 56 : 0)
     const haciaArriba = r.bottom + alto + 8 > window.innerHeight && r.top > alto + 8
+    const top = haciaArriba ? r.top - alto - 6 : r.bottom + 6
     setPos({
-      top: haciaArriba ? r.top - alto - 6 : r.bottom + 6,
+      // Si no entra ni arriba ni abajo, se corre para que no quede fuera de la ventana.
+      top: Math.max(8, Math.min(top, window.innerHeight - alto - 8)),
       left: Math.max(8, Math.min(r.right - ANCHO, window.innerWidth - ANCHO - 8)),
     })
   }

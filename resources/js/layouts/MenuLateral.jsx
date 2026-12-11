@@ -1,11 +1,12 @@
-import { useState } from 'react'
+import { usePage } from '@inertiajs/react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from '@/lib/navegacion'
 import Logo from '@/components/Logo'
 import { IconButton } from '@/components/ui/Button'
 import Icon from '@/components/ui/Icon'
 import { Confirmar } from '@/components/ui/Modal'
 import { APP } from '@/config'
-import { useAuth } from '@/hooks/contexto'
+import { useAuth, useToast } from '@/hooks/contexto'
 import { cn } from '@/lib/utils'
 import { enviar } from '@/services/http'
 
@@ -53,7 +54,24 @@ function Item({ a, etiqueta, icono, exacto, tambien = [] }) {
 /** Menú lateral azul. En pantallas chicas es un cajón que se abre con ☰. */
 export default function MenuLateral({ abierto, esEscritorio, onCerrar }) {
   const [confirmarReinicio, setConfirmarReinicio] = useState(false)
+  const [reiniciando, setReiniciando] = useState(false)
   const { usuario } = useAuth()
+  const { datosDeEjemplo } = usePage().props
+  const toast = useToast()
+  const cajon = useRef(null)
+
+  // En celular, al abrir el cajón el foco pasa a él (para el teclado y el lector de pantalla).
+  useEffect(() => {
+    if (!esEscritorio && abierto) cajon.current?.querySelector('button')?.focus()
+  }, [esEscritorio, abierto])
+
+  const restablecer = () => {
+    setReiniciando(true)
+    enviar('post', '/restablecer')
+      .then(() => setConfirmarReinicio(false))
+      .catch((error) => toast.error(error.message))
+      .finally(() => setReiniciando(false))
+  }
   const secciones = SECCIONES.filter((s) => !s.soloAdministrador || usuario.administrador)
 
   return (
@@ -62,6 +80,7 @@ export default function MenuLateral({ abierto, esEscritorio, onCerrar }) {
         <div aria-hidden="true" onClick={onCerrar} className="fixed inset-0 z-40 bg-primary-dark/50 lg:hidden" />
       )}
       <aside
+        ref={cajon}
         id="menu-lateral"
         aria-label="Menú principal"
         inert={!esEscritorio && !abierto}
@@ -110,7 +129,7 @@ export default function MenuLateral({ abierto, esEscritorio, onCerrar }) {
         <div className="shrink-0 border-t border-white/10 px-6 py-4">
           <p className="text-[11px] tracking-[0.18em] text-white/70 uppercase">{APP.nombre}</p>
           <p className="text-xs text-white/50">{APP.descripcion}</p>
-          {usuario.puedeEditar && (
+          {datosDeEjemplo && usuario.puedeEditar && (
             <button
               type="button"
               onClick={() => setConfirmarReinicio(true)}
@@ -125,8 +144,9 @@ export default function MenuLateral({ abierto, esEscritorio, onCerrar }) {
 
       <Confirmar
         abierto={confirmarReinicio}
-        onCerrar={() => setConfirmarReinicio(false)}
-        onConfirmar={() => enviar('post', '/restablecer').then(() => setConfirmarReinicio(false))}
+        onCerrar={() => !reiniciando && setConfirmarReinicio(false)}
+        onConfirmar={restablecer}
+        cargando={reiniciando}
         titulo="Restablecer los datos de ejemplo"
         textoConfirmar="Restablecer"
         icono="restart_alt"

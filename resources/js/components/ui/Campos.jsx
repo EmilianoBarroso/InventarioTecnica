@@ -163,7 +163,7 @@ export function Buscador({
     } else if (e.key === 'ArrowUp' && lista.length) {
       e.preventDefault()
       setAbierto(true)
-      setActiva((a) => (visible ? (a - 1 + lista.length) % lista.length : lista.length - 1))
+      setActiva((a) => (visible && a >= 0 ? (a - 1 + lista.length) % lista.length : lista.length - 1))
     } else if (e.key === 'Enter' && indice >= 0) {
       e.preventDefault()
       elegir(lista[indice])
