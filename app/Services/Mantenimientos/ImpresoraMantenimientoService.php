@@ -5,6 +5,7 @@ namespace App\Services\Mantenimientos;
 use App\Models\Equipo;
 use App\Models\Mantenimiento;
 use App\Support\Texto;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -51,6 +52,19 @@ class ImpresoraMantenimientoService extends MantenimientoBase
         }
 
         return $errores;
+    }
+
+    /** Si se elimina el envío en curso (se cargó por error), la impresora deja de figurar «En reparación». */
+    public function eliminar(Mantenimiento $mantenimiento): void
+    {
+        DB::transaction(function () use ($mantenimiento) {
+            $equipo = $mantenimiento->equipo;
+            $enCurso = $mantenimiento->fecha_regreso === null && $equipo?->estaEnReparacion();
+            parent::eliminar($mantenimiento);
+            if ($enCurso) {
+                $equipo->update(['estado' => Equipo::ALTA, 'fecha_reparacion' => null, 'motivo_reparacion' => null]);
+            }
+        });
     }
 
     /**

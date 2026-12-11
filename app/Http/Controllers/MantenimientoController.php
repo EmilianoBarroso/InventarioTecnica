@@ -49,7 +49,7 @@ class MantenimientoController extends Controller
 
     public function update(Request $request, Mantenimiento $mantenimiento): RedirectResponse
     {
-        $tipo = $this->tipoDe($request) ?? $mantenimiento->equipo?->tipo;
+        $tipo = $mantenimiento->equipo->tipo ?? $this->tipoDe($request);
         $datos = GuardarMantenimientoRequest::para($tipo)->datos();
         MantenimientoBase::para($tipo)->actualizar($mantenimiento->load('componentes'), $datos, $request->user());
 

@@ -27,7 +27,7 @@ export default function CamposDestino({ form, ubicacionFisica, ayudaArea, ayudaF
   // Cada área tiene sus sectores: al cambiarla, el sector se vuelve a elegir.
   const elegirArea = (area, nueva) => {
     setValores((v) => (v.area === area && v.area_nueva === nueva ? v : { ...v, area, area_nueva: nueva, sector: '', sector_nuevo: false }))
-    setErrores((e) => ({ ubicacion_fisica: e.ubicacion_fisica }))
+    setErrores((e) => ({ ...e, area: undefined, sector: undefined }))
   }
   const elegirSector = (sector, nuevo) => {
     setValores((v) => ({ ...v, sector, sector_nuevo: nuevo }))

@@ -308,4 +308,28 @@ class ComunTest extends MantenimientoTestCase
             ->where('sugerencias.reemplazos.0.textos.0', 'SSD 480 GB Kingston')
             ->etc());
     }
+
+    public function test_si_falla_el_guardado_la_ficha_de_la_pc_no_cambia(): void
+    {
+        // Falla después de haber actualizado los componentes y antes de guardar el mantenimiento.
+        Mantenimiento::creating(fn () => throw new \RuntimeException('Falla de prueba'));
+
+        $this->post('/mantenimientos', $this->datos([
+            'componentes' => [['componente' => 'Procesador', 'accion' => 'reemplazado', 'marca' => 'AMD', 'modelo' => 'Ryzen 7']],
+        ]))->assertServerError();
+
+        $this->assertSame('Intel', $this->pc->componentes()->where('tipo', 'Procesador')->value('marca'));
+        $this->assertDatabaseCount('mantenimientos', 0);
+    }
+
+    public function test_al_editar_no_se_puede_pasar_el_mantenimiento_a_otro_equipo(): void
+    {
+        $this->post('/mantenimientos', $this->datos())->assertSessionHasNoErrors();
+        $mantenimiento = Mantenimiento::first();
+
+        $this->put("/mantenimientos/{$mantenimiento->id}", $this->datos(['equipo_id' => $this->impresora()->id, 'tipo_equipo' => 'impresora']))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame($this->pc->id, $mantenimiento->fresh()->equipo_id);
+    }
 }

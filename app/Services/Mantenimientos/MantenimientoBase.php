@@ -53,7 +53,8 @@ abstract class MantenimientoBase
         }
 
         $limpio = [
-            'equipo_id' => (int) ($datos['equipo_id'] ?? 0) ?: null,
+            // Un mantenimiento no se pasa de un equipo a otro: al editar vale el que ya tiene.
+            'equipo_id' => $actual ? $actual->equipo_id : ((int) ($datos['equipo_id'] ?? 0) ?: null),
             'fecha' => $fecha,
             // Cuándo volvió una impresora: la fecha de envío no puede quedar después (no se guarda desde acá).
             'fecha_regreso' => $actual?->fecha_regreso?->toDateString(),

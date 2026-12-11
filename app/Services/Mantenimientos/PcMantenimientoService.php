@@ -127,7 +127,8 @@ class PcMantenimientoService extends MantenimientoBase
             if ($actual) {
                 $actual->update($nuevos);
             } else {
-                $pc->componentes()->create(['tipo' => $fila['componente'], 'orden' => $pc->componentes->count()] + $nuevos);
+                // Se suma a la lista cargada: otra fila del mismo componente lo actualiza en vez de crear otro.
+                $pc->componentes->push($pc->componentes()->create(['tipo' => $fila['componente'], 'orden' => $pc->componentes->count()] + $nuevos));
             }
         }
         unset($fila);

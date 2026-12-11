@@ -420,7 +420,7 @@ function Asistente({ tipo, equipo, ubicaciones, toners, mismos }) {
 export default function AltaEquipo({ tipo, equipo, ubicaciones, toners, equipos }) {
   return (
     <Asistente
-      key={equipo?.id ?? 'nuevo'}
+      key={`${tipo}-${equipo?.id ?? 'nuevo'}`}
       tipo={tipo}
       equipo={equipo}
       ubicaciones={ubicaciones}

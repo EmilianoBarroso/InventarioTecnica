@@ -193,4 +193,25 @@ class PcTest extends MantenimientoTestCase
         $this->assertSame('SSD NVMe 1 TB Kingston', ComponentesPrincipales::texto('Disco', ['nombre' => 'SSD NVMe', 'marca' => 'Kingston', 'modelo' => '1 TB']));
         $this->assertSame('GeForce NVIDIA GT 1030', ComponentesPrincipales::texto('Placa de video', ['nombre' => 'GeForce', 'marca' => 'NVIDIA', 'modelo' => 'GT 1030']));
     }
+
+    public function test_con_un_reemplazo_valido_y_otro_invalido_no_se_guarda_nada(): void
+    {
+        $this->registrar([
+            ['componente' => 'Procesador', 'accion' => 'reemplazado', 'marca' => 'AMD', 'modelo' => 'Ryzen 7 5700X'],
+            ['componente' => 'Disco', 'accion' => 'reemplazado'],
+        ])->assertSessionHasErrors('componentes.1.nombre');
+
+        $this->assertDatabaseCount('mantenimientos', 0);
+        $this->assertSame('Intel', $this->fichaDe('Procesador')['marca']);
+    }
+
+    public function test_dos_filas_del_mismo_componente_no_lo_duplican_en_la_ficha(): void
+    {
+        $this->registrar([
+            ['componente' => 'Fuente', 'accion' => 'reemplazado', 'detalle' => 'Fuente 500 W'],
+            ['componente' => 'Fuente', 'accion' => 'reemplazado', 'detalle' => 'Fuente 600 W'],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(['Fuente 600 W'], $this->pc->componentes()->where('tipo', 'Fuente')->pluck('nombre')->all());
+    }
 }

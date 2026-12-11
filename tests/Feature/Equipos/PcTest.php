@@ -170,4 +170,23 @@ class PcTest extends EquipoTestCase
         $this->assertSame('reparacion', $pc->estado);
         $this->assertCount(3, $pc->componentes);
     }
+
+    public function test_la_reparacion_rechaza_fechas_invalidas(): void
+    {
+        $pc = $this->equipo();
+        $casos = [
+            '' => 'Indicá desde cuándo está en reparación.',
+            'ayer' => 'Indicá una fecha válida.',
+            '2026-02-30' => 'Indicá una fecha válida.',
+            now()->addDay()->toDateString() => 'La fecha no puede ser posterior a hoy.',
+            now()->subDay()->toDateString() => 'La fecha no puede ser anterior al alta de la PC.',
+        ];
+
+        foreach ($casos as $fecha => $mensaje) {
+            $this->post("/equipos/{$pc->id}/reparacion", ['fecha' => $fecha, 'motivo' => 'No enciende'])
+                ->assertSessionHasErrors(['fecha' => $mensaje]);
+        }
+
+        $this->assertFalse($pc->fresh()->estaEnReparacion());
+    }
 }

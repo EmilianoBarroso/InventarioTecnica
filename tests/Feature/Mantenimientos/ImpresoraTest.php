@@ -130,4 +130,17 @@ class ImpresoraTest extends MantenimientoTestCase
 
         $this->get('/impresoras/mantenimientos')->assertInertia(fn ($p) => $p->where('mantenimientos.0.envio_en_curso', false)->etc());
     }
+
+    public function test_al_eliminar_el_envio_en_curso_la_impresora_deja_de_estar_en_reparacion(): void
+    {
+        $impresora = $this->impresora();
+        $this->enviarImpresora($impresora, now()->toDateString());
+        $this->assertTrue($impresora->fresh()->estaEnReparacion());
+
+        $this->administrador();
+        $this->delete('/mantenimientos/'.Mantenimiento::first()->id)->assertSessionHasNoErrors();
+
+        $this->assertSame(Equipo::ALTA, $impresora->fresh()->estado);
+        $this->assertNull($impresora->fresh()->motivo_reparacion);
+    }
 }

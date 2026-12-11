@@ -413,4 +413,15 @@ class DepositoTest extends EquipoTestCase
         $this->from('/deposito?tipo=pc&q=prueba')->delete("/equipos/{$uno->id}")->assertRedirect('/deposito?tipo=pc&q=prueba');
         $this->from("/pc/{$otro->id}")->delete("/equipos/{$otro->id}")->assertRedirect('/deposito');
     }
+
+    public function test_un_equipo_dado_de_baja_desde_su_ficha_se_puede_eliminar(): void
+    {
+        $this->actingAs(User::factory()->administrador()->create());
+        $equipo = $this->equipo();
+
+        $this->post("/equipos/{$equipo->id}/baja", ['ubicacion' => 'Estante 1'])->assertSessionHasNoErrors();
+        $this->delete("/equipos/{$equipo->id}")->assertSessionHasNoErrors();
+
+        $this->assertModelMissing($equipo);
+    }
 }

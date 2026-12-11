@@ -134,6 +134,8 @@ class PcService extends EquipoBase
             $errores['fecha'] = "$este ya está en reparación.";
         } elseif ($fecha === '') {
             $errores['fecha'] = 'Indicá desde cuándo está en reparación.';
+        } elseif (! preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $fecha, $f) || ! checkdate((int) $f[2], (int) $f[3], (int) $f[1])) {
+            $errores['fecha'] = 'Indicá una fecha válida.';
         } elseif ($fecha > $this->hoy()) {
             $errores['fecha'] = 'La fecha no puede ser posterior a hoy.';
         } elseif ($fecha < $equipo->created_at->toDateString()) {
