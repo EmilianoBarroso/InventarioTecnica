@@ -182,6 +182,9 @@ class TecnicosTest extends TestCase
         DB::table('sessions')->insert([
             ['id' => 's1', 'user_id' => $usuario->id, 'payload' => '', 'last_activity' => time()],
             ['id' => 's2', 'user_id' => $this->admin->id, 'payload' => '', 'last_activity' => time()],
+            ['id' => 's3', 'user_id' => $usuario->id, 'payload' => '', 'last_activity' => time()],
+            ['id' => 's4', 'user_id' => $visor->id, 'payload' => '', 'last_activity' => time()],
+            ['id' => 's5', 'user_id' => $visor->id, 'payload' => '', 'last_activity' => time()],
         ]);
 
         $this->delete("/tecnicos/{$usuario->id}")->assertSessionHasNoErrors();
@@ -189,7 +192,9 @@ class TecnicosTest extends TestCase
 
         $this->assertModelMissing($usuario);
         $this->assertModelMissing($visor);
-        $this->assertDatabaseMissing('sessions', ['id' => 's1']);
+        foreach (['s1', 's3', 's4', 's5'] as $sesion) {
+            $this->assertDatabaseMissing('sessions', ['id' => $sesion]);
+        }
         $this->assertDatabaseHas('sessions', ['id' => 's2']);
     }
 

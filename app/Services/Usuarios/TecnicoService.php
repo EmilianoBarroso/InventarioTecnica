@@ -131,14 +131,15 @@ class TecnicoService
      */
     public function eliminar(User $tecnico): void
     {
-        if ($tecnico->esAdministrador()) {
-            $this->lanzar(['general' => 'Un administrador no se elimina: primero cambiale el rol.']);
-        }
-
         DB::transaction(function () use ($tecnico) {
+            // Se relee bloqueado: si justo le cambiaron el rol, vale el de ahora.
+            $actual = User::lockForUpdate()->findOrFail($tecnico->id);
+            if ($actual->esAdministrador()) {
+                $this->lanzar(['general' => 'Un administrador no se elimina: primero cambiale el rol.']);
+            }
             // La tabla de sesiones no tiene FK: se borran a mano.
-            $this->cerrarSesiones($tecnico);
-            $tecnico->delete();
+            $this->cerrarSesiones($actual);
+            $actual->delete();
         });
     }
 
