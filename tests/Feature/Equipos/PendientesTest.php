@@ -24,7 +24,7 @@ class PendientesTest extends TestCase
     {
         return Equipo::create($datos + [
             'tipo' => $tipo, 'nombre' => 'Equipo', 'numero_inventario' => 'INF-1', 'estado' => Equipo::ALTA,
-            'area_id' => Area::create(['nombre' => 'Guardia'])->id,
+            'area_id' => Area::firstOrCreate(['nombre' => 'Guardia'])->id,
         ]);
     }
 
@@ -38,12 +38,32 @@ class PendientesTest extends TestCase
         $pc = $this->equipo(Equipo::PC, ['estado' => Equipo::BAJA]);
 
         $this->get("/pc/{$pc->id}/editar")->assertRedirect("/pc/{$pc->id}");
+        // Con datos válidos, para que lo frene la baja y no la validación.
         $this->put("/equipos/{$pc->id}", [
-            'nombre' => 'Otro', 'numero_inventario' => 'INF-1', 'clasificacion' => 'pc',
-            'area' => 'Guardia', 'sector' => 'Triage', 'componentes' => [],
-        ])->assertSessionHasErrors();
+            'nombre' => 'Otro', 'numero_inventario' => 'INF-1', 'ip' => '10.0.0.5', 'sistema_operativo' => 'Windows 11',
+            'clasificacion' => 'pc', 'area' => 'Guardia', 'sector' => 'Triage',
+            'componentes' => [
+                ['tipo' => 'Procesador', 'nombre' => '', 'marca' => 'Intel', 'modelo' => 'Core i5'],
+                ['tipo' => 'Memoria RAM', 'nombre' => 'DDR4', 'marca' => '', 'modelo' => '8 GB'],
+                ['tipo' => 'Disco', 'nombre' => 'SSD', 'marca' => '', 'modelo' => '480 GB'],
+            ],
+        ])->assertSessionHasErrors(['general' => 'Ese equipo está en el Depósito: volvelo a dar de alta para editarlo.']);
 
         $this->assertSame('Equipo', $pc->fresh()->nombre);
+    }
+
+    public function test_al_volver_del_deposito_se_puede_cambiar_una_ip_ocupada(): void
+    {
+        $this->equipo(Equipo::PC, ['numero_inventario' => 'INF-2', 'ip' => '10.0.0.1', 'area_id' => Area::create(['nombre' => 'Sala'])->id]);
+        $pc = $this->equipo(Equipo::PC, ['estado' => Equipo::BAJA, 'ip' => '10.0.0.1']);
+        $destino = ['area' => 'Guardia', 'sector' => 'Triage'];
+
+        $this->post("/equipos/{$pc->id}/alta", $destino + ['ip' => '10.0.0.1'])->assertSessionHasErrors('ip');
+        $this->assertSame(Equipo::BAJA, $pc->fresh()->estado);
+
+        $this->post("/equipos/{$pc->id}/alta", $destino + ['ip' => '10.0.0.9'])->assertSessionHasNoErrors();
+        $this->assertSame(Equipo::ALTA, $pc->fresh()->estado);
+        $this->assertSame('10.0.0.9', $pc->fresh()->ip);
     }
 
     public function test_el_motivo_de_reparacion_no_pasa_de_120_caracteres(): void

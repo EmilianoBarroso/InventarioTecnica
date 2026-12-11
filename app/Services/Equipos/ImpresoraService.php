@@ -56,7 +56,11 @@ class ImpresoraService extends EquipoBase
             : null;
 
         return [[], function (?User $usuario) use ($envio) {
-            $envio?->update(['fecha_regreso' => $this->hoy(), 'resultado' => 'Se dio de baja sin volver del proveedor.']);
+            if ($envio) {
+                // Solo si sigue abierto: una devolución registrada recién no se pisa.
+                Mantenimiento::whereKey($envio->id)->whereNull('fecha_regreso')
+                    ->update(['fecha_regreso' => $this->hoy(), 'resultado' => 'Se dio de baja sin volver del proveedor.']);
+            }
 
             return [];
         }];

@@ -181,7 +181,7 @@ class ComunTest extends EquipoTestCase
         $this->equipo(['numero_inventario' => 'INF-0002', 'nombre' => 'Otra', 'ip' => '10.0.0.1']);
 
         $this->post("/equipos/{$viejo->id}/alta", ['area' => 'Guardia', 'sector' => 'Triage'])
-            ->assertSessionHasErrors(['general' => 'Esa IP ya la usa «Otra» (INF-0002). Editá la IP antes de volver a dar de alta.']);
+            ->assertSessionHasErrors(['ip' => 'Esa IP ya la usa «Otra» (INF-0002). Poné otra.']);
         $this->assertTrue($viejo->fresh()->estaDeBaja());
         // Tampoco queda el movimiento ni se crea el sector.
         $this->assertDatabaseCount('equipo_movimientos', 1);

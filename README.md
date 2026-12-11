@@ -63,7 +63,7 @@ npm run build            # arma la interfaz (public/build)
 
 Usuarios de prueba, con contraseña `inventario` (se muestran en el ingreso solo en entorno local): `soporte@hospital.uncu.edu.ar` (administrador), `jorge.pereyra@hospital.uncu.edu.ar` e `ignacio.bustos@hospital.uncu.edu.ar` (usuarios). Los usuarios son también los técnicos que se eligen al registrar un mantenimiento.
 
-Los datos de ejemplo son ficticios. `php artisan db:seed` **borra lo cargado** y los vuelve a poner; en producción no corre. Para instalar en producción: `php artisan migrate --force` y `php artisan inventario:crear-administrador`.
+Los datos de ejemplo son ficticios. `php artisan db:seed` **vacía el inventario** (equipos, áreas, sectores, mantenimientos y tóner, con su historial) y vuelve a cargar los de ejemplo; en los usuarios repone los de prueba sin borrar los demás. En producción no corre. Para instalar en producción: `php artisan migrate --force` y `php artisan inventario:crear-administrador`.
 
 Mientras se desarrolla la interfaz: `npm run dev` (Vite) en otra terminal, junto con `php artisan serve`. Con `npm run build` queda lista y no hace falta Vite.
 

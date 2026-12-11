@@ -418,11 +418,27 @@ abstract class EquipoBase
         [$nuevas, $erroresNuevas] = $this->alVolver($equipo, $datos);
         $errores += $erroresNuevas;
 
-        $conflictos = $this->erroresUnicos($equipo->only(['tipo', 'ip', 'numero_inventario']), $equipo->id);
+        // Un equipo del Depósito no se edita: si su IP ya la usa otro, la nueva se carga acá. La de los equipos de
+        // red es un campo fijo y se cambia con «Cambiar IP».
+        $campoIp = $this->campos()['ip'] ?? null;
+        if ($campoIp && array_key_exists('ip', $datos) && ! in_array('ip', $this->camposFijos(), true)) {
+            $ip = Texto::limpio($datos['ip']);
+            if ($ip === '' && ($campoIp['requerido'] ?? false)) {
+                $errores['ip'] = $campoIp['error'];
+            } elseif ($ip !== '' && ! $this->esIpValida($ip)) {
+                $errores['ip'] = 'Revisá la IP: son cuatro números del 0 al 255 separados por puntos.';
+            }
+            $propias['ip'] = $ip;
+        }
+
+        $conflictos = $this->erroresUnicos(['ip' => $propias['ip'] ?? $equipo->ip] + $equipo->only(['tipo', 'numero_inventario']), $equipo->id);
         if (isset($conflictos['ip'])) {
             // Lo que la edición no toca (la IP de un equipo de red) se cambia desde la ficha.
-            $accion = in_array('ip', $this->camposFijos(), true) ? 'Cambiá' : 'Editá';
-            $errores['general'] = "{$conflictos['ip']} $accion la IP antes de volver a dar de alta.";
+            if (in_array('ip', $this->camposFijos(), true)) {
+                $errores['general'] = "{$conflictos['ip']} Cambiá la IP antes de volver a dar de alta.";
+            } else {
+                $errores['ip'] = "{$conflictos['ip']} Poné otra.";
+            }
         }
         $this->lanzar($errores);
 

@@ -12,11 +12,17 @@ function Formulario({ equipo, onCerrar, onGuardado }) {
   const config = configDe(equipo.tipo, equipo)
   // Arranca con el área y el sector que tenía antes de ir al Depósito.
   const esTelefono = equipo.tipo === 'telefono'
-  const form = useFormulario({ ...destinoInicial(equipo), ...(esTelefono && { interno: equipo.interno }) })
+  // La IP quedó libre con la baja y puede tenerla otro: se puede cambiar acá (en los de red, con «Cambiar IP»).
+  const pideIp = equipo.tipo !== 'red' && Boolean(equipo.ip)
+  const form = useFormulario({
+    ...destinoInicial(equipo),
+    ...(esTelefono && { interno: equipo.interno }),
+    ...(pideIp && { ip: equipo.ip }),
+  })
   const { campo, errores, errorGeneral, enviando, enviar } = form
 
-  const guardar = async ({ area, sector, ubicacion_fisica, interno }) => {
-    await equiposApi.darDeAlta(equipo.id, { area, sector, ubicacion_fisica, ...(esTelefono && { interno }) })
+  const guardar = async ({ area, sector, ubicacion_fisica, interno, ip }) => {
+    await equiposApi.darDeAlta(equipo.id, { area, sector, ubicacion_fisica, ...(esTelefono && { interno }), ...(pideIp && { ip }) })
     onGuardado(equipo)
   }
 
@@ -39,6 +45,12 @@ function Formulario({ equipo, onCerrar, onGuardado }) {
       {esTelefono && (
         <Field id="interno" etiqueta="N.º de interno" requerido error={errores.interno} ayuda="Viene cargado el que tenía.">
           <Input {...campo('interno', { ayuda: true })} maxLength={20} inputMode="numeric" autoComplete="off" aria-required />
+        </Field>
+      )}
+
+      {pideIp && (
+        <Field id="ip" etiqueta="IP" error={errores.ip} ayuda="Viene cargada la que tenía.">
+          <Input {...campo('ip', { ayuda: true })} maxLength={15} inputMode="decimal" autoComplete="off" />
         </Field>
       )}
 
