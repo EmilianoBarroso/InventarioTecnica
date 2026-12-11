@@ -6,9 +6,11 @@ use App\Models\Area;
 use App\Models\Equipo;
 use App\Models\Mantenimiento;
 use App\Models\User;
+use App\Services\Usuarios\TecnicoService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 /** HU-32: pantalla «Técnicos» (solo administrador) y «Cambiar contraseña» (todos). */
@@ -185,6 +187,7 @@ class TecnicosTest extends TestCase
             ['id' => 's3', 'user_id' => $usuario->id, 'payload' => '', 'last_activity' => time()],
             ['id' => 's4', 'user_id' => $visor->id, 'payload' => '', 'last_activity' => time()],
             ['id' => 's5', 'user_id' => $visor->id, 'payload' => '', 'last_activity' => time()],
+            ['id' => 's6', 'user_id' => $this->admin->id, 'payload' => '', 'last_activity' => time()],
         ]);
 
         $this->delete("/tecnicos/{$usuario->id}")->assertSessionHasNoErrors();
@@ -196,6 +199,7 @@ class TecnicosTest extends TestCase
             $this->assertDatabaseMissing('sessions', ['id' => $sesion]);
         }
         $this->assertDatabaseHas('sessions', ['id' => 's2']);
+        $this->assertDatabaseHas('sessions', ['id' => 's6']);
     }
 
     public function test_al_eliminarlo_sus_mantenimientos_conservan_el_nombre(): void
@@ -217,6 +221,22 @@ class TecnicosTest extends TestCase
             ->assertSessionHasErrors(['general' => 'Un administrador no se elimina: primero cambiale el rol.']);
 
         $this->assertModelExists($otro);
+    }
+
+    public function test_si_justo_lo_hicieron_administrador_no_se_elimina(): void
+    {
+        $tecnico = User::factory()->create();
+        // Cambió en la base después de haberlo leído: el modelo en memoria todavía dice «usuario».
+        User::whereKey($tecnico->id)->update(['rol' => User::ADMINISTRADOR]);
+
+        try {
+            app(TecnicoService::class)->eliminar($tecnico);
+            $this->fail('Se eliminó a un administrador');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('general', $e->errors());
+        }
+
+        $this->assertModelExists($tecnico);
     }
 
     public function test_solo_el_administrador_elimina(): void
