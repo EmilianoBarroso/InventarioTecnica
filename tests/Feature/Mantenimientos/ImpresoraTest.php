@@ -2,9 +2,11 @@
 
 namespace Tests\Feature\Mantenimientos;
 
+use App\Models\Area;
 use App\Models\Equipo;
 use App\Models\Mantenimiento;
 use App\Models\User;
+use App\Services\Equipos\UbicacionService;
 
 /** Impresoras: envíos al proveedor y regreso (`ImpresoraMantenimientoService` y `ImpresoraService::marcarReparada`). */
 class ImpresoraTest extends MantenimientoTestCase
@@ -142,5 +144,32 @@ class ImpresoraTest extends MantenimientoTestCase
 
         $this->assertSame(Equipo::ALTA, $impresora->fresh()->estado);
         $this->assertNull($impresora->fresh()->motivo_reparacion);
+    }
+
+    public function test_al_eliminar_un_envio_anterior_la_reparacion_actual_sigue(): void
+    {
+        $impresora = $this->impresora();
+        // El primero queda sin regreso porque la impresora se dio de baja estando en el proveedor.
+        $this->enviarImpresora($impresora, now()->subDays(5)->toDateString());
+        $this->post("/equipos/{$impresora->id}/baja", ['ubicacion' => 'Estante 1'])->assertSessionHasNoErrors();
+        app(UbicacionService::class)->sector(Area::firstWhere('nombre', 'Guardia'), 'Box 1');
+        $this->post("/equipos/{$impresora->id}/alta", ['area' => 'Guardia', 'sector' => 'Box 1'])->assertSessionHasNoErrors();
+        $this->enviarImpresora($impresora, now()->toDateString());
+
+        $this->administrador();
+        $this->delete('/mantenimientos/'.Mantenimiento::orderBy('id')->value('id'))->assertSessionHasNoErrors();
+
+        $this->assertTrue($impresora->fresh()->estaEnReparacion());
+    }
+
+    public function test_no_se_marca_reparada_con_una_fecha_que_no_existe(): void
+    {
+        $impresora = $this->impresora();
+        $this->enviarImpresora($impresora, now()->subDays(2)->toDateString());
+
+        $this->delete("/equipos/{$impresora->id}/reparacion", ['fecha' => '2026-02-30'])
+            ->assertSessionHasErrors(['fecha' => 'Indicá la fecha en que volvió.']);
+
+        $this->assertTrue($impresora->fresh()->estaEnReparacion());
     }
 }

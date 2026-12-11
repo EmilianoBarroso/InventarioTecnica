@@ -59,7 +59,9 @@ class ImpresoraMantenimientoService extends MantenimientoBase
     {
         DB::transaction(function () use ($mantenimiento) {
             $equipo = $mantenimiento->equipo;
-            $enCurso = $mantenimiento->fecha_regreso === null && $equipo?->estaEnReparacion();
+            // El envío en curso es el último: uno anterior que quedó sin regreso (por una baja) no cuenta.
+            $enCurso = $mantenimiento->fecha_regreso === null && $equipo?->estaEnReparacion()
+                && Mantenimiento::where('equipo_id', $equipo->id)->orderByDesc('fecha')->orderByDesc('id')->first()?->is($mantenimiento);
             parent::eliminar($mantenimiento);
             if ($enCurso) {
                 $equipo->update(['estado' => Equipo::ALTA, 'fecha_reparacion' => null, 'motivo_reparacion' => null]);

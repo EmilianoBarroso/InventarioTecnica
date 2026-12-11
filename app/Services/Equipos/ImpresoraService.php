@@ -58,7 +58,7 @@ class ImpresoraService extends EquipoBase
 
         if ($envio) {
             $errores = [];
-            if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha)) {
+            if (! preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $fecha, $f) || ! checkdate((int) $f[2], (int) $f[3], (int) $f[1])) {
                 $errores['fecha'] = 'Indicá la fecha en que volvió.';
             } elseif ($fecha > $this->hoy()) {
                 $errores['fecha'] = 'La fecha no puede ser posterior a hoy.';

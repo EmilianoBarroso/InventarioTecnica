@@ -30,4 +30,16 @@ class ImpresoraTest extends EquipoTestCase
             'nombre' => 'Indicá un nombre para reconocer la impresora.', 'marca' => 'Indicá la marca.', 'modelo' => 'Indicá el modelo.',
         ]);
     }
+
+    public function test_no_acepta_datos_en_blanco_ni_demasiado_largos(): void
+    {
+        $this->post('/equipos', ['tipo' => 'impresora', 'nombre' => '   ', 'marca' => '   ', 'modelo' => '   '])
+            ->assertSessionHasErrors(['nombre', 'marca', 'modelo']);
+
+        $largo = str_repeat('a', 300);
+        $this->post('/equipos', ['tipo' => 'impresora', 'nombre' => $largo, 'marca' => $largo, 'modelo' => $largo])
+            ->assertSessionHasErrors(['nombre', 'marca', 'modelo']);
+
+        $this->assertSame(0, Equipo::count());
+    }
 }
