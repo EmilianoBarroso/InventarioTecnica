@@ -16,19 +16,7 @@ class AuthController extends Controller
 {
     public function formulario(): Response
     {
-        return Inertia::render('Ingreso', [
-            // Solo en local: un usuario de cada rol, para probar lo que puede cada uno.
-            'usuariosDePrueba' => app()->isLocal()
-                ? [
-                    'password' => 'inventario',
-                    'usuarios' => [
-                        ['email' => 'soporte@hospital.uncu.edu.ar', 'rol' => User::ROLES[User::ADMINISTRADOR]],
-                        ['email' => 'jorge.pereyra@hospital.uncu.edu.ar', 'rol' => User::ROLES[User::USUARIO]],
-                        ['email' => 'lucia.gomez@hospital.uncu.edu.ar', 'rol' => User::ROLES[User::VISOR]],
-                    ],
-                ]
-                : null,
-        ]);
+        return Inertia::render('Ingreso');
     }
 
     public function ingresar(IngresarRequest $request): RedirectResponse

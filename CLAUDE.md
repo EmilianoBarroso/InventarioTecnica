@@ -15,7 +15,7 @@ Inventario de equipos informáticos (Hospital Universitario). Aplicación **MVC 
 - **Tests:** Corré SOLO el test de la HU (`php artisan test --filter=NombreTest` o el archivo puntual en `tests/Feature/{Equipos,Mantenimientos}/`). Nunca corras las 166 pruebas completas salvo que te lo pida explícitamente.
 - **Pint:** Ejecutalo SOLO sobre archivos nuevos o modificados (`vendor/bin/pint ruta/Archivo.php`), nunca sobre todo el repo.
 - **Navegador:** Probá la pantalla en el navegador una sola vez al finalizar toda la HU (no en pasos intermedios).
-- `php artisan migrate` | `php artisan db:seed`
+- `php artisan migrate` | `php artisan inventario:crear-administrador`
 - **Prohibido:** No actualizar Vite 6 ni `laravel-vite-plugin` 1.x (Node 22.11). No commitear `.phpunit.result.cache`.
 
 ## Arquitectura y Reglas de Negocio

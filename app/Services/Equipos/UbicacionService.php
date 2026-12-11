@@ -77,7 +77,7 @@ class UbicacionService
 
     /**
      * Al guardar un equipo, solo el administrador crea áreas y sectores al vuelo: al resto se le pide que elija uno
-     * de la lista. Fuera de una sesión (seeders, consola) no se controla.
+     * de la lista. Fuera de una sesión (consola) no se controla.
      */
     public function erroresSiNoExiste(string $area, string $sector): array
     {

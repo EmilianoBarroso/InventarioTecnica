@@ -3,9 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use Database\Seeders\DatabaseSeeder;
-use Database\Seeders\DatosDeEjemploSeeder;
-use Database\Seeders\UsuarioSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -51,18 +48,6 @@ class AuthTest extends TestCase
             ->assertInertia(fn ($p) => $p->where('auth.user.rol', 'Usuario')->where('auth.user.administrador', false)->etc());
     }
 
-    public function test_el_ingreso_muestra_un_usuario_de_prueba_de_cada_rol_solo_en_local(): void
-    {
-        $this->get('/ingresar')->assertInertia(fn ($p) => $p->where('usuariosDePrueba', null)->etc());
-
-        $this->app['env'] = 'local';
-        $this->get('/ingresar')->assertInertia(fn ($p) => $p
-            ->where('usuariosDePrueba.password', 'inventario')
-            ->where('usuariosDePrueba.usuarios.0.rol', 'Administrador')
-            ->where('usuariosDePrueba.usuarios.1.rol', 'Usuario')
-            ->etc());
-    }
-
     public function test_la_pagina_de_ingreso_no_se_ve_con_sesion(): void
     {
         $this->actingAs(User::factory()->create())->get('/ingresar')->assertRedirect('/');
@@ -86,21 +71,6 @@ class AuthTest extends TestCase
         // El sexto no llega a probar la contraseña: vuelve al formulario con el aviso.
         $this->post('/ingresar', $datos)->assertSessionHasErrors('email');
         $this->assertStringStartsWith('Demasiados intentos', session('errors')->first('email'));
-    }
-
-    public function test_en_produccion_no_se_cargan_datos_de_ejemplo(): void
-    {
-        $this->app['env'] = 'production';
-
-        foreach ([DatabaseSeeder::class, DatosDeEjemploSeeder::class, UsuarioSeeder::class] as $seeder) {
-            try {
-                app($seeder)->setContainer($this->app)->__invoke();
-                $this->fail("$seeder se ejecutó en producción");
-            } catch (\RuntimeException $e) {
-                $this->assertStringContainsString('producción', $e->getMessage());
-            }
-        }
-        $this->assertSame(0, User::count());
     }
 
     public function test_el_comando_crea_el_primer_administrador(): void

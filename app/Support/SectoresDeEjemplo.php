@@ -3,7 +3,7 @@
 namespace App\Support;
 
 /**
- * Sectores de ejemplo de cada área (ficticios). Los usan los datos de ejemplo y la migración que agregó los sectores
+ * Sectores de ejemplo de cada área (ficticios). Los usa la migración que agregó los sectores
  * (a cada área ya cargada le crea los suyos y a cada equipo le asigna uno de su área).
  */
 class SectoresDeEjemplo
@@ -38,21 +38,5 @@ class SectoresDeEjemplo
         }
 
         return self::GENERICOS;
-    }
-
-    /**
-     * Un sector del área para un equipo de ejemplo: si el nombre del equipo lo menciona («PC de triage»), ese;
-     * si no, uno de la lista según `$n` (así los datos de ejemplo salen siempre iguales).
-     */
-    public static function elegir(string $area, string $equipo, int $n): string
-    {
-        $sectores = self::de($area);
-        foreach ($sectores as $sector) {
-            if (str_contains(Texto::normalizar($equipo), Texto::normalizar($sector))) {
-                return $sector;
-            }
-        }
-
-        return $sectores[$n % count($sectores)];
     }
 }

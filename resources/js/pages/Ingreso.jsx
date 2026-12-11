@@ -1,4 +1,3 @@
-import { usePage } from '@inertiajs/react'
 import { useEffect, useState } from 'react'
 import Logo from '@/components/Logo'
 import Alert from '@/components/ui/Alert'
@@ -19,7 +18,6 @@ function validar({ email, password }) {
 
 /** Ingreso: panel azul a la izquierda, formulario a la derecha (Plantilla HU · 1). */
 export default function Ingreso() {
-  const { usuariosDePrueba } = usePage().props
   const [verPassword, setVerPassword] = useState(false)
   const { valores, cambiar, campo, errores, errorGeneral, enviando, enviar } = useFormulario(
     { email: '', password: '', recordarme: true },
@@ -122,20 +120,6 @@ export default function Ingreso() {
               Ingresar
             </Button>
           </form>
-
-          {usuariosDePrueba && (
-            <Alert tono="info" className="mt-8">
-              <p>
-                <strong className="font-semibold">Usuarios de prueba</strong> · contraseña{' '}
-                <strong className="font-semibold">{usuariosDePrueba.password}</strong>
-              </p>
-              {usuariosDePrueba.usuarios.map((u) => (
-                <p key={u.email} className="mt-1">
-                  {u.email} · <strong className="font-semibold">{u.rol}</strong>
-                </p>
-              ))}
-            </Alert>
-          )}
         </main>
       </div>
     </div>

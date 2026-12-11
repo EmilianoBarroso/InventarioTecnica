@@ -57,13 +57,11 @@ La primera vez, o para empezar de cero:
 composer install
 npm install
 php artisan migrate
-php artisan db:seed      # usuarios de prueba y datos de ejemplo
+php artisan inventario:crear-administrador   # el primer usuario
 npm run build            # arma la interfaz (public/build)
 ```
 
-Usuarios de prueba, con contraseña `inventario` (se muestran en el ingreso solo en entorno local): `soporte@hospital.uncu.edu.ar` (administrador), `jorge.pereyra@hospital.uncu.edu.ar` e `ignacio.bustos@hospital.uncu.edu.ar` (usuarios). Los usuarios son también los técnicos que se eligen al registrar un mantenimiento.
-
-Los datos de ejemplo son ficticios. `php artisan db:seed` **vacía el inventario** (equipos, áreas, sectores, mantenimientos y tóner, con su historial) y vuelve a cargar los de ejemplo; en los usuarios repone los de prueba sin borrar los demás. En producción no corre. Para instalar en producción: `php artisan migrate --force` y `php artisan inventario:crear-administrador`.
+La base arranca vacía: el administrador crea los demás usuarios (que son también los técnicos que se eligen al registrar un mantenimiento) y carga las primeras áreas y sectores. En producción: `php artisan migrate --force` y `php artisan inventario:crear-administrador`.
 
 Mientras se desarrolla la interfaz: `npm run dev` (Vite) en otra terminal, junto con `php artisan serve`. Con `npm run build` queda lista y no hace falta Vite.
 
@@ -82,7 +80,7 @@ Otros comandos: `php artisan test` (pruebas), `vendor/bin/pint` (estilo del cód
   - `Equipos/TonerService` (stock de tóner, junto a los equipos) y `Equipos/EstadisticasTonerService` (consumo, rendimiento, costo y compra sugerida por período).
 - **Vista** (`resources/js`): páginas React que Inertia pinta con los datos que manda cada controlador. `pages/` (una por pantalla), `components/`, `layouts/`, `hooks/` y `lib/tipos/` (la configuración de cada equipo en su archivo: campos, columnas, pasos del asistente y textos del historial). El mantenimiento tiene un formulario y unas columnas por equipo (`components/mantenimiento/formularios/` y `columnas/`). Los campos de `lib/tipos/<tipo>.js` y los de su service en PHP tienen que coincidir.
 - **Rutas**: `routes/web.php`. PC, impresoras, teléfonos y equipos de red comparten controladores; el tipo sale de la dirección (`/pc`, `/impresoras`, `/telefonos`, `/equipos-de-red`; `/routers` redirige a esta última).
-- **Datos**: migraciones en `database/migrations`; datos de ejemplo en `database/seeders` (`DatosDeEjemploSeeder`).
+- **Datos**: migraciones en `database/migrations`.
 
 Las listas llegan completas con la página y el buscador, los filtros y la paginación se resuelven en el navegador (el hospital maneja cientos de equipos, no millones); los filtros quedan en la dirección. Los cambios (alta, baja, mantenimiento…) se envían a Laravel con Inertia y la pantalla se actualiza sola.
 
