@@ -1,10 +1,9 @@
 import { router, usePage } from '@inertiajs/react'
 import { useMemo, useState } from 'react'
 import GraficoMensual from '@/components/GraficoMensual'
+import EvolucionToner from '@/components/toner/EvolucionToner'
 import IndicadoresToner from '@/components/toner/IndicadoresToner'
-import { ModalCompra } from '@/components/toner/ModalesToner'
 import RankingModelos from '@/components/toner/RankingModelos'
-import RequierenReposicion from '@/components/toner/RequierenReposicion'
 import Alert from '@/components/ui/Alert'
 import { ServidorBadge, SistemaBadge } from '@/components/ui/Badge'
 import Button from '@/components/ui/Button'
@@ -14,11 +13,11 @@ import Icon from '@/components/ui/Icon'
 import Indicador, { BASE_TARJETA } from '@/components/ui/Indicador'
 import Segmented from '@/components/ui/Segmented'
 import { Fila, Principal, Tabla, Td, Th } from '@/components/ui/Tabla'
-import { usePagina, usePermisos, useToast } from '@/hooks/contexto'
+import { usePagina, usePermisos } from '@/hooks/contexto'
 import { CLASIFICACIONES_RED, esServidor, estaDeBaja, estaEnReparacion, tipoDeRed, ubicacion } from '@/lib/equipo'
 import { fechaMedia } from '@/lib/fechas'
 import { Link, useLocation } from '@/lib/navegacion'
-import { moneda, numero } from '@/lib/numeros'
+import { numero } from '@/lib/numeros'
 import { LISTA_TIPOS, TIPOS, configDe, pluralMin } from '@/lib/tipos'
 import { estaBajo } from '@/lib/toner'
 import { cn, normalizar } from '@/lib/utils'
@@ -200,11 +199,9 @@ function porArea(equipos) {
 export default function Tablero() {
   usePagina({ titulo: 'Tablero', subtitulo: 'Cómo viene el inventario del hospital' })
   const { equipos: datosEquipos, toners: datosToners, estadisticasToner } = usePage().props
-  const toast = useToast()
   // El visor solo consulta: el estado vacío queda sin «Nueva…».
   const { puedeEditar } = usePermisos()
   const [vista, setVista] = useState('grafico')
-  const [compra, setCompra] = useState({ abierta: false, toner: null })
 
   // El tipo elegido vive en la dirección (?tipo=impresora): sobrevive a recargar y se puede compartir.
   const { search } = useLocation()
@@ -415,32 +412,19 @@ export default function Tablero() {
               titulo="Modelos de mayor rendimiento"
               icono="speed"
               modelos={estadisticasToner.modelos}
-              valorDe={(m) => m.rendimiento}
+              valorDe={(m) => m.promedio}
               formato={(v) => `${numero(v)} páginas`}
               columna="Páginas por unidad"
               vacio="Todavía no se reemplazó ningún tóner en este período."
             />
-            <RankingModelos
-              titulo="Mejor costo por página"
-              icono="payments"
-              modelos={estadisticasToner.modelos}
-              valorDe={(m) => m.costo_por_pagina}
-              formato={(v) => moneda(v)}
-              columna="Costo por página"
-              orden={1}
-              vacio="Hace falta un tóner reemplazado y una compra para calcular el costo."
+            <EvolucionToner
+              titulo="Tóner reemplazados por mes"
+              icono="calendar_month"
+              tipo="seis_meses"
+              serie={estadisticasToner.serie}
+              total={estadisticasToner.totales.reemplazados}
             />
           </div>
-          <RequierenReposicion modelos={estadisticasToner.reposicion} onComprar={(m) => setCompra({ abierta: true, toner: m })} />
-          <ModalCompra
-            abierto={compra.abierta}
-            onCerrar={() => setCompra((c) => ({ ...c, abierta: false }))}
-            toner={compra.toner}
-            onGuardado={(t, cantidad) => {
-              toast.exito(`Se registró la compra de ${cantidad} de ${t.marca} ${t.modelo}.`)
-              setCompra((c) => ({ ...c, abierta: false }))
-            }}
-          />
         </section>
       )}
     </div>

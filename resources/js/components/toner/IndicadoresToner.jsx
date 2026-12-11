@@ -1,27 +1,31 @@
 import Indicador from '@/components/ui/Indicador'
-import { monedaEntera, numero } from '@/lib/numeros'
+import { dias, numero } from '@/lib/numeros'
 
-/** Las cinco cifras de arriba de las estadísticas de tóner (en la página y en el Tablero). */
-export default function IndicadoresToner({ totales }) {
+/** Las cuatro cifras de arriba de las estadísticas de tóner (en la página y en el Tablero). */
+export default function IndicadoresToner({ totales: t }) {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-      <Indicador compacto numero={numero(totales.consumidos)} etiqueta="Tóner consumidos" ayuda="Instalados en el período" icono="print" />
-      <Indicador compacto numero={numero(totales.paginas)} etiqueta="Páginas impresas" ayuda="De los tóner reemplazados" icono="description" />
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <Indicador compacto numero={numero(t.reemplazados)} etiqueta="Unidades reemplazadas" ayuda="En el período" icono="print" />
       <Indicador
         compacto
-        numero={numero(totales.rendimiento)}
-        etiqueta="Rendimiento promedio"
-        ayuda="Páginas por unidad"
+        numero={t.completos ? numero(t.paginas) : 'Sin datos'}
+        etiqueta="Páginas impresas"
+        ayuda="De las que tienen registros completos"
+        icono="description"
+      />
+      <Indicador
+        compacto
+        numero={t.promedio === null ? 'Sin datos' : numero(t.promedio)}
+        etiqueta="Promedio por unidad"
+        ayuda={t.completos ? `Calculado con ${numero(t.completos)} de ${numero(t.reemplazados)} reemplazadas` : 'Sin registros completos'}
         icono="speed"
       />
-      <Indicador compacto numero={monedaEntera(totales.gasto)} etiqueta="Gasto en compras" ayuda="Unidades × precio unitario" />
       <Indicador
         compacto
-        numero={numero(totales.para_reponer)}
-        etiqueta="Para reponer"
-        ayuda="Modelos con compra sugerida"
-        icono="shopping_cart"
-        tono={totales.para_reponer ? 'aviso' : 'neutro'}
+        numero={t.duracion === null ? 'Sin datos' : dias(t.duracion)}
+        etiqueta="Duración promedio"
+        ayuda="Entre instalación y reemplazo"
+        icono="calendar_month"
       />
     </div>
   )

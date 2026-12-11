@@ -47,12 +47,15 @@ class TonerController extends Controller
         ]);
     }
 
-    /** Consumo, rendimiento, costo por página y reposición en un período (por defecto, los últimos 6 meses). */
+    /** Consumo y rendimiento por semana, mes o seis meses (por defecto, los últimos 6), de todos o de un modelo. */
     public function estadisticas(Request $request): Response
     {
         return Inertia::render('toner/Estadisticas', [
-            'estadisticas' => $this->estadisticas->calcular($request->query('desde'), $request->query('hasta')),
-            'toners' => TonerResource::collection(Toner::with('impresoras')->orderBy('marca')->orderBy('modelo')->get()),
+            'estadisticas' => $this->estadisticas->calcular(
+                $request->query('periodo'), $request->query('fecha'), $request->integer('toner') ?: null,
+            ),
+            // Para el desplegable de modelo.
+            'modelos' => Toner::orderBy('marca')->orderBy('modelo')->get(['id', 'marca', 'modelo']),
         ]);
     }
 

@@ -2,117 +2,146 @@
 
 namespace Tests\Feature\Toner;
 
-use Carbon\Carbon;
+use App\Models\Equipo;
+use App\Models\Toner;
+use App\Models\TonerUtilizacion;
+use Illuminate\Support\Carbon;
 
-/** HU-31 (RF-12): estadísticas por período y planificación de compras. */
+/** HU-31 (RF-12): consumo y rendimiento por modelo y por impresora. */
 class EstadisticasTonerTest extends TonerTestCase
 {
-    private function dia(int $atras): string
+    protected function setUp(): void
     {
-        return Carbon::today()->subDays($atras)->toDateString();
+        parent::setUp();
+        Carbon::setTestNow('2026-12-11');
     }
 
-    /** (Los modelos salen por marca y modelo: CE505A primero.) HP CF258A: stock inicial 2, mínimo 2, compra de 5 a $100 y tres instalaciones (3.000 y 1.000 páginas). HP CE505A sin movimientos. */
+    /** Una unidad cargada directamente; sin `fecha_reemplazo` sigue instalada. */
+    private function unidad(Toner $toner, Equipo $impresora, array $datos): TonerUtilizacion
+    {
+        return TonerUtilizacion::create($datos + [
+            'toner_id' => $toner->id, 'equipo_id' => $impresora->id,
+            'impresora' => "{$impresora->numero_inventario} · {$impresora->nombre}", 'contador_inicial' => 0, 'usuario' => $this->usuario->name,
+        ]);
+    }
+
+    private function reemplazada(Toner $toner, Equipo $impresora, string $desde, string $hasta, ?int $paginas): TonerUtilizacion
+    {
+        return $this->unidad($toner, $impresora, [
+            'fecha_instalacion' => $desde, 'fecha_reemplazo' => $hasta,
+            'contador_final' => $paginas, 'paginas' => $paginas,
+        ]);
+    }
+
+    /**
+     * (Los modelos salen por marca y modelo: CE505A primero.) CF258A: en la multifunción, dos reemplazadas (3.000
+     * páginas en 61 días y 1.000 en 10), una sin contador final (20 días) y una instalada; en la láser, una de 2.000
+     * páginas en 30 días. CE505A sin movimientos.
+     */
     private function escenario(): array
     {
-        $a = $this->toner(['modelo' => 'CF258A', 'cantidad' => 2, 'minimo' => 2]);
-        $b = $this->toner(['modelo' => 'CE505A', 'cantidad' => 1, 'minimo' => 0]);
-        $impresora = $this->impresora(['toner_id' => $a->id]);
-        $this->post("/toner/{$a->id}/compras", ['fecha' => $this->dia(50), 'cantidad' => '5', 'precio_unitario' => '100'])->assertSessionHasNoErrors();
-        foreach ([[40, 1000], [20, 4000], [10, 5000]] as [$atras, $contador]) {
-            $this->post('/toner/instalaciones', ['equipo_id' => $impresora->id, 'toner_id' => $a->id, 'fecha' => $this->dia($atras), 'contador' => (string) $contador])
+        $a = $this->toner();
+        $b = $this->toner(['modelo' => 'CE505A']);
+        $multi = $this->impresora();
+        $laser = $this->impresora(['nombre' => 'Láser', 'numero_inventario' => 'IMP-0002']);
+
+        // Instalada en mayo y reemplazada en julio: entra en julio con todas sus páginas.
+        $this->reemplazada($a, $multi, '2026-05-02', '2026-07-02', 3000);
+        $this->reemplazada($a, $multi, '2026-11-01', '2026-11-11', 1000);
+        $this->reemplazada($a, $multi, '2026-11-11', '2026-12-01', null);
+        $this->unidad($a, $multi, ['fecha_instalacion' => '2026-12-01']);
+        $this->reemplazada($a, $laser, '2026-09-01', '2026-10-01', 2000);
+
+        return [$a, $b, $multi, $laser];
+    }
+
+    public function test_las_cifras_totales_y_por_modelo(): void
+    {
+        [$a, $b] = $this->escenario();
+
+        $this->get('/toner/estadisticas')->assertInertia(fn ($p) => $p
+            ->component('toner/Estadisticas')
+            ->where('estadisticas.totales.reemplazados', 4)
+            ->where('estadisticas.totales.completos', 3)
+            ->where('estadisticas.totales.paginas', 6000)
+            ->where('estadisticas.totales.promedio', 2000)
+            // (61 + 10 + 20 + 30) ÷ 4, contando la que no tiene contador final.
+            ->where('estadisticas.totales.duracion', 30)
+            ->where('estadisticas.modelos.1.id', $a->id)
+            ->where('estadisticas.modelos.1.reemplazados', 4)
+            ->where('estadisticas.modelos.1.completos', 3)
+            ->where('estadisticas.modelos.1.paginas', 6000)
+            ->where('estadisticas.modelos.1.promedio', 2000)
+            ->where('estadisticas.modelos.0.id', $b->id)
+            ->where('estadisticas.modelos.0.reemplazados', 0)
+            ->where('estadisticas.modelos.0.promedio', null)
+            ->where('estadisticas.modelos.0.duracion', null)
+            // La reemplazada en julio entra entera en julio.
+            ->where('estadisticas.serie.0.reemplazados', 1)
+            ->where('estadisticas.serie.0.paginas', 3000)
+            ->has('modelos', 2));
+    }
+
+    public function test_el_consumo_por_impresora_sobrevive_a_la_impresora_eliminada(): void
+    {
+        [, , , $laser] = $this->escenario();
+
+        $this->get('/toner/estadisticas')->assertInertia(fn ($p) => $p
+            ->has('estadisticas.impresoras', 2)
+            ->where('estadisticas.impresoras.0.impresora', 'Multifunción')
+            ->where('estadisticas.impresoras.0.area', 'Guardia')
+            ->where('estadisticas.impresoras.0.reemplazados', 3)
+            ->where('estadisticas.impresoras.0.completos', 2)
+            ->where('estadisticas.impresoras.0.paginas', 4000)
+            ->where('estadisticas.impresoras.1.impresora', 'Láser'));
+
+        $laser->delete();
+
+        $this->get('/toner/estadisticas')->assertInertia(fn ($p) => $p
+            ->where('estadisticas.totales.reemplazados', 4)
+            ->where('estadisticas.impresoras.1.impresora', 'IMP-0002 · Láser')
+            ->where('estadisticas.impresoras.1.area', null)
+            ->where('estadisticas.impresoras.1.paginas', 2000));
+    }
+
+    public function test_con_el_contador_reiniciado_se_usan_las_paginas_cargadas(): void
+    {
+        $toner = $this->toner(['cantidad' => 3]);
+        $impresora = $this->impresora();
+        foreach ([['2026-12-01', '5000', null], ['2026-12-10', '100', '800']] as [$fecha, $contador, $paginas]) {
+            $this->post('/toner/instalaciones', ['equipo_id' => $impresora->id, 'toner_id' => $toner->id, 'fecha' => $fecha, 'contador' => $contador, 'paginas' => $paginas])
                 ->assertSessionHasNoErrors();
         }
 
-        return [$a, $b];
+        $this->get('/toner/estadisticas')->assertInertia(fn ($p) => $p
+            ->where('estadisticas.totales.reemplazados', 1)
+            ->where('estadisticas.totales.paginas', 800)
+            ->where('estadisticas.totales.promedio', 800)
+            ->where('estadisticas.totales.duracion', 9));
     }
 
-    private function estadisticas(array $consulta = ['desde' => null, 'hasta' => null])
-    {
-        $consulta = array_filter($consulta) ?: ['desde' => $this->dia(60), 'hasta' => $this->dia(0)];
-
-        return $this->get('/toner/estadisticas?'.http_build_query($consulta));
-    }
-
-    public function test_cada_cifra_del_periodo(): void
-    {
-        [$a] = $this->escenario();
-
-        $this->estadisticas(['desde' => $this->dia(60), 'hasta' => $this->dia(0)])->assertInertia(fn ($p) => $p
-            ->component('toner/Estadisticas')
-            ->where('estadisticas.desde', $this->dia(60))
-            ->where('estadisticas.totales.consumidos', 3)
-            ->where('estadisticas.totales.paginas', 4000)
-            ->where('estadisticas.totales.rendimiento', 2000)
-            ->where('estadisticas.totales.gasto', 500)
-            ->where('estadisticas.totales.para_reponer', 1)
-            ->where('estadisticas.modelos.1.id', $a->id)
-            ->where('estadisticas.modelos.1.consumidos', 3)
-            ->where('estadisticas.modelos.1.reemplazados', 2)
-            ->where('estadisticas.modelos.1.rendimiento', 2000)
-            ->where('estadisticas.modelos.1.precio', 100)
-            ->where('estadisticas.modelos.1.costo_por_pagina', 0.05)
-            ->where('estadisticas.modelos.1.stock', 4)
-            // ⌈3 ÷ (61 ÷ 30,4) × 6⌉ + mínimo 2 − stock 4 = 9 + 2 − 4
-            ->where('estadisticas.modelos.1.sugerida', 7)
-            ->where('estadisticas.reposicion.0.id', $a->id)
-            ->has('estadisticas.reposicion', 1)
-            ->has('estadisticas.por_mes')
-            ->has('toners', 2));
-    }
-
-    public function test_un_modelo_sin_reemplazos_da_sin_datos_y_no_pide_reposicion(): void
+    public function test_el_filtro_por_modelo(): void
     {
         [, $b] = $this->escenario();
 
-        $this->estadisticas()->assertInertia(fn ($p) => $p
-            ->where('estadisticas.modelos.0.id', $b->id)
-            ->where('estadisticas.modelos.0.consumidos', 0)
-            ->where('estadisticas.modelos.0.rendimiento', null)
-            ->where('estadisticas.modelos.0.costo_por_pagina', null)
-            ->where('estadisticas.modelos.0.sugerida', 0)
-            ->where('estadisticas.modelos.0.requiere_reposicion', false));
+        $this->get("/toner/estadisticas?toner={$b->id}")->assertInertia(fn ($p) => $p
+            ->where('estadisticas.filtros.toner_id', $b->id)
+            ->where('estadisticas.totales.reemplazados', 0)
+            ->where('estadisticas.totales.promedio', null)
+            ->has('estadisticas.modelos', 1)
+            ->has('estadisticas.impresoras', 0)
+            ->has('modelos', 2));
     }
 
-    public function test_solo_cuenta_lo_que_cae_en_el_periodo(): void
-    {
-        $this->escenario();
-
-        // Entre hace 30 y hace 15 días: una instalación (la de hace 20) y un reemplazo (el de hace 20, con 3.000 páginas).
-        $this->get('/toner/estadisticas?'.http_build_query(['desde' => $this->dia(30), 'hasta' => $this->dia(15)]))
-            ->assertInertia(fn ($p) => $p
-                ->where('estadisticas.totales.consumidos', 1)
-                ->where('estadisticas.totales.paginas', 3000)
-                ->where('estadisticas.totales.rendimiento', 3000)
-                ->where('estadisticas.totales.gasto', 0)
-                ->where('estadisticas.modelos.1.costo_por_pagina', 0.03));
-    }
-
-    public function test_por_defecto_son_los_ultimos_6_meses(): void
-    {
-        $this->escenario();
-
-        $this->get('/toner/estadisticas')->assertInertia(fn ($p) => $p
-            ->where('estadisticas.desde', Carbon::today()->subMonthsNoOverflow(6)->addDay()->toDateString())
-            ->where('estadisticas.hasta', Carbon::today()->toDateString())
-            ->where('estadisticas.totales.consumidos', 3));
-    }
-
-    public function test_el_rango_invalido_da_error(): void
-    {
-        $this->get('/toner/estadisticas?desde='.$this->dia(0).'&hasta='.$this->dia(5))
-            ->assertSessionHasErrors(['desde' => 'La fecha Desde no puede ser posterior a Hasta.']);
-        $this->get('/toner/estadisticas?desde=2026-13-45')->assertSessionHasErrors('desde');
-    }
-
-    public function test_el_tablero_manda_las_estadisticas_de_los_ultimos_6_meses(): void
+    public function test_el_tablero_manda_los_ultimos_6_meses(): void
     {
         $this->escenario();
 
         $this->get('/')->assertInertia(fn ($p) => $p
             ->component('Tablero')
-            ->where('estadisticasToner.desde', Carbon::today()->subMonthsNoOverflow(6)->addDay()->toDateString())
-            ->where('estadisticasToner.totales.consumidos', 3)
-            ->has('estadisticasToner.reposicion'));
+            ->where('estadisticasToner.periodo.desde', '2026-07-01')
+            ->where('estadisticasToner.totales.reemplazados', 4)
+            ->has('estadisticasToner.serie', 6)
+            ->missing('estadisticasToner.reposicion'));
     }
 }

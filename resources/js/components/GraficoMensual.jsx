@@ -40,26 +40,38 @@ function useAncho() {
   return [ref, ancho]
 }
 
+const porMesCorto = (d) => nombreMesCorto(d.fecha)
+const porMesLargo = (d) => nombreMesLargo(d.fecha)
+
 /**
  * Columnas por mes (una sola serie). Cada columna muestra su valor al pasar el mouse
- * o con el teclado; se rotulan solo el mes actual y el máximo.
+ * o con el teclado; se rotulan solo la última y la máxima. Con `etiquetaCorta`, `etiquetaLarga` y `columna` los tramos
+ * pueden ser otros (días o semanas): los rótulos reciben el dato entero.
  *
  * @param {{ fecha: Date, valor: number }[]} datos
  */
-export default function GraficoMensual({ datos, unidad = ['equipo', 'equipos'], vista = 'grafico', titulo }) {
+export default function GraficoMensual({
+  datos,
+  unidad = ['equipo', 'equipos'],
+  vista = 'grafico',
+  titulo,
+  columna: tituloColumna = 'Mes',
+  etiquetaCorta = porMesCorto,
+  etiquetaLarga = porMesLargo,
+}) {
   if (vista === 'tabla') {
     return (
       <Tabla etiqueta={titulo}>
         <thead>
           <tr>
-            <Th>Mes</Th>
+            <Th>{tituloColumna}</Th>
             <Th className="text-right">{unidad[1]}</Th>
           </tr>
         </thead>
         <tbody>
           {datos.map((d) => (
             <tr key={d.fecha.toISOString()} className="border-t border-line-soft">
-              <Td className="py-2.5">{nombreMesLargo(d.fecha)}</Td>
+              <Td className="py-2.5">{etiquetaLarga(d)}</Td>
               <Td className="py-2.5 text-right font-semibold text-title tabular-nums">{d.valor}</Td>
             </tr>
           ))}
@@ -68,14 +80,14 @@ export default function GraficoMensual({ datos, unidad = ['equipo', 'equipos'], 
     )
   }
 
-  return <Columnas datos={datos} unidad={unidad} titulo={titulo} />
+  return <Columnas datos={datos} unidad={unidad} titulo={titulo} etiquetaCorta={etiquetaCorta} etiquetaLarga={etiquetaLarga} />
 }
 
 /**
  * El gráfico es un componente aparte para que se arme de cero cada vez que se vuelve a mostrar:
  * así mide el ancho de su contenedor nuevo (si compartiera hooks con la tabla, seguiría midiendo el viejo).
  */
-function Columnas({ datos, unidad, titulo }) {
+function Columnas({ datos, unidad, titulo, etiquetaCorta, etiquetaLarga }) {
   const [contenedor, ancho] = useAncho()
   const [activo, setActivo] = useState(null)
 
@@ -121,7 +133,7 @@ function Columnas({ datos, unidad, titulo }) {
           {datos.map((d, i) => {
             const centro = MARGEN.izquierda + banda * i + banda / 2
             const alto = (d.valor / tope) * altoPlot
-            const etiqueta = `${nombreMesLargo(d.fecha)}: ${etiquetaValor(d.valor)}`
+            const etiqueta = `${etiquetaLarga(d)}: ${etiquetaValor(d.valor)}`
             return (
               <g key={d.fecha.toISOString()}>
                 {alto > 0 && (
@@ -141,7 +153,7 @@ function Columnas({ datos, unidad, titulo }) {
                   textAnchor="middle"
                   className={cn('text-[11px]', i === datos.length - 1 ? 'fill-title font-semibold' : 'fill-muted')}
                 >
-                  {nombreMesCorto(d.fecha)}
+                  {etiquetaCorta(d)}
                 </text>
                 {/* Zona de interacción: toda la banda, más grande que la barra */}
                 <rect
@@ -187,7 +199,7 @@ function Columnas({ datos, unidad, titulo }) {
         >
           <p className="text-base leading-none font-black text-title tabular-nums">{punto.valor}</p>
           <p className="mt-1 text-xs text-muted">
-            {punto.valor === 1 ? unidad[0] : unidad[1]} · {nombreMesLargo(punto.fecha)}
+            {punto.valor === 1 ? unidad[0] : unidad[1]} · {etiquetaLarga(punto)}
           </p>
         </div>
       )}

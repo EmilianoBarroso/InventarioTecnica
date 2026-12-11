@@ -8,14 +8,14 @@ const VISIBLES = 5
 
 /**
  * Ranking de modelos en barras horizontales, con vista «Gráfico / Tabla». `valorDe(modelo)` devuelve el número a
- * graficar (o null si el modelo no tiene datos: no entra), `orden` es 1 de menor a mayor y -1 de mayor a menor.
+ * graficar (o null si el modelo no tiene datos: no entra). Van de mayor a menor.
  */
-export default function RankingModelos({ titulo, icono, modelos, valorDe, formato, columna, orden = -1, vacio }) {
+export default function RankingModelos({ titulo, icono, modelos, valorDe, formato, columna, vacio }) {
   const [vista, setVista] = useState('grafico')
   const datos = modelos
     .map((m) => ({ clave: m.id, etiqueta: `${m.marca} ${m.modelo}`, valor: valorDe(m) }))
     .filter((d) => d.valor !== null && d.valor !== undefined)
-    .sort((a, b) => orden * (a.valor - b.valor) || a.etiqueta.localeCompare(b.etiqueta, 'es'))
+    .sort((a, b) => b.valor - a.valor || a.etiqueta.localeCompare(b.etiqueta, 'es'))
     .slice(0, VISIBLES)
     .map((d) => ({ ...d, texto: formato(d.valor) }))
 
