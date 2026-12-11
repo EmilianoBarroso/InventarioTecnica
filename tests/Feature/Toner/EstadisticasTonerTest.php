@@ -5,6 +5,7 @@ namespace Tests\Feature\Toner;
 use App\Models\Equipo;
 use App\Models\Toner;
 use App\Models\TonerUtilizacion;
+use App\Models\User;
 use Illuminate\Support\Carbon;
 
 /** HU-31 (RF-12): consumo y rendimiento por modelo y por impresora. */
@@ -143,5 +144,12 @@ class EstadisticasTonerTest extends TonerTestCase
             ->where('estadisticasToner.totales.reemplazados', 4)
             ->has('estadisticasToner.serie', 6)
             ->missing('estadisticasToner.reposicion'));
+    }
+
+    public function test_parametros_que_llegan_como_lista_no_rompen_la_pantalla(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $this->get('/toner/estadisticas?periodo[]=x&fecha[]=y&toner[]=1')->assertOk();
     }
 }

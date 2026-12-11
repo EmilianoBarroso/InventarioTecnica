@@ -1,4 +1,5 @@
 import { router, usePage } from '@inertiajs/react'
+import { useRef } from 'react'
 import EvolucionToner from '@/components/toner/EvolucionToner'
 import IndicadoresToner from '@/components/toner/IndicadoresToner'
 import RankingModelos from '@/components/toner/RankingModelos'
@@ -40,9 +41,20 @@ export default function Estadisticas() {
   // El día de referencia se mantiene al cambiar de período o de modelo; en el actual es hoy (sin `fecha`).
   const referencia = esActual ? undefined : periodo.hasta
 
+  // Lo ya pedido y sin respuesta: un segundo cambio lo conserva (si no, se perdería el modelo recién elegido).
+  const pendiente = useRef(null)
   const pedir = (cambios) => {
-    const consulta = { periodo: periodo.tipo, fecha: referencia, toner: filtros.toner_id ?? undefined, ...cambios }
-    router.get('/toner/estadisticas', consulta, { preserveState: true, preserveScroll: true, replace: true, only: ['estadisticas'] })
+    const consulta = { periodo: periodo.tipo, fecha: referencia, toner: filtros.toner_id ?? undefined, ...pendiente.current, ...cambios }
+    pendiente.current = consulta
+    router.get('/toner/estadisticas', consulta, {
+      preserveState: true,
+      preserveScroll: true,
+      replace: true,
+      only: ['estadisticas'],
+      onFinish: () => {
+        if (pendiente.current === consulta) pendiente.current = null
+      },
+    })
   }
 
   return (

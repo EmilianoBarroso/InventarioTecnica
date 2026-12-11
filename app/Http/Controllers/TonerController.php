@@ -50,9 +50,12 @@ class TonerController extends Controller
     /** Consumo y rendimiento por semana, mes o seis meses (por defecto, los últimos 6), de todos o de un modelo. */
     public function estadisticas(Request $request): Response
     {
+        // Una dirección como `?periodo[]=x` manda una lista: se ignora en vez de romper.
+        $texto = fn (string $clave) => is_string($valor = $request->query($clave)) ? $valor : null;
+
         return Inertia::render('toner/Estadisticas', [
             'estadisticas' => $this->estadisticas->calcular(
-                $request->query('periodo'), $request->query('fecha'), $request->integer('toner') ?: null,
+                $texto('periodo'), $texto('fecha'), (int) $texto('toner') ?: null,
             ),
             // Para el desplegable de modelo.
             'modelos' => Toner::orderBy('marca')->orderBy('modelo')->get(['id', 'marca', 'modelo']),
