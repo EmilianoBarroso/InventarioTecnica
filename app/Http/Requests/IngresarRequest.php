@@ -14,8 +14,8 @@ class IngresarRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'email'],
-            'password' => ['required'],
+            'email' => ['required', 'string', 'email'],
+            'password' => ['required', 'string'],
         ];
     }
 
@@ -25,6 +25,7 @@ class IngresarRequest extends FormRequest
             'email.required' => 'Ingresá tu correo electrónico.',
             'email.email' => 'Revisá el correo: tiene que ser algo como nombre@hospital.uncu.edu.ar.',
             'password.required' => 'Ingresá tu contraseña.',
+            'password.string' => 'Ingresá tu contraseña.',
         ];
     }
 }

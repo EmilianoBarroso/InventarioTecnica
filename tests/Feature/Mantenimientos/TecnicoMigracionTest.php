@@ -61,4 +61,28 @@ class TecnicoMigracionTest extends TestCase
         $this->assertNull(DB::table('mantenimientos')->where('tecnico', 'Ana Gómez')->value('tecnico_id'), 'sin usuario de ese nombre queda sin vincular');
         $this->assertSame(2, DB::table('mantenimientos')->count(), 'no se pierde ningún mantenimiento');
     }
+
+    public function test_vincula_sin_importar_las_tildes_y_al_deshacer_conserva_los_mantenimientos(): void
+    {
+        $nombre = '2026_12_01_200100_tecnico_id_en_mantenimientos';
+        $lucia = User::factory()->create(['name' => 'Lucía Gómez']);
+        $this->migracion($nombre)->down();
+        $pc = Equipo::create([
+            'tipo' => Equipo::PC, 'nombre' => 'PC', 'numero_inventario' => 'INF-1', 'estado' => Equipo::ALTA,
+            'area_id' => Area::create(['nombre' => 'Guardia'])->id,
+        ]);
+        DB::table('mantenimientos')->insert([
+            'equipo_id' => $pc->id, 'fecha' => now()->toDateString(), 'tipo' => 'preventivo', 'descripcion' => 'Limpieza',
+            'tecnico' => 'LUCIA GOMEZ', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $this->migracion($nombre)->up();
+        $this->assertSame($lucia->id, DB::table('mantenimientos')->value('tecnico_id'));
+
+        $this->migracion($nombre)->down();
+        $this->assertSame('LUCIA GOMEZ', DB::table('mantenimientos')->value('tecnico'));
+
+        // Se deja como estaba para las pruebas que siguen.
+        $this->migracion($nombre)->up();
+    }
 }

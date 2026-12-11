@@ -257,4 +257,31 @@ class TecnicosTest extends TestCase
             ->assertSessionHasNoErrors();
         $this->assertTrue(Hash::check('nueva-clave-1', $usuario->fresh()->password));
     }
+
+    public function test_al_cambiar_su_contrasena_se_cierran_las_otras_sesiones(): void
+    {
+        config(['session.driver' => 'database']);
+        $usuario = User::factory()->create(['password' => 'actual-123']);
+        DB::table('sessions')->insert(['id' => 'otra-pc', 'user_id' => $usuario->id, 'payload' => '', 'last_activity' => now()->timestamp]);
+
+        $this->actingAs($usuario)
+            ->put('/mi-contrasena', ['actual' => 'actual-123', 'password' => 'nueva-clave-1', 'password_confirmation' => 'nueva-clave-1'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseMissing('sessions', ['id' => 'otra-pc']);
+    }
+
+    public function test_al_editar_no_se_puede_pasar_a_otro_tecnico_desactivado(): void
+    {
+        $actual = User::factory()->create(['name' => 'Beto Baja', 'activo' => false]);
+        $otro = User::factory()->create(['name' => 'Carla Baja', 'activo' => false]);
+        $mantenimiento = $this->mantenimientoDe($actual);
+
+        $this->put("/mantenimientos/{$mantenimiento->id}", [
+            'equipo_id' => $mantenimiento->equipo_id, 'tipo_equipo' => 'pc', 'tipo' => 'preventivo', 'descripcion' => 'Limpieza',
+            'tecnico_id' => $otro->id,
+        ])->assertSessionHasErrors(['tecnico_id' => 'Ese técnico está desactivado: elegí otro.']);
+
+        $this->assertSame($actual->id, $mantenimiento->fresh()->tecnico_id);
+    }
 }

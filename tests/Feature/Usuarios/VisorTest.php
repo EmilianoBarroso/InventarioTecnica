@@ -182,4 +182,12 @@ class VisorTest extends TestCase
 
         $this->assertSame('Limpieza', $mantenimiento->fresh()->descripcion);
     }
+
+    public function test_con_la_contrasena_actual_mal_no_se_cambia(): void
+    {
+        $this->put('/mi-contrasena', ['actual' => 'otra-clave', 'password' => 'nueva-clave-1', 'password_confirmation' => 'nueva-clave-1'])
+            ->assertSessionHasErrors(['actual' => 'La contraseña actual no es correcta.']);
+
+        $this->assertTrue(Hash::check('actual-123', $this->visor->fresh()->password));
+    }
 }

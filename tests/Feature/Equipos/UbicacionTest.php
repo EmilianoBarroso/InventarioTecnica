@@ -157,4 +157,17 @@ class UbicacionTest extends EquipoTestCase
         $this->delete("/areas/{$area->id}")->assertRedirect('/ingresar');
         $this->assertDatabaseCount('areas', 1);
     }
+
+    public function test_el_destino_no_puede_estar_en_blanco_ni_ser_demasiado_largo(): void
+    {
+        $this->administrador();
+        $sector = $this->conEquipos();
+
+        foreach (['   ', str_repeat('a', 121)] as $valor) {
+            $this->delete("/areas/{$sector->area_id}", ['destino_area' => $valor, 'destino_sector' => $valor])
+                ->assertSessionHasErrors(['destino_area', 'destino_sector']);
+        }
+
+        $this->assertModelExists($sector);
+    }
 }

@@ -240,7 +240,7 @@ class TelefonoService extends EquipoBase
             }
             $reemplazo['nuevo'] = $nuevo;
         } else {
-            $lugar = "{$equipo->area->nombre} › {$equipo->sector->nombre}";
+            $lugar = "{$equipo->area->nombre} › {$equipo->sector?->nombre}";
 
             $falta = empty($datos['cambio']) ? "$lugar se queda sin teléfono: elegí el que lo reemplaza." : 'Elegí el teléfono que entra.';
 
@@ -258,7 +258,7 @@ class TelefonoService extends EquipoBase
      * Pone el reemplazo en el lugar que dejó `$saliente`: vuelve del Depósito o se carga uno nuevo, y su movimiento
      * apunta al que se fue.
      */
-    private function ponerReemplazo(Equipo $saliente, array $reemplazo, int $areaId, int $sectorId, ?User $usuario): Equipo
+    private function ponerReemplazo(Equipo $saliente, array $reemplazo, int $areaId, ?int $sectorId, ?User $usuario): Equipo
     {
         $lugar = [
             'area_id' => $areaId, 'sector_id' => $sectorId, 'estado' => Equipo::ALTA,

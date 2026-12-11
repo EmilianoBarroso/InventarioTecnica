@@ -28,5 +28,6 @@ class ProcesadorMigracionTest extends EquipoTestCase
         $this->migracion()->down();
 
         $this->assertSame(['nombre' => 'Core i5', 'modelo' => '12500'], (array) DB::table('componentes')->where('id', $proc->id)->first(['nombre', 'modelo']));
+        $this->assertSame(['nombre' => 'GeForce', 'modelo' => 'GT 1030'], (array) DB::table('componentes')->where('id', $otro->id)->first(['nombre', 'modelo']));
     }
 }

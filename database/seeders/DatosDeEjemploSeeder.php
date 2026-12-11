@@ -68,6 +68,10 @@ class DatosDeEjemploSeeder extends Seeder
 
     public function run(): void
     {
+        if (app()->isProduction()) {
+            throw new \RuntimeException('Los datos de ejemplo no se cargan en producción: borrarían el inventario real.');
+        }
+
         // Los ids de los equipos se asignan en orden (PC 1–24, impresoras 25–32, teléfonos 33–42, routers 43–47,
         // servidores 48–50, switches 51–53, access points 54–57, teléfonos de reemplazo 58–59), porque las bajas, las reparaciones y los mantenimientos de abajo los usan.
         $this->vaciar();

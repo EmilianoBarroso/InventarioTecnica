@@ -149,4 +149,14 @@ class AreasNuevasTest extends EquipoTestCase
         $this->assertSame('Neonatología', Equipo::firstOrFail()->area->nombre);
         $this->assertSame('Box 3', Equipo::firstOrFail()->sector->nombre);
     }
+
+    public function test_un_sector_demasiado_largo_no_se_crea(): void
+    {
+        $this->administrador();
+
+        $this->post('/areas', ['area' => 'Guardia', 'sector' => str_repeat('a', 121)])
+            ->assertSessionHasErrors(['sector' => 'Es demasiado largo (máximo 120 caracteres).']);
+
+        $this->assertSame(0, Sector::count());
+    }
 }

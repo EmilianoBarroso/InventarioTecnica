@@ -32,14 +32,15 @@ class PermisosTest extends TonerTestCase
         $this->post("/toner/{$toner->id}/compras", ['fecha' => Carbon::today()->toDateString(), 'cantidad' => '3', 'precio_unitario' => '94500']);
         $this->post('/toner/instalaciones', ['equipo_id' => $impresora->id, 'toner_id' => $toner->id, 'contador' => '12000', 'fecha' => Carbon::today()->toDateString()]);
 
+        // De lo que depende a lo principal: borrar primero un equipo, un área o un tóner se lleva lo demás.
         return [
-            'equipo' => "/equipos/{$pc->id}",
-            'área' => "/areas/{$area->id}",
-            'sector' => "/sectores/{$sector->id}",
             'mantenimiento' => "/mantenimientos/{$mantenimiento->id}",
-            'modelo de tóner' => "/toner/{$toner->id}",
-            'compra de tóner' => '/toner/compras/'.TonerCompra::value('id'),
+            'equipo' => "/equipos/{$pc->id}",
+            'sector' => "/sectores/{$sector->id}",
+            'área' => "/areas/{$area->id}",
             'instalación de tóner' => '/toner/instalaciones/'.TonerUtilizacion::value('id'),
+            'compra de tóner' => '/toner/compras/'.TonerCompra::value('id'),
+            'modelo de tóner' => "/toner/{$toner->id}",
         ];
     }
 
@@ -63,7 +64,8 @@ class PermisosTest extends TonerTestCase
         $this->administrador();
 
         foreach ($rutas as $que => $ruta) {
-            $this->assertNotSame(403, $this->delete($ruta)->getStatusCode(), "el administrador debería poder eliminar: $que");
+            // Redirige (haya borrado o avisado por qué no): ni 403, ni 404, ni error del servidor.
+            $this->assertSame(302, $this->delete($ruta)->getStatusCode(), "el administrador debería poder eliminar: $que");
         }
     }
 

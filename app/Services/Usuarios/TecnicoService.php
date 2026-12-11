@@ -148,14 +148,19 @@ class TecnicoService
         }
         $this->lanzar($errores + $this->erroresContrasena($this->limpiar($d)));
 
-        $usuario->update(['password' => $d['password']]);
+        DB::transaction(function () use ($usuario, $d) {
+            $usuario->update(['password' => $d['password']]);
+            // Las sesiones abiertas en otras computadoras se cierran; la de ahora sigue.
+            $this->cerrarSesiones($usuario, session()->getId());
+        });
     }
 
-    /** Borra sus sesiones abiertas y renueva el «recordarme». */
-    public function cerrarSesiones(User $tecnico): void
+    /** Borra sus sesiones abiertas (menos `$menos`) y renueva el «recordarme». */
+    public function cerrarSesiones(User $tecnico, ?string $menos = null): void
     {
         if (config('session.driver') === 'database') {
-            DB::table(config('session.table', 'sessions'))->where('user_id', $tecnico->id)->delete();
+            DB::table(config('session.table', 'sessions'))->where('user_id', $tecnico->id)
+                ->when($menos, fn ($q) => $q->where('id', '!=', $menos))->delete();
         }
         $tecnico->forceFill(['remember_token' => Str::random(60)])->save();
     }

@@ -148,7 +148,7 @@ class DatosDeEjemploTest extends TestCase
                 $componente = $pc->componentes->firstWhere('tipo', $tipo);
                 $this->assertNotNull($componente, "«{$pc->nombre}» no tiene {$tipo}");
                 foreach (array_keys($config['campos']) as $campo) {
-                    $this->assertNotSame('', $componente->$campo, "«{$pc->nombre}»: {$tipo} sin {$campo}");
+                    $this->assertNotEmpty($componente->$campo, "«{$pc->nombre}»: {$tipo} sin {$campo}");
                 }
             }
         }

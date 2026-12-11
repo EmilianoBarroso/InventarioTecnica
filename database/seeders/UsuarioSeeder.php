@@ -14,6 +14,10 @@ class UsuarioSeeder extends Seeder
      */
     public function run(): void
     {
+        if (app()->isProduction()) {
+            throw new \RuntimeException('Los usuarios de prueba no se cargan en producción: tienen una contraseña conocida.');
+        }
+
         $usuarios = [
             ['soporte@hospital.uncu.edu.ar', 'Mariana Torres', User::ADMINISTRADOR],
             ['jorge.pereyra@hospital.uncu.edu.ar', 'Jorge Pereyra', User::USUARIO],
